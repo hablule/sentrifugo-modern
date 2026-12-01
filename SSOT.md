@@ -1,12 +1,12 @@
-# Single Source of Truth (SSOT) v7.0.0
+# Single Source of Truth (SSOT) v7.1.0
 
-This is the Complete and Latest Single Source of Truth (SSOT) for Sentrifugo 3.2 development, refactoring, and AI context injection.
+This is the Complete and Latest Single Source of Truth (SSOT) for Sentrifugo-Modern 4.0 development, refactoring, and AI context injection.
 
 ---
 
 ## I. Architecture & Environment
 
-1. **Target System**: Sentrifugo 3.2 (Zend Framework 1).
+1. **Target System**: Sentrifugo-Modern 4.0 (Zend Framework 1).
 2. **Runtime Environment**: PHP 8.3 (Laragon local / Linux production target). Modern PHP 8.x type safety and features are permitted in new Services, Models, and Controllers, provided method signatures overriding legacy Zend Framework 1 parent classes remain signature-compatible. Legacy ZF1 SPL interface methods must use `#[\ReturnTypeWillChange]`, and dynamic property reliance must be guarded with `#[\AllowDynamicProperties]` where required.
 3. **Menu IDs**: Module-specific Menu IDs must be defined as constants (e.g., `ETHNICCODE_MENU_ID`) and passed accurately to all logging functions.
 4. **Backward Compatibility (Architectural Defanging)**: Legacy files that globally affect the system (e.g., `AccessControl.php`) must never be abruptly deleted. Strip their heavy logic, return safe "dummy" values (e.g., `return true;`), and label them with `@deprecated`.
@@ -47,6 +47,7 @@ This is the Complete and Latest Single Source of Truth (SSOT) for Sentrifugo 3.2
    | **Deleted** | `'5'` (char/int) | `5` (int) | Removed from view |
 
 5. **Standard Descriptor Columns**: Lookup tables must standardize primary descriptor columns to `name` and `code` (e.g., renaming `religion` to `name` and adding `code`) to ensure universal compatibility with generic sorting (`$by = 'name'`) and standard Regex validators.
+	* **International Codification Standards**: Where an authoritative international classification standard exists for a domain entity, add the corresponding standard identifier column as an optional/nullable indexed attribute (e.g., `isced` for UNESCO ISCED 2011, `isced_f` for ISCED-F 2013, `ror_id` for Research Organization Registry, `eqf_level` for European Qualifications Framework, `taxonomy_code` for ESCO/SFIA/O*NET, `exam_code` for vendor credentials).
 6. **Character Set**: All table modifications/creations must upgrade character sets to `utf8mb4` with collation `utf8mb4_unicode_ci` for modern compatibility.
 7. **Table Naming Convention**: All new or refactored tables must use a singular naming convention (e.g., `main_distribution_list`, `main_user`, `main_role`). Plural names are prohibited to ensure consistency and logical alignment with Object-Oriented class definitions.
 8. **Mapping Tables (Join Tables)**: When creating many-to-many relationship tables, the following strict template must be used:
@@ -65,6 +66,7 @@ This is the Complete and Latest Single Source of Truth (SSOT) for Sentrifugo 3.2
     * This allows the database to execute a single, native string sort (`ORDER BY order_path ASC`) that instantly reconstructs the entire recursive tree in correct pre-order traversal without self-joins.
 12. **The Immutable Ledger Pattern (Transaction Tables)**: When a transaction table (e.g., an assessment answer) relies on values from a dictionary/lookup table (e.g., a rating scale), the transaction table **MUST** copy and stamp the mathematical or critical values (e.g., `normalized_value`, `numeric_value`) into its own columns at the exact moment of saving.
     * **Rationale**: It must **NOT** rely on a `JOIN` to the dictionary table for future calculations. This guarantees that if HR alters the dictionary later, historical employee records remain mathematically immune and pristine.
+13. **MySQL 8.0 `CHECK` Constraint & Foreign Key Compatibility (Error 3823 Prevention)**: In MySQL 8.0+, any column referenced inside a table-level `CHECK` constraint (such as legacy XOR constraints on `main_empeducationdetails`, `main_empskill`, or `main_empcertification`) **MUST NOT** be bound to a Foreign Key using `ON UPDATE CASCADE`, `ON DELETE CASCADE`, or `ON DELETE SET NULL`. Foreign keys referencing `CHECK`-constrained columns must omit cascading referential actions (`ON DELETE RESTRICT ON UPDATE RESTRICT`).	
 
 ---
 
@@ -125,6 +127,7 @@ All classes must adhere to the following structure:
     * **Rationale**: Never fetch rows into PHP to perform `min()` or `max()` on an array. This prevents fatal logic errors if `Zend_Db` fails to map a column correctly or if an empty value is coerced to `0` by PHP.
 19. **Transaction Nesting Safety (PHP 8+ PDO)**: Any Model or Service method initiating a database transaction must check `!$db->getConnection()->inTransaction()` before calling `beginTransaction()`, and only call `commit()` or `rollBack()` if it initiated the transaction. This prevents fatal `PDOException` errors during nested service calls and transactional PHPUnit tests.
 20. **Raw Column Qualification in Grid Sorting**: When `getGridData()` formats `DATE` or `DATETIME` fields using `DATE_FORMAT(...)` under the original column alias (e.g., `cycle_start_date`), the `ORDER BY` clause **MUST** explicitly qualify the raw database column (e.g., `pr.cycle_start_date`) so MySQL sorts chronologically rather than alphabetically by formatted month names.
+21. **Unique-Constrained Child Synchronization Safety**: When a Master-Detail `sync*()` method manages child rows that enforce a composite `UNIQUE` constraint (e.g., `UNIQUE (parent_id, value)`), the sync routine **MUST** verify `checkInUse()` before removing any omitted child record, hard-delete unreferenced omitted records (or reactivate matching soft-deleted records), and reject duplicates cleanly to prevent `SQLSTATE[23000]` duplicate-key collisions.
 
 ---
 
@@ -193,9 +196,11 @@ All classes must adhere to the following structure:
 1. **Form Structure**: Group elements into logical types (Hidden, Text, Select, Textarea, Checkbox, Submit) and order them logically/alphabetically.
 2. **Element Naming Parity**: `Zend_Form_Element` names **MUST** exactly match the database column names. Failure to do so breaks `$form->populate($data)` and causes Fatal Null Errors during dropdown population.
 3. **Validation Constraints**: Enforce validators such as `->setRequired(true)` and `->addValidator('NotEmpty', false, array(...))` on all mandatory fields.
+   * **Length Validation Parity**: Every text and textarea `Zend_Form_Element` **MUST** include a `StringLength` validator (`->addValidator('StringLength', false, ['max' => N])`) matching the exact maximum length of its underlying database column and HTML `maxlength` attribute (e.g., `60` for `code`, `100` for `name`, `255` for `description`).
 4. **Standard Regex Validations**: All primary string descriptors (e.g., `name`, `code`, `title`) **MUST** include the following Regex validator to prevent invisible, purely numeric, or maliciously formatted entries:
    * **Codes**: `/^(?=.*[a-zA-Z])[a-zA-Z0-9_\-]+$/` (Requires at least one letter; allows letters, numbers, underscores, and hyphens; no spaces).
    * **Names/Titles**: `/^(?=.*[a-zA-Z])([^ ][a-zA-Z0-9 \-_()&.,]*)$/` (Requires at least one letter; cannot start with a space; allows standard business punctuation).
+   * **Readable Regex Variable Declarations**: In `Form::init()`, Regex validators (`$codeRegexValidator`, `$nameRegexValidator`, and any domain-specific pattern like `$iscedRegexValidator` or `$taxonomyRegexValidator`) **MUST** be declared as explicit, documented array variables prior to element instantiation and attached via `->addValidator($validator[0], $validator[1], $validator[2])` for readability.
 5. **Attributes**: Use `$this->setAttrib('id', 'formid');` and `$this->setMethod('post');`.
 6. **Hidden IDs**: Use `$idElement = new Zend_Form_Element_Hidden('id');` with `setValue($idVal)` fetched from the Request object.
 7. **Decorators**: Strip default Zend decorators via `$this->clearDecorators()` and enforce `$element->setDecorators(array('ViewHelper'))`. File elements use `array('File')`.
@@ -268,6 +273,7 @@ All classes must adhere to the following structure:
 10. **Form Submissions (The Balanced Approach)**:
     * **Standard Forms**: For standard CRUD forms without file uploads or complex cross-field validation, continue using Sentrifugo's global `saveDetails($url, 'formid', '', $jsFunction)` helper to maintain simplicity and reduce boilerplate JS.
     * **Complex Forms (Merged Forms, File Uploads, Custom Validation)**: For forms requiring file uploads (using `FormData`) or custom client-side validation logic (e.g., the "Only One Parent" rule), developers must bypass `saveDetails()` and implement an explicit `$.ajax()` POST request. This explicit handler must replicate the error-rendering behavior by iterating over the raw Zend Form JSON error array and injecting the messages into the corresponding `<span class="errors" id="errors-[field_id]">` elements.
+	* **Nested Validation Error Unwrapping**: Because Controllers return raw `$form->getMessages()` (nested `{field: {validatorKey: message}}`) per SSOT V.6 while custom validation errors may return flat `{field: message}`, custom `$.ajax()` submit handlers in `.phtml` views **MUST** defensively unwrap object values (`typeof errorMsg === 'object' && errorMsg !== null ? Object.values(errorMsg)[0] : errorMsg`) before injecting error text into `<span class="errors" id="errors-[field]">`.
 11. **Read-Only Views (`view.phtml`)**: Echo the disabled form element directly (`echo $this->form->elementName;`). For rich text (`.jqte()`), you must lock it using:
     ```javascript
     $('.jqte_editor').attr('contenteditable', 'false');
@@ -415,6 +421,7 @@ When allowing users to add lookup data via a modal iframe, 4 components must ali
    * For multi-word modules treated as a single entity, use all lowercase for the trailing words.
    * **Example**: If the class is `Default_Model_Fiscalyear`, the file **MUST** be exactly `Fiscalyear.php`. Using `FiscalYear.php` will work on Windows (XAMPP) but will trigger a fatal Autoloader 404/500 Not Found error when deployed to Linux.
    * All PHP file paths, include paths, and test paths **MUST** strictly use Linux forward slashes (`/`) or `DIRECTORY_SEPARATOR`; Windows backslashes (`\`) are strictly prohibited.
+   * **Git Case-Rename Enforcement (Windows Dev)**: Because Windows Git (core.ignorecase=true) ignores case-only filename changes in the working tree, any legacy lowercase file refactored to PascalCase **MUST** be explicitly renamed in Git's index using git mv -f oldname.php Newname.php prior to committing.
 2. **Ghost 404s & OPcache**: If a newly created or renamed Controller/Action returns a 404 despite correct ACL mappings and routing, developers must force an OPcache invalidation (e.g., by restarting the local Apache server or touching the file) as aggressive opcode caching can mask file system updates.
 3. **Repository & Commit Standards**: Commits to the repository (`main` branch) must strictly follow Conventional Commits enforced via Git Hook using exact TitleCase prefixes:
    * `Feat:`
