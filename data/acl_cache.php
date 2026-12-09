@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-12-04 02:08:57 GMT
+ * Generated on: 2026-12-09 09:53:20 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -594,6 +594,18 @@ return array (
         'saveaction' => true,
         'viewaction' => true,
       ),
+      'empcertification' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'getcertmetaaction' => true,
+        'getemployeecertsaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
       'empcompensation' => 
       array (
         'addaction' => true,
@@ -610,6 +622,16 @@ return array (
         'addaction' => true,
         'editaction' => true,
         'indexaction' => true,
+      ),
+      'empeducation' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'empleaves' => 
       array (
@@ -681,6 +703,17 @@ return array (
         'getpocdataaction' => true,
         'indexaction' => true,
         'uploadfeedbackaction' => true,
+        'viewaction' => true,
+      ),
+      'empskill' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'getmeasurementmetaaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'entrymode' => 
@@ -3735,6 +3768,13 @@ return array (
   ),
   3 => 
   array (
+    'assets' => 
+    array (
+      'index' => 
+      array (
+        'indexaction' => true,
+      ),
+    ),
     'default' => 
     array (
       'announcements' => 
@@ -3855,6 +3895,32 @@ return array (
         'indexaction' => true,
         'saveaction' => true,
       ),
+      'index' => 
+      array (
+        'clearsessionarrayaction' => true,
+        'createorremoveshortcutaction' => true,
+        'getcertaction' => true,
+        'getcitiesaction' => true,
+        'getcitiesnormalaction' => true,
+        'getdepartmentsaction' => true,
+        'getdomainnormalaction' => true,
+        'getdomainnormalinstantaction' => true,
+        'getissuingauthorityaction' => true,
+        'getmultideptsaction' => true,
+        'getmultiempsaction' => true,
+        'getperiodsnormalaction' => true,
+        'getpositionsaction' => true,
+        'getschedulecycleaction' => true,
+        'getstatesaction' => true,
+        'getstatesnormalaction' => true,
+        'gettargetcurrencyaction' => true,
+        'gettimeformataction' => true,
+        'indexaction' => true,
+        'loginpopupsaveaction' => true,
+        'setsessionvalaction' => true,
+        'updatecontactnumberaction' => true,
+        'updatethemeaction' => true,
+      ),
       'leave' => 
       array (
         'addaction' => true,
@@ -3868,6 +3934,19 @@ return array (
         'editaction' => true,
         'indexaction' => true,
         'viewaction' => true,
+      ),
+      'menu' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
+      'menuredirector' => 
+      array (
+        'indexaction' => true,
       ),
       'myincident' => 
       array (
@@ -3996,6 +4075,10 @@ return array (
         'viewaction' => true,
         'viewmoremanagersaction' => true,
       ),
+      'index' => 
+      array (
+        'indexaction' => true,
+      ),
       'myemployeeexpenses' => 
       array (
         'indexaction' => true,
@@ -4091,6 +4174,15 @@ return array (
         'viewallaction' => true,
       ),
     ),
+    'services' => 
+    array (
+      'index' => 
+      array (
+        'deleteaction' => true,
+        'getaction' => true,
+        'indexaction' => true,
+      ),
+    ),
     'timemanagement' => 
     array (
       'clients' => 
@@ -4116,6 +4208,15 @@ return array (
         'viewaction' => true,
         'viewexpensereportsaction' => true,
         'viewexpensesaction' => true,
+      ),
+      'index' => 
+      array (
+        'eraseweekaction' => true,
+        'getapprovedtimesheetaction' => true,
+        'getstatesaction' => true,
+        'indexaction' => true,
+        'saveaction' => true,
+        'submitaction' => true,
       ),
       'projects' => 
       array (
@@ -4542,6 +4643,7 @@ return array (
       ),
       'index' => 
       array (
+        'clearsessionarrayaction' => true,
         'createorremoveshortcutaction' => true,
         'getcertaction' => true,
         'getcitiesaction' => true,
@@ -4603,6 +4705,7 @@ return array (
       'menu' => 
       array (
         'addaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
         'saveaction' => true,
@@ -4966,6 +5069,7 @@ return array (
     array (
       'index' => 
       array (
+        'deleteaction' => true,
         'getaction' => true,
         'indexaction' => true,
       ),
@@ -4998,6 +5102,7 @@ return array (
       ),
       'index' => 
       array (
+        'eraseweekaction' => true,
         'getapprovedtimesheetaction' => true,
         'getstatesaction' => true,
         'indexaction' => true,
@@ -5451,6 +5556,13 @@ return array (
   ),
   9 => 
   array (
+    'assets' => 
+    array (
+      'index' => 
+      array (
+        'indexaction' => true,
+      ),
+    ),
     'default' => 
     array (
       'adddeductive' => 
@@ -5519,6 +5631,32 @@ return array (
         'uploadexcelaction' => true,
         'viewaction' => true,
       ),
+      'index' => 
+      array (
+        'clearsessionarrayaction' => true,
+        'createorremoveshortcutaction' => true,
+        'getcertaction' => true,
+        'getcitiesaction' => true,
+        'getcitiesnormalaction' => true,
+        'getdepartmentsaction' => true,
+        'getdomainnormalaction' => true,
+        'getdomainnormalinstantaction' => true,
+        'getissuingauthorityaction' => true,
+        'getmultideptsaction' => true,
+        'getmultiempsaction' => true,
+        'getperiodsnormalaction' => true,
+        'getpositionsaction' => true,
+        'getschedulecycleaction' => true,
+        'getstatesaction' => true,
+        'getstatesnormalaction' => true,
+        'gettargetcurrencyaction' => true,
+        'gettimeformataction' => true,
+        'indexaction' => true,
+        'loginpopupsaveaction' => true,
+        'setsessionvalaction' => true,
+        'updatecontactnumberaction' => true,
+        'updatethemeaction' => true,
+      ),
       'leave' => 
       array (
         'addaction' => true,
@@ -5532,6 +5670,19 @@ return array (
         'editaction' => true,
         'indexaction' => true,
         'viewaction' => true,
+      ),
+      'menu' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
+      'menuredirector' => 
+      array (
+        'indexaction' => true,
       ),
       'myemployees' => 
       array (
@@ -5615,6 +5766,10 @@ return array (
         'viewaction' => true,
         'viewmoremanagersaction' => true,
       ),
+      'index' => 
+      array (
+        'indexaction' => true,
+      ),
       'myemployeeexpenses' => 
       array (
         'indexaction' => true,
@@ -5646,6 +5801,15 @@ return array (
         'viewaction' => true,
       ),
     ),
+    'services' => 
+    array (
+      'index' => 
+      array (
+        'deleteaction' => true,
+        'getaction' => true,
+        'indexaction' => true,
+      ),
+    ),
     'timemanagement' => 
     array (
       'clients' => 
@@ -5671,6 +5835,15 @@ return array (
         'viewaction' => true,
         'viewexpensereportsaction' => true,
         'viewexpensesaction' => true,
+      ),
+      'index' => 
+      array (
+        'eraseweekaction' => true,
+        'getapprovedtimesheetaction' => true,
+        'getstatesaction' => true,
+        'indexaction' => true,
+        'saveaction' => true,
+        'submitaction' => true,
       ),
     ),
   ),

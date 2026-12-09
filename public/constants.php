@@ -841,3 +841,10 @@ defined('CERTIFICATE_MENU_ID')                 || define('CERTIFICATE_MENU_ID', 
 // Catalog Request Governance Menu IDs
 defined('MY_CATALOG_REQUEST_MENU_ID') || define('MY_CATALOG_REQUEST_MENU_ID', 419);
 defined('CATALOG_REQUEST_MENU_ID')    || define('CATALOG_REQUEST_MENU_ID', 420);
+
+
+// Employee Mapping Menu IDs (Under Employee Details = 421)
+defined('EMPLOYEE_DETAILS_MENU_ID') || define('EMPLOYEE_DETAILS_MENU_ID', 421);
+defined('EMPSKILL_MENU_ID')         || define('EMPSKILL_MENU_ID', 422);
+defined('EMPCERTIFICATION_MENU_ID') || define('EMPCERTIFICATION_MENU_ID', 423);
+defined('EMPEDUCATION_MENU_ID')     || define('EMPEDUCATION_MENU_ID', 424);
