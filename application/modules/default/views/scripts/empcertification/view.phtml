@@ -1,0 +1,187 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Employee Certification View (Read-Only)
+ *
+ * Displays read-only credential metadata, verification link, attachment, and
+ * renewal history for an Employee Certification record.
+ * Refactored to comply with SSOT v7.0.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$history = isset($this->history) ? $this->history : [];
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (isset($this->nodata)) : ?>
+                <div class="ml-alert-1-info">
+                    <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <?php if (!isset($this->nodata)) : ?>
+            <div class="total-form-controller">
+                <div class="division">
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->employee_id; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->certificate_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->certificate_id; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->provider_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->provider_id; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->credential_number->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->credential_number; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->credential_status->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->credential_status; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->renewed_from_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->renewed_from_id; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->issued_date->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->issued_date; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->expiry_date->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->expiry_date; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label>Verification URL</label>
+                            <div class="division">
+                                <?php if (!empty($this->verificationUrl)) : ?>
+                                    <a href="<?php echo $this->escape($this->verificationUrl); ?>" target="_blank" rel="noopener noreferrer" style="color:#26a69a; text-decoration:underline;">
+                                        <?php echo $this->escape($this->verificationUrl); ?> <i class="fa fa-external-link"></i>
+                                    </a>
+                                <?php else : ?>
+                                    <?php echo $this->form->verification_url; ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <?php if (!empty($this->attestationFile)) : ?>
+                        <div class="new-form-ui clearb">
+                            <label>Certificate Attachment</label>
+                            <div class="division">
+                                <a href="<?php echo DOMAIN . 'public/uploads/certificatepreview/' . $this->escape($this->attestationFile); ?>" target="_blank" style="color:#26a69a; text-decoration:underline;">
+                                    <?php echo $this->escape($this->attestationFile); ?> <i class="fa fa-download"></i>
+                                </a>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'course_summary', '', 'fck_editor_height', '', []); ?>
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                    <div class="new-form-ui clearb">
+                        <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->isactive; ?></div>
+                    </div>
+
+                    <?php if (!empty($history)) : ?>
+                        <div style="clear: both; height: 10px;"></div>
+                        <h4 style="font-size: 14px; color: #26a69a; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 15px;">
+                            <i class="fa fa-history"></i> Credential Issuance & Renewal History
+                        </h4>
+                        <table class="grid" style="width: 100%; background: #fff;">
+                            <thead>
+                                <tr style="background: #f5f5f5;">
+                                    <th>Issued Date</th>
+                                    <th>Expiry Date</th>
+                                    <th>Credential #</th>
+                                    <th>Provider</th>
+                                    <th>Credential Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($history as $item) : ?>
+                                    <tr style="border-bottom: 1px solid #eee; <?php echo ((int)$item['id'] === (int)$this->id) ? 'background:#f1f9f8; font-weight:bold;' : ''; ?>">
+                                        <td><?php echo $this->escape($item['issued_date']); ?></td>
+                                        <td><?php echo !empty($item['expiry_date']) ? $this->escape($item['expiry_date']) : 'No Expiry'; ?></td>
+                                        <td><?php echo $this->escape($item['credential_number'] ?? '-'); ?></td>
+                                        <td><?php echo $this->escape($item['provider_name']); ?></td>
+                                        <td><?php echo $this->escape($item['credential_status']); ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    <?php endif; ?>
+
+                    <div class="new-form-ui-submit" style="margin-top: 20px;">
+                        <div class="division">
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>empcertification';" value="Back to List" type="button" class="reset" />
+                            <?php
+                            $menuId = defined('EMPCERTIFICATION_MENU_ID') ? EMPCERTIFICATION_MENU_ID : 423;
+                            if (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') == 'Yes') :
+                            ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>empcertification/edit/id/<?php echo (int)$this->id; ?>';" value="Edit" type="button" class="reset" />
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#course_summary, #description').jqte();
+        $('.jqte_editor').attr('contenteditable', 'false');
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
+    });
+</script>
