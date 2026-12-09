@@ -20,7 +20,8 @@ sapp_Global::generateClientValidations($this->form);
         <script type="text/javascript">
             $(document).ready(function() {
                 setTimeout(function() {
-                    parent.closeiframeAddPopup("<?php echo $this->optionsHtml; ?>", "studyfield", "studyfield_id", "Study Field");
+                    var targetField = parent.$('#study_field_id').length ? 'study_field_id' : 'studyfield_id';
+                    parent.closeiframeAddPopup("<?php echo $this->optionsHtml; ?>", "studyfield", targetField, "Study Field");
                 }, 1500);
             });
         </script>

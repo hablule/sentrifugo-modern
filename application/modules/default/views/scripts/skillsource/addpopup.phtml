@@ -28,7 +28,8 @@ sapp_Global::generateClientValidations($this->form);
         <script type="text/javascript">
             $(document).ready(function() {
                 setTimeout(function() {
-                    parent.closeiframeAddPopup("<?php echo $this->optionsHtml; ?>", "skillsource", "skillsource_id", "Skill Source");
+                    var targetField = parent.$('#skill_source_id').length ? 'skill_source_id' : 'skillsource_id';
+                    parent.closeiframeAddPopup("<?php echo $this->optionsHtml; ?>", "skillsource", targetField, "Skill Source");
                 }, 1500);
             });
         </script>
