@@ -1,0 +1,203 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Catalog Request Index View (Dual-Context)
+ *
+ * Renders DataGrid for Self-Service ('mine') and HR Governance ('manage'),
+ * using jQuery Event Delegation (SSOT VII.19) to inject context and route
+ * HR edit actions to the Resolve workflow.
+ * Refactored to comply with SSOT v7.0.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$context = isset($this->context) ? $this->context : 'manage';
+?>
+<div id="message_container">
+    <?php if (!empty($this->messages)) : ?>
+        <div id="dispmsg" class="settingssuccess">
+            <?php foreach ($this->messages as $message) :
+                if (is_array($message)) :
+                    $key = key($message); ?>
+                    <div class="ml-alert-1-<?php echo $this->escape($key); ?>">
+                        <div style="display:block;">
+                            <span class="style-1-icon <?php echo $this->escape($key); ?>"></span>
+                            <?php echo $this->escape($message[$key]); ?>
+                        </div>
+                    </div>
+            <?php endif;
+            endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>
+
+<div id="error_message" style="display:none;"></div>
+
+<div id="catalogrequest_container" class="full-width">
+    <div id="msg" style="display:none; font-style: oblique; font-weight: bold; color: green;"></div>
+
+    <div id="grid_catalogrequest" class="all-grid-control">
+        <?php
+        if (isset($this->dataArray[0]['tablecontent']) && !empty($this->dataArray[0]['tablecontent'])) {
+            echo $this->grid($this->dataArray[0]);
+        } elseif ($this->call != 'ajaxcall') {
+            echo "<div class='no-data' style='text-align: center; color: #7f8c8d; padding: 30px; border: 1px dashed #ccc; background: #f9f9f9; border-radius: 4px;'>";
+            echo "<i class='fa fa-inbox' style='font-size: 24px; margin-bottom: 10px;'></i><br>";
+            echo "No Catalog Requests found.";
+            echo "</div>";
+        }
+        ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    var crContext = '<?php echo $this->escape($context); ?>';
+
+    $(document).ready(function() {
+        setTimeout(function() {
+            $('#dispmsg').fadeOut('slow');
+        }, 4000);
+    });
+
+    // SSOT VII.19: Strict Event Delegation for Dual-Routed Grid Context
+    $(document).on('click', '#grid_catalogrequest a', function(e) {
+        var $link = $(this);
+        var href = $link.attr('href') || '';
+        var onclick = $link.attr('onclick') || '';
+
+        // Intercept + Add button (.addrecord, /add, or /edit without a positive ID)
+        if ($link.hasClass('addrecord') || href.indexOf('/catalogrequest/add') !== -1 || onclick.indexOf('catalogrequest/add') !== -1 || /\/catalogrequest\/edit(\/id\/0)?\/?$/.test(href)) {
+            e.preventDefault();
+            e.stopPropagation();
+            window.location.href = base_url + '/catalogrequest/add/context/' + crContext;
+            return false;
+        }
+
+        // Intercept View links
+        var viewMatch = href.match(/\/catalogrequest\/view\/id\/(\d+)/) || onclick.match(/catalogrequest\/view\/id\/(\d+)/);
+        if (viewMatch && parseInt(viewMatch[1], 10) > 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            window.location.href = base_url + '/catalogrequest/view/id/' + viewMatch[1] + '/context/' + crContext;
+            return false;
+        }
+
+        // Intercept Edit links -> HR 'manage' routes to Resolve; 'mine' passes context
+        var editMatch = href.match(/\/catalogrequest\/edit\/id\/(\d+)/) || onclick.match(/catalogrequest\/edit\/id\/(\d+)/);
+        if (editMatch && parseInt(editMatch[1], 10) > 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (crContext === 'manage') {
+                window.location.href = base_url + '/catalogrequest/resolve/id/' + editMatch[1];
+            } else {
+                window.location.href = base_url + '/catalogrequest/edit/id/' + editMatch[1] + '/context/mine';
+            }
+            return false;
+        }
+    });
+
+    // SSOT VII.20: Intercept Delete/Status calls to surface error messages cleanly
+    if (typeof window.changestatus === 'function') {
+        var originalChangestatus = window.changestatus;
+        window.changestatus = function(controllername, id, flag) {
+            if (controllername === 'catalogrequest' && flag === 'delete') {
+                if (!confirm('Are you sure you want to cancel/delete this Catalog Request?')) {
+                    return false;
+                }
+                $.ajax({
+                    url: base_url + '/catalogrequest/delete/format/json',
+                    type: 'POST',
+                    data: {
+                        objid: id,
+                        context: crContext
+                    },
+                    dataType: 'json',
+                    success: function(res) {
+                        var type = (res.msgtype === 'success') ? 'success' : 'error';
+                        $('#message_container').html(
+                            '<div id="dispmsg"><div class="ml-alert-1-' + type + '"><div style="display:block;"><span class="style-1-icon ' + type + '"></span>' + $('<div>').text(res.message).html() + '</div></div></div>'
+                        );
+                        setTimeout(function() {
+                            $('#dispmsg').fadeOut('slow');
+                        }, 4000);
+                        if (type === 'success' && typeof getAjaxgridData === 'function') {
+                            getAjaxgridData('catalogrequest', '', '', '', '', '', '', '', crContext === 'mine' ? 'mine' : '');
+                        } else if (type === 'success') {
+                            window.location.reload();
+                        }
+                    }
+                });
+                return false;
+            }
+            return originalChangestatus(controllername, id, flag);
+        };
+    }
+
+    // SSOT VII.20: Intercept Delete icon (deleterecord) to surface errors cleanly
+    if (typeof window.deleterecord === 'function') {
+        var originalDeleterecord = window.deleterecord;
+        window.deleterecord = function() {
+            var args = Array.prototype.slice.call(arguments);
+            var isCatalogReq = args.some(function(a) { return String(a) === 'catalogrequest'; });
+            if (!isCatalogReq) {
+                return originalDeleterecord.apply(this, args);
+            }
+
+            var recId = null;
+            for (var i = 0; i < args.length; i++) {
+                if (/^\d+$/.test(String(args[i]))) {
+                    recId = parseInt(args[i], 10);
+                    break;
+                }
+            }
+            if (!recId) {
+                return originalDeleterecord.apply(this, args);
+            }
+
+            if (!confirm('Are you sure you want to cancel/delete this Catalog Request?')) {
+                return false;
+            }
+
+            $.ajax({
+                url: base_url + '/catalogrequest/delete/format/json',
+                type: 'POST',
+                data: { objid: recId, context: crContext },
+                dataType: 'json',
+                success: function(res) {
+                    var type = (res.msgtype === 'success') ? 'success' : 'error';
+                    $('#message_container').html(
+                        '<div id="dispmsg"><div class="ml-alert-1-' + type + '"><div style="display:block;"><span class="style-1-icon ' + type + '"></span>' + $('<div>').text(res.message).html() + '</div></div></div>'
+                    );
+                    setTimeout(function() { $('#dispmsg').fadeOut('slow'); }, 4000);
+                    if (type === 'success') {
+                        window.location.reload();
+                    }
+                }
+            });
+            return false;
+        };
+    }
+</script>

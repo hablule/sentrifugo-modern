@@ -1,0 +1,351 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Catalog Request HR Governance Resolution View
+ *
+ * Allows authorized reviewers to Approve & Create a new master lookup record,
+ * Map to an existing canonical record, or Reject a Pending Catalog Request.
+ * Refactored to comply with SSOT v7.0.0 (Sections VII.10 & VII.22).
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
+$detail         = isset($this->detail) ? $this->detail : [];
+$entity         = $detail['target_entity'] ?? '';
+if (isset($this->form)) {
+    sapp_Global::generateClientValidations($this->form);
+}
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (isset($this->nodata)) : ?>
+                <div class="ml-alert-1-info">
+                    <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <?php if (!isset($this->nodata) && !empty($detail)) : ?>
+            <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+                <?php echo $this->form->id; ?>
+                <?php echo $this->form->target_entity; ?>
+
+                <div class="total-form-controller">
+                    <div class="division">
+
+                        <!-- REQUEST SUMMARY CARD -->
+                        <h4 style="font-size: 14px; color: #26a69a; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 15px;">
+                            <i class="fa fa-inbox"></i> Submitted Catalog Request Summary
+                        </h4>
+
+                        <div class="row no-margin">
+                            <div class="row no-margin">
+                                <div class="new-form-ui clearb">
+                                    <label>Target Catalog</label>
+                                    <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($entity); ?>" /></div>
+                                </div>
+                                <div class="new-form-ui clearb">
+                                    <label>Requested Value Name</label>
+                                    <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($detail['requested_name']); ?>" /></div>
+                                </div>
+                                <div class="new-form-ui clearb">
+                                    <label>Requested By</label>
+                                    <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($detail['requester_name']); ?>" /></div>
+                                </div>
+                            </div>
+                            <div class="row no-margin">
+                                <div class="new-form-ui clearb">
+                                    <label>Reference URL</label>
+                                    <div class="division">
+                                        <?php if (!empty($detail['reference_url'])) : ?>
+                                            <a href="<?php echo $this->escape($detail['reference_url']); ?>" target="_blank" rel="noopener noreferrer" style="color: #26a69a; text-decoration: underline;">
+                                                <?php echo $this->escape($detail['reference_url']); ?> <i class="fa fa-external-link"></i>
+                                            </a>
+                                        <?php else : ?>
+                                            <span>-</span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row no-margin">
+                                <div class="new-form-ui-multi clearb" style="width: 65%;">
+                                    <label>Justification / Description</label>
+                                    <div class="division">
+                                        <textarea id="description" class="formDataElement" disabled="disabled" readonly="readonly" rows="6"><?php echo $this->escape(strip_tags((string)$detail['description'])); ?></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="clear: both; width: 100%; height: 20px;"></div>
+
+                        <!-- HR GOVERNANCE DECISION -->
+                        <h4 style="font-size: 14px; color: #26a69a; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 15px;">
+                            <i class="fa fa-gavel"></i> Governance Resolution
+                        </h4>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->resolution_action->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->resolution_action; ?></div>
+                                <span class="errors" id="errors-resolution_action"></span>
+                            </div>
+
+                            <!-- SSOT VII.22: Dynamic Wrapper for Map to Existing -->
+                            <div class="dynamic-wrapper" id="wrapper_Map" style="display: none;">
+                                <div class="new-form-ui clearb">
+                                    <label class="required"><?php echo $this->escape($this->form->existing_record_id->getLabel()); ?></label>
+                                    <div class="division"><?php echo $this->form->existing_record_id; ?></div>
+                                    <span class="errors" id="errors-existing_record_id"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SSOT VII.22: Dynamic Wrapper for Approve & Create New -->
+                        <div class="dynamic-wrapper" id="wrapper_Approve" style="display: none; clear: both;">
+                            <div class="row no-margin">
+                                <div class="new-form-ui clearb">
+                                    <label class="required"><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                                    <div class="division"><?php echo $this->form->code; ?></div>
+                                    <span class="errors" id="errors-code"></span>
+                                </div>
+                                <div class="new-form-ui clearb">
+                                    <label class="required"><?php echo $this->escape($this->form->canonical_name->getLabel()); ?></label>
+                                    <div class="division"><?php echo $this->form->canonical_name; ?></div>
+                                    <span class="errors" id="errors-canonical_name"></span>
+                                </div>
+
+                                <?php if ($entity === 'StudyLevel') : ?>
+                                    <div class="new-form-ui clearb">
+                                        <label><?php echo $this->escape($this->form->isced->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->isced; ?></div>
+                                        <span class="errors" id="errors-isced"></span>
+                                    </div>
+                                <?php elseif ($entity === 'StudyField') : ?>
+                                    <div class="new-form-ui clearb">
+                                        <label><?php echo $this->escape($this->form->isced_f->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->isced_f; ?></div>
+                                        <span class="errors" id="errors-isced_f"></span>
+                                    </div>
+                                <?php elseif ($entity === 'Institution') : ?>
+                                    <div class="new-form-ui clearb">
+                                        <label><?php echo $this->escape($this->form->ror_id->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->ror_id; ?></div>
+                                        <span class="errors" id="errors-ror_id"></span>
+                                    </div>
+                                <?php elseif ($entity === 'CertificateProvider') : ?>
+                                    <div class="new-form-ui clearb">
+                                        <label class="required"><?php echo $this->escape($this->form->provider_category_id->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->provider_category_id; ?></div>
+                                        <span class="errors" id="errors-provider_category_id"></span>
+                                    </div>
+                                <?php elseif ($entity === 'Certificate') : ?>
+                                    <div class="new-form-ui clearb">
+                                        <label class="required"><?php echo $this->escape($this->form->certificate_category_id->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->certificate_category_id; ?></div>
+                                        <span class="errors" id="errors-certificate_category_id"></span>
+                                    </div>
+                                    <div class="new-form-ui clearb">
+                                        <label><?php echo $this->escape($this->form->provider_id->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->provider_id; ?></div>
+                                        <span class="errors" id="errors-provider_id"></span>
+                                    </div>
+                                    <div class="new-form-ui clearb">
+                                        <label><?php echo $this->escape($this->form->exam_code->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->exam_code; ?></div>
+                                        <span class="errors" id="errors-exam_code"></span>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+
+                            <?php if ($entity === 'Skill') : ?>
+                                <div class="row no-margin">
+                                    <div class="new-form-ui clearb">
+                                        <label class="required"><?php echo $this->escape($this->form->skill_category_id->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->skill_category_id; ?></div>
+                                        <span class="errors" id="errors-skill_category_id"></span>
+                                    </div>
+                                    <div class="new-form-ui clearb">
+                                        <label class="required"><?php echo $this->escape($this->form->measurement_id->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->measurement_id; ?></div>
+                                        <span class="errors" id="errors-measurement_id"></span>
+                                    </div>
+                                    <div class="new-form-ui clearb">
+                                        <label><?php echo $this->escape($this->form->taxonomy_code->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->taxonomy_code; ?></div>
+                                        <span class="errors" id="errors-taxonomy_code"></span>
+                                    </div>
+                                </div>
+                                <div class="row no-margin">
+                                    <div class="new-form-ui clearb">
+                                        <label><?php echo $this->escape($this->form->is_summary->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->is_summary; ?></div>
+                                        <span class="errors" id="errors-is_summary"></span>
+                                    </div>
+                                    <div class="new-form-ui clearb">
+                                        <label><?php echo $this->escape($this->form->parent_id->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->parent_id; ?></div>
+                                        <span class="errors" id="errors-parent_id"></span>
+                                    </div>
+                                    <div class="new-form-ui clearb">
+                                        <label><?php echo $this->escape($this->form->sort_order->getLabel()); ?></label>
+                                        <div class="division"><?php echo $this->form->sort_order; ?></div>
+                                        <span class="errors" id="errors-sort_order"></span>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+
+                        <div style="clear: both;"></div>
+
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'reviewer_notes', '', 'fck_editor_height', '', []); ?>
+                        <div style="clear: both;"></div>
+
+                        <div style="clear: both; width: 100%; height: 20px;"></div>
+
+                        <div class="new-form-ui-submit" style="margin-top: 20px;">
+                            <div class="division">
+                                <?php echo $this->form->submit; ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>catalogrequest';" value="Cancel" type="button" class="reset" />
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </form>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    function escapeResolveHtml(text) {
+        if (text === null || text === undefined) return '';
+        return $('<div>').text(String(text)).html();
+    }
+
+    function toggleResolutionPanels() {
+        var action = $('#resolution_action').val();
+        $('#wrapper_Approve, #wrapper_Map').hide();
+        $('#reviewer_notes_label').removeClass('required');
+
+        if (action === 'Approve') {
+            $('#wrapper_Approve').fadeIn('fast');
+        } else if (action === 'Map') {
+            $('#wrapper_Map').fadeIn('fast');
+        } else if (action === 'Reject') {
+            $.new - form - ui($('label[for="reviewer_notes"], #reviewer_notes').closest('.new-form-ui').find('label')).addClass('required');
+        }
+    }
+
+    $(document).ready(function() {
+
+        try {
+            $('#description').jqte();
+            $('#reviewer_notes').jqte();
+            if ($.isFunction($.fn.select2)) {
+                $('select').select2({
+                    width: '100%'
+                });
+            }
+        } catch (err) {
+            console.log("Plugin init warning: ", err);
+        }
+
+
+
+        $('#resolution_action').on('change', toggleResolutionPanels);
+        toggleResolutionPanels();
+
+        // SSOT VII.10: Explicit AJAX handler for conditional cross-field validation
+        $('#submitbutton').off('click').on('click', function(e) {
+            e.preventDefault();
+            var $form = $('#formid');
+
+            $('#message_container').empty();
+            $form.find('.errors').text('');
+
+            var formData = new FormData($form[0]);
+
+            $.ajax({
+                url: base_url + '/catalogrequest/resolverequest/format/json',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                global: false,
+                beforeSend: function() {
+                    if ($.isFunction($.blockUI)) {
+                        $.blockUI({
+                            width: '50px',
+                            message: '<img src="<?php echo MEDIA_PATH; ?>images/loader2.gif" alt="Loading" />'
+                        });
+                    }
+                },
+                complete: function() {
+                    if ($.isFunction($.unblockUI)) {
+                        $.unblockUI();
+                    }
+                },
+                success: function(response) {
+                    if (response.result === 'saved') {
+                        window.location.href = base_url + '/catalogrequest';
+                    } else {
+                        var mainError = (response.result === 'exception') ? response.message : 'Please fix the highlighted errors.';
+                        $('#message_container').html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>' + escapeResolveHtml(mainError) + '</div></div>');
+
+                        if (typeof response === 'object' && response.result !== 'exception') {
+                            $.each(response, function(fieldId, errorMsg) {
+                                var msgText = (typeof errorMsg === 'object' && errorMsg !== null) ?
+                                    Object.values(errorMsg)[0] :
+                                    errorMsg;
+                                var $errTarget = $('#errors-' + fieldId);
+                                if ($errTarget.length) {
+                                    $errTarget.text(msgText);
+                                }
+                            });
+                        }
+                        $('html, body').animate({
+                            scrollTop: 0
+                        }, 'slow');
+                    }
+                },
+                error: function() {
+                    $('#message_container').html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>Server communication error.</div></div>');
+                }
+            });
+        });
+    });
+</script>

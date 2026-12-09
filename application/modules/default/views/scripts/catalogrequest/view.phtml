@@ -1,0 +1,166 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Catalog Request View (Read-Only)
+ *
+ * Displays complete request and resolution audit metadata for a Catalog Request.
+ * Refactored to comply with SSOT v7.0.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$detail   = isset($this->detail) ? $this->detail : [];
+$context  = isset($this->context) ? $this->context : 'manage';
+$backUrl  = ($context === 'mine') ? BASE_URL . 'catalogrequest/mine' : BASE_URL . 'catalogrequest';
+$menuId   = ($context === 'mine')
+    ? (defined('MY_CATALOG_REQUEST_MENU_ID') ? MY_CATALOG_REQUEST_MENU_ID : 419)
+    : (defined('CATALOG_REQUEST_MENU_ID') ? CATALOG_REQUEST_MENU_ID : 420);
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+
+
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (isset($this->nodata) || empty($detail)) : ?>
+                <div class="ml-alert-1-info">
+                    <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <?php if (!isset($this->nodata) && !empty($detail)) : ?>
+            <div class="total-form-controller">
+                <div class="division">
+
+                    <h4 style="font-size: 14px; color: #26a69a; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 15px;">
+                        Request Details
+                    </h4>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label>Target Catalog</label>
+                            <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($detail['target_entity']); ?>" /></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label>Requested Value Name</label>
+                            <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($detail['requested_name']); ?>" /></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label>Status</label>
+                            <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($detail['status']); ?>" /></div>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label>Requested By</label>
+                            <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($detail['requester_name']); ?>" /></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label>Submitted On</label>
+                            <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($detail['createddate'] ?? '-'); ?>" /></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label>Reference URL</label>
+                            <div class="division">
+                                <?php if (!empty($detail['reference_url'])) : ?>
+                                    <a href="<?php echo $this->escape($detail['reference_url']); ?>" target="_blank" rel="noopener noreferrer" style="color: #26a69a; text-decoration: underline;">
+                                        <?php echo $this->escape($detail['reference_url']); ?>
+                                    </a>
+                                <?php else : ?>
+                                    <input type="text" class="formDataElement" disabled="disabled" value="-" />
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="new-form-ui clearb" style="width: 100%; max-width: 650px; height: auto;">
+                        <label>Justification / Description</label>
+                        <div class="division">
+                            <textarea id="description" class="formDataElement" rows="3" disabled="disabled"><?php echo $this->escape(strip_tags((string)$detail['description'])); ?></textarea>
+                        </div>
+                    </div> 
+                    
+                    <?php if ($detail['status'] !== 'Pending') : ?>
+                        <div style="clear: both; height: 10px;"></div>
+                        <h4 style="font-size: 14px; color: #26a69a; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 15px;">
+                            Resolution Audit
+                        </h4>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label>Resolved Catalog Entry</label>
+                                <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($detail['resolved_record_name'] ?? '-'); ?>" /></div>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label>Reviewed By</label>
+                                <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($detail['reviewer_name'] ?? '-'); ?>" /></div>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label>Reviewed On</label>
+                                <div class="division"><input type="text" class="formDataElement" disabled="disabled" value="<?php echo $this->escape($detail['reviewed_date'] ?? '-'); ?>" /></div>
+                            </div>
+                        </div>
+
+                        <div class="new-form-ui clearb" style="width: 100%; max-width: 650px; height: auto;">
+                            <label>Reviewer Notes</label>
+                            <div class="division">
+                                <textarea id="reviewer_notes" class="formDataElement" rows="3" disabled="disabled"><?php echo $this->escape((string)($detail['reviewer_notes'] ?? '-')); ?></textarea>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="new-form-ui-submit" style="margin-top: 20px;">
+                        <div class="division">
+                            <input onclick="window.location.href='<?php echo $this->escape($backUrl); ?>';" value="Back to List" type="button" class="reset" />
+                            <?php if ($detail['status'] === 'Pending' && sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') == 'Yes') : ?>
+                                <?php if ($context === 'manage') : ?>
+                                    <input onclick="window.location.href='<?php echo BASE_URL; ?>catalogrequest/resolve/id/<?php echo (int)$this->id; ?>';" value="Review / Resolve" type="button" class="actbtn_btn" />
+                                <?php elseif (!empty($this->canEditMine)) : ?>
+                                    <input onclick="window.location.href='<?php echo BASE_URL; ?>catalogrequest/edit/id/<?php echo (int)$this->id; ?>/context/mine';" value="Edit" type="button" class="reset" />
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#description, #reviewer_notes').jqte();
+        $('.jqte_editor').attr('contenteditable', 'false');
+    });
+</script>
