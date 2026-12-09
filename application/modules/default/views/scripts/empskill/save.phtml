@@ -1,0 +1,360 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Employee Skill Save View
+ *
+ * Renders the add/edit form for Employee Skills with dynamic LIST/SPECIFIC
+ * measurement switching, progression mode selection, file upload support, and
+ * role-aware On-The-Fly Popup or Catalog Request triggers.
+ * Refactored to comply with SSOT v7.0.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray  = isset($this->msgarray) ? $this->msgarray : [];
+$isEditCurrent   = !empty($this->isEditCurrent);
+$measurementCtx  = isset($this->measurementCtx) ? $this->measurementCtx : null;
+$canAddSkill     = (sapp_Global::_checkprivileges((defined('SKILL_MENU_ID') ? SKILL_MENU_ID : 319), $this->loginuserGroup, $this->loginuserRole, 'add') == 'Yes');
+$canAddSource    = (sapp_Global::_checkprivileges((defined('SKILLSOURCE_MENU_ID') ? SKILLSOURCE_MENU_ID : 315), $this->loginuserGroup, $this->loginuserRole, 'add') == 'Yes');
+sapp_Global::generateClientValidations($this->form);
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (!empty($this->msgarray)) : ?>
+                <div class="ml-alert-1-error">
+                    <div style="display:block;"><span class="style-1-icon error"></span>Please correct the highlighted errors below.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>" enctype="multipart/form-data">
+            <?php echo $this->form->id; ?>
+            <?php echo $this->form->existing_attestation; ?>
+
+            <div class="total-form-controller">
+                <div class="division">
+
+                    <?php if ($isEditCurrent) : ?>
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb" style="width: 100%; max-width: 480px;">
+                                <label><?php echo $this->escape($this->form->save_mode->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->save_mode; ?></div>
+                                <span class="errors" id="errors-save_mode"></span>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->employee_id; ?></div>
+                            <span class="errors" id="errors-employee_id"><?php echo $this->escape($this->msgarray['employee_id'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->skill_id->getLabel()); ?></label>
+                            <div class="division">
+                                <?php echo $this->form->skill_id; ?>
+                                <?php if (!$this->form->id->getValue()) : ?>
+                                    <?php if ($canAddSkill) : ?>
+                                        <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'skill/addpopup'; ?>', 'Add Skill');"> Add Skill</span>
+                                    <?php else : ?>
+                                        <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'catalogrequest/addpopup/target_entity/Skill'; ?>', 'Request Missing Skill');"> Request Missing</span>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                            </div>
+                            <span class="errors" id="errors-skill_id"><?php echo $this->escape($this->msgarray['skill_id'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->skill_source_id->getLabel()); ?></label>
+                            <div class="division">
+                                <?php echo $this->form->skill_source_id; ?>
+                                <?php if ($canAddSource) : ?>
+                                    <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'skillsource/addpopup'; ?>', 'Add Skill Source');"> Add Source</span>
+                                <?php else : ?>
+                                    <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'catalogrequest/addpopup/target_entity/SkillSource'; ?>', 'Request Missing Skill Source');"> Request Missing</span>
+                                <?php endif; ?>
+                            </div>
+                            <span class="errors" id="errors-skill_source_id"><?php echo $this->escape($this->msgarray['skill_source_id'] ?? ''); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <!-- SSOT VII.22: Dynamic Measurement Wrappers -->
+                        <div class="dynamic-wrapper" id="wrapper_measurement_index" style="<?php echo ($measurementCtx && $measurementCtx['value_type'] === 'LIST') ? '' : 'display:none;'; ?>">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->measurement_index_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->measurement_index_id; ?></div>
+                                <span class="errors" id="errors-measurement_index_id"><?php echo $this->escape($this->msgarray['measurement_index_id'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="dynamic-wrapper" id="wrapper_measurement_value" style="<?php echo ($measurementCtx && $measurementCtx['value_type'] === 'SPECIFIC') ? '' : 'display:none;'; ?>">
+                            <div class="new-form-ui clearb">
+                                <label class="required" id="measurement_value_label"><?php echo $this->escape($this->form->measurement_value->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->measurement_value; ?></div>
+                                <span class="errors" id="errors-measurement_value"><?php echo $this->escape($this->msgarray['measurement_value'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->competency_level_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->competency_level_id; ?></div>
+                            <span class="errors" id="errors-competency_level_id"><?php echo $this->escape($this->msgarray['competency_level_id'] ?? ''); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->acquired_since->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->acquired_since; ?></div>
+                            <span class="errors" id="errors-acquired_since"><?php echo $this->escape($this->msgarray['acquired_since'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->effective_from->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->effective_from; ?></div>
+                            <span class="errors" id="errors-effective_from"><?php echo $this->escape($this->msgarray['effective_from'] ?? ''); ?></span>
+                        </div>
+                        <div class="dynamic-wrapper" id="wrapper_effective_to">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->effective_to->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->effective_to; ?></div>
+                                <span class="errors" id="errors-effective_to"><?php echo $this->escape($this->msgarray['effective_to'] ?? ''); ?></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->attestation_file->getLabel()); ?></label>
+                            <div class="division">
+                                <?php echo $this->form->attestation_file; ?>
+                                <?php if (!empty($this->attestationFile)) : ?>
+                                    <div style="font-size: 11px; margin-top: 4px; color: #555;">
+                                        Current file: <strong><?php echo $this->escape($this->attestationFile); ?></strong>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                            <span class="errors" id="errors-attestation_file"><?php echo $this->escape($this->msgarray['attestation_file'] ?? ''); ?></span>
+                        </div>
+                    </div>
+
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                    <div class="new-form-ui clearb">
+                        <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->isactive; ?></div>
+                        <span class="errors" id="errors-isactive"><?php echo $this->escape($this->msgarray['isactive'] ?? ''); ?></span>
+                    </div>
+
+                    <div class="new-form-ui-submit">
+                        <div class="division">
+                            <?php echo $this->form->submit; ?>
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>empskill';" value="Cancel" type="button" class="reset" />
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Popup Containers (SSOT VIII.1) -->
+<div id="skillContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="skillCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+<div id="skillsourceContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="skillsourceCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+<div id="catalogrequestContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="catalogrequestCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+
+<script type="text/javascript">
+    function escapeSkillHtml(text) {
+        if (text === null || text === undefined) return '';
+        return $('<div>').text(String(text)).html();
+    }
+
+    $(document).ready(function() {
+        $('#description').jqte();
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
+        if ($.isFunction($.fn.datepicker)) {
+            $('.datepicker-field').datepicker({
+                dateFormat: 'yy-mm-dd',
+                changeMonth: true,
+                changeYear: true,
+                yearRange: '1970:2040'
+            });
+        }
+
+        // Toggle effective_to visibility when logging a new progression slice
+        $('#save_mode').on('change', function() {
+            if ($(this).val() === 'progression') {
+                $('#wrapper_effective_to').hide();
+                $('#effective_to').val('');
+            } else {
+                $('#wrapper_effective_to').fadeIn('fast');
+            }
+        }).trigger('change');
+
+        // SSOT VII.15: Cascading Skill -> Measurement Metadata
+        $('#skill_id').on('change', function() {
+            var skillId = $(this).val();
+            var $idxSelect = $('#measurement_index_id');
+            $idxSelect.html('<option value="">Select Proficiency</option>');
+
+            if (!skillId) {
+                $('#wrapper_measurement_index, #wrapper_measurement_value').hide();
+                return;
+            }
+
+            $.ajax({
+                url: base_url + '/empskill/getmeasurementmeta/format/json',
+                type: 'GET',
+                data: {
+                    skill_id: skillId
+                },
+                dataType: 'json',
+                beforeSend: function() {
+                    if ($.isFunction($.fn.block)) {
+                        $idxSelect.parent().block({
+                            message: '<img src="<?php echo MEDIA_PATH; ?>images/loader2.gif" />'
+                        });
+                    }
+                },
+                complete: function() {
+                    if ($.isFunction($.fn.unblock)) {
+                        $idxSelect.parent().unblock();
+                    }
+                    if ($.isFunction($.fn.select2)) {
+                        $idxSelect.select2({
+                            width: '100%'
+                        });
+                    }
+                },
+                success: function(res) {
+                    if (res.value_type === 'LIST') {
+                        $('#wrapper_measurement_value').hide();
+                        $('#measurement_value').val('');
+                        if (res.index_options && typeof res.index_options === 'object') {
+                            $.each(res.index_options, function(key, value) {
+                                var optId = (typeof value === 'object') ? (value.id || key) : key;
+                                var optName = (typeof value === 'object') ? (value.name || value.value || key) : value;
+                                $idxSelect.append($('<option></option>').val(optId).text(optName));
+                            });
+                        }
+                        $('#wrapper_measurement_index').fadeIn('fast');
+                    } else if (res.value_type === 'SPECIFIC') {
+                        $('#wrapper_measurement_index').hide();
+                        $idxSelect.val('');
+                        $('#measurement_value_label').text(res.measurement_name || 'Measurement Value');
+                        $('#wrapper_measurement_value').fadeIn('fast');
+                    }
+                }
+            });
+        });
+
+        // SSOT VII.10 & VII.13: Explicit FormData AJAX submission for file upload + cross-field validation
+        $('#submitbutton').off('click').on('click', function(e) {
+            e.preventDefault();
+            var $form = $('#formid');
+            $('#message_container').empty();
+            $form.find('.errors').text('');
+
+            var formData = new FormData($form[0]);
+
+            $.ajax({
+                url: base_url + '/empskill/save/format/json',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                global: false,
+                beforeSend: function() {
+                    if ($.isFunction($.blockUI)) {
+                        $.blockUI({
+                            width: '50px',
+                            message: '<img src="<?php echo MEDIA_PATH; ?>images/loader2.gif" alt="Loading" />'
+                        });
+                    }
+                },
+                complete: function() {
+                    if ($.isFunction($.unblockUI)) {
+                        $.unblockUI();
+                    }
+                },
+                success: function(response) {
+                    if (response.result === 'saved') {
+                        window.location.href = base_url + '/empskill';
+                    } else {
+                        var mainError = (response.result === 'exception') ? response.message : 'Please fix the highlighted errors.';
+                        $('#message_container').html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>' + escapeSkillHtml(mainError) + '</div></div>');
+
+                        if (typeof response === 'object' && response.result !== 'exception') {
+                            $.each(response, function(fieldId, errorMsg) {
+                                var msgText = (typeof errorMsg === 'object' && errorMsg !== null) ?
+                                    Object.values(errorMsg)[0] :
+                                    errorMsg;
+                                var $errTarget = $('#errors-' + fieldId);
+                                if ($errTarget.length) {
+                                    $errTarget.text(msgText);
+                                }
+                            });
+                        }
+                        $('html, body').animate({
+                            scrollTop: 0
+                        }, 'slow');
+                    }
+                },
+                error: function(xhr, status, err) {
+                    var detail = xhr.responseText ? xhr.responseText.substring(0, 600) : (status + ' ' + err);
+                    $('#message_container').html(
+                        '<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>HTTP ' + xhr.status + ': ' + escapeSkillHtml(detail) + '</div></div>'
+                    );
+                }
+            });
+        });
+    });
+</script>
