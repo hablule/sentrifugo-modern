@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-11-30 08:36:11 GMT
+ * Generated on: 2026-12-04 02:08:57 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -238,6 +238,20 @@ return array (
         'addpopupaction' => true,
         'editaction' => true,
         'indexaction' => true,
+      ),
+      'catalogrequest' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'mineaction' => true,
+        'resolveaction' => true,
+        'resolverequestaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'categories' => 
       array (

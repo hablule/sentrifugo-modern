@@ -837,3 +837,7 @@ defined('CERTIFICATEPROVIDERCATEGORY_MENU_ID') || define('CERTIFICATEPROVIDERCAT
 defined('CERTIFICATEPROVIDER_MENU_ID')         || define('CERTIFICATEPROVIDER_MENU_ID', 322);
 defined('CERTIFICATE')                         || define('CERTIFICATE', 329);
 defined('CERTIFICATE_MENU_ID')                 || define('CERTIFICATE_MENU_ID', 329);
+
+// Catalog Request Governance Menu IDs
+defined('MY_CATALOG_REQUEST_MENU_ID') || define('MY_CATALOG_REQUEST_MENU_ID', 419);
+defined('CATALOG_REQUEST_MENU_ID')    || define('CATALOG_REQUEST_MENU_ID', 420);
