@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-12-10 19:10:00 GMT
+ * Generated on: 2026-12-10 21:10:58 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -104,6 +104,17 @@ return array (
         'indexaction' => true,
         'uploaddeleteaction' => true,
         'uploadsaveaction' => true,
+        'viewaction' => true,
+      ),
+      'armedforce' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'assignmentreason' => 
@@ -1107,20 +1118,37 @@ return array (
       array (
         'indexaction' => true,
       ),
+      'militarybranch' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
       'militarydischargetype' => 
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'militaryrank' => 
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'militaryservice' => 
@@ -1134,8 +1162,11 @@ return array (
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'missedhoursapprove' => 
@@ -1913,10 +1944,13 @@ return array (
       ),
       'veteranstatus' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'workeligibilitydoctypes' => 
@@ -2390,6 +2424,17 @@ return array (
       'approvedrequisitions' => 
       array (
         'indexaction' => true,
+        'viewaction' => true,
+      ),
+      'armedforce' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'attendancestatuscode' => 
@@ -3514,10 +3559,13 @@ return array (
       ),
       'veteranstatus' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'workeligibilitydoctypes' => 
