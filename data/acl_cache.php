@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-12-09 09:53:20 GMT
+ * Generated on: 2026-12-10 19:10:00 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -463,22 +463,36 @@ return array (
       ),
       'disability' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
-        'addpopupnestedaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'disabilitycategory' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'disabilitytype' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'disciplinaryallincidents' => 
       array (
@@ -798,32 +812,44 @@ return array (
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'healthissuecategory' => 
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'healthissuetype' => 
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'healthseverity' => 
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'healthseveritylevel' => 
@@ -1100,14 +1126,6 @@ return array (
       'militaryservice' => 
       array (
         'deleteaction' => true,
-        'editaction' => true,
-        'indexaction' => true,
-        'viewaction' => true,
-      ),
-      'militaryservicebranch' => 
-      array (
-        'addaction' => true,
-        'addpopupaction' => true,
         'editaction' => true,
         'indexaction' => true,
         'viewaction' => true,
@@ -3035,13 +3053,6 @@ return array (
       'menuredirector' => 
       array (
         'indexaction' => true,
-      ),
-      'militaryservice' => 
-      array (
-        'deleteaction' => true,
-        'editaction' => true,
-        'indexaction' => true,
-        'viewaction' => true,
       ),
       'missedhoursapprove' => 
       array (
