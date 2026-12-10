@@ -1,98 +1,132 @@
-<?php 
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2014 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
  ********************************************************************************/
-?>
-<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH ?>css/custompopup.css" />
-    <script type="text/javascript" src="<?php echo MEDIA_PATH ?>js/custompopup.js"></script>
-	<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
-<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
-<?php $baseUrl = $this->serverUrl().$this->baseUrl();
+
+/**
+ * Military Service Type Add Popup View
+ *
+ * Handles on-the-fly creation of a Military Service Type inside an iframe modal.
+ * Refactored to comply with SSOT v7.0.0 (Section VIII).
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
 sapp_Global::generateClientValidations($this->form);
 ?>
-<?php if($this->popup == 'close') { ?>	
-	<div class="ml-alert-1-success">
-	<div class="style-1-icon success"></div>
-	Line type <?php echo $this->eventact; ?> successfully
-	</div>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/custompopup.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
 
-	<?php } 
-else
-{ ?>
-<div class="poc-ui-data-control">
-<form name="<?php echo $this->form->getName(); ?>" id="<?php echo $this->form->getId(); ?>" action="<?php echo $this->form->getAction();?>" method="<?php echo $this->form->getMethod(); ?>">
-		<?php echo $this->form->id; ?>
-        <div class="total-form-controller">
-		    
-			<div class="new-form-ui ">
-			  <label class="required">Name</label>
-			  <div class="division"><?php echo $this->form->name; ?></div>
-				<?php if(isset($this->msgarray['name'])){?>
-				   <span class="errors" id="errors-<?php echo $this->form->name->getId(); ?>"><?php echo $this->msgarray['name'];?></span>
-				<?php }?>
-			</div>
-            <div class="new-form-ui ">
-			  <label class="required">Code</label>
-			  <div class="division"><?php echo $this->form->code; ?></div>
-				<?php if(isset($this->msgarray['code'])){?>
-				   <span class="errors" id="errors-<?php echo $this->form->code->getId(); ?>"><?php echo $this->msgarray['code'];?></span>
-				<?php }?>
-			</div>
-
-            <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description','', 'fck_editor_height','',array());?>
-
-           
-            <div class="new-form-ui ">
-			  <label class="required">Active</label>
-			  <div class="division"><?php echo $this->form->isactive; ?></div>
-				<?php if(isset($this->msgarray['isactive'])){?>
-				   <span class="errors" id="errors-<?php echo $this->form->isactive->getId(); ?>"><?php echo $this->msgarray['isactive'];?></span>
-				<?php }?>
-			</div>
-        <div class="new-form-ui-submit" id="formSubmit">
-        <?php echo $this->form->submit; ?>
-        <button onclick="removeNestedPopup_OnFinish('<?php echo $this->controllername?>;','cancel');" >Cancel</button>
+<div style="padding: 15px;">
+    <?php if (isset($this->popup) && $this->popup == 'close') : ?>
+        <div class="ml-alert-1-success">
+            <div style="display:block;"><span class="style-1-icon success"></span>Military Service Type <?php echo $this->escape($this->eventact); ?> successfully.</div>
         </div>
-     </div>
-</form>
-<?php } ?>
 
-<script>
-		<?php if ($this->popup != '') { ?>
-		setTimeout(function() {
-			
-				removeNestedPopup_OnFinish("<?php echo $this->servicetypeData; ?>", '<?php echo $this->controllername; ?>', 'servicetype_id', '', 'no',false);	
-		
-		
-		}, 2000);
+        <script type="text/javascript">
+            $(document).ready(function() {
+                setTimeout(function() {
+                    parent.closeiframeAddPopup("<?php echo $this->optionsHtml; ?>", "militaryservicetype", "military_service_type_id", "Military Service Type");
+                }, 1500);
+            });
+        </script>
 
-	<?php } ?>
-	$(document).ready(function() {
-		$('#description').jqte();
+    <?php else : ?>
+        <div id="error_message" style="display:none;"></div>
+        <?php if (!empty($this->msgarray['error'])) : ?>
+            <div class="ml-alert-1-error">
+                <div style="display:block;"><span class="style-1-icon error"></span><?php echo $this->escape($this->msgarray['error']); ?></div>
+            </div>
+        <?php endif; ?>
 
-		<?php if (count($this->messages)) { ?>
-			setTimeout(function() {
-				$('#popupmessage').fadeOut('slow');
-			}, 3000);
+        <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" action="<?php echo $this->escape($this->form->getAction()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+            <?php echo $this->form->id; ?>
 
-		<?php } ?>
-	});
+            <div class="total-form-controller" style="box-shadow: none; border: none; padding: 0;">
+                <div class="division">
 
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->armed_force_id->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->armed_force_id; ?></div>
+                        <span class="errors" id="errors-armed_force_id"><?php echo $this->escape($this->msgarray['armed_force_id'] ?? ''); ?></span>
+                    </div>
 
-</script>
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->code; ?></div>
+                        <span class="errors" id="errors-code"><?php echo $this->escape($this->msgarray['code'] ?? ''); ?></span>
+                    </div>
+
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->name->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->name; ?></div>
+                        <span class="errors" id="errors-name"><?php echo $this->escape($this->msgarray['name'] ?? ''); ?></span>
+                    </div>
+
+                    <div class="new-form-ui clearb">
+                        <label><?php echo $this->escape($this->form->effective_from->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->effective_from; ?></div>
+                        <span class="errors" id="errors-effective_from"><?php echo $this->escape($this->msgarray['effective_from'] ?? ''); ?></span>
+                    </div>
+
+                    <div class="new-form-ui clearb">
+                        <label><?php echo $this->escape($this->form->effective_to->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->effective_to; ?></div>
+                        <span class="errors" id="errors-effective_to"><?php echo $this->escape($this->msgarray['effective_to'] ?? ''); ?></span>
+                    </div>
+
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                    <div class="new-form-ui clearb">
+                        <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->isactive; ?></div>
+                    </div>
+
+                    <div class="new-form-ui-submit" style="margin-top: 15px;">
+                        <div class="division">
+                            <input type="submit" name="submit" id="submitbutton" value="Save" class="actbtn_btn" />
+                            <button type="button" class="reset" onclick="parent.closeiframepopup('militaryservicetype', 'cancel');">Cancel</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+
+        <script type="text/javascript">
+            $(document).ready(function() {
+                $('#description').jqte();
+                if ($.isFunction($.fn.datepicker)) {
+                    $('.datepicker-field').datepicker({
+                        dateFormat: 'yy-mm-dd',
+                        changeMonth: true,
+                        changeYear: true,
+                        yearRange: '1700:2045'
+                    });
+                }
+            });
+        </script>
+    <?php endif; ?>
+</div>
