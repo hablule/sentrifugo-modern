@@ -1,401 +1,458 @@
 <?php
 
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Disability Controller
+ *
+ * Manages CRUD, Grid, and Popup operations for Disabilities.
+ * Refactored to comply with SSOT v7.0.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Controllers
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
 class Default_DisabilityController extends Zend_Controller_Action
 {
+    protected $_loginUserId;
+    protected $_loginuserGroup;
+    protected $_loginuserRole;
+    protected $_model;
+    protected $_options;
+
+    /* =================================================================================
+     * GROUP 1: INITIALIZATION & LIFECYCLE
+     * ================================================================================= */
+
+    /**
+     * Initializes model, auth context, and view privilege variables.
+     *
+     * @return void
+     */
     public function init()
     {
-        require_once 'application/modules/default/library/utilClasses/Util.php';
-
         $this->_options = $this->getInvokeArg('bootstrap')->getOptions();
+        $this->_model   = new Default_Model_Disability();
+
+        $auth = Zend_Auth::getInstance();
+        if ($auth->hasIdentity()) {
+            $user = $auth->getStorage()->read();
+            $this->_loginUserId    = (int)$user->id;
+            $this->_loginuserRole  = $user->emprole;
+            $this->_loginuserGroup = $user->group_id;
+
+            $this->view->loginuserRole  = $this->_loginuserRole;
+            $this->view->loginuserGroup = $this->_loginuserGroup;
+        }
+
+        require_once APPLICATION_PATH . '/modules/default/library/utilClasses/Util.php';
     }
+
+    /**
+     * Validates active session and configures AjaxContext for JSON actions.
+     *
+     * @return void
+     */
+    public function preDispatch()
+    {
+        $session = sapp_Global::_readSession();
+        if (!isset($session)) {
+            if ($this->getRequest()->isXmlHttpRequest()) {
+                die(Zend_Json::encode(['login' => 'failed']));
+            }
+            $this->_redirect('');
+        }
+
+        $ajaxContext = $this->_helper->getHelper('AjaxContext');
+        $ajaxContext->addActionContext('save', 'json')
+            ->addActionContext('delete', 'json')
+            ->addActionContext('makeactiveinactive', 'json')
+            ->initContext();
+    }
+
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL
+     * ================================================================================= */
+
+    /**
+     * Renders the Disabilities DataGrid.
+     *
+     * @return void
+     */
     public function indexAction()
     {
         try {
-            //code...
-      
-      $dmtmodel = new Default_Model_Disability();
-      $call = $this->_getParam('call');
+            $request = $this->getRequest();
+            $call    = $request->getParam('call');
+            if ($call == 'ajaxcall') {
+                $this->_helper->layout->disableLayout();
+            }
 
-      if ($call == 'ajaxcall') {
-          $this->_helper->layout->disableLayout();
-      }
+            $searchData    = (string)$request->getParam('searchData', '');
+            $refresh       = $request->getParam('refresh');
+            $dashboardcall = $request->getParam('dashboradcall');
+            $page          = $request->getParam('page', 1);
 
-      $refresh = $this->_getParam('refresh');
-      $dashboradcall = $this->_getParam('dashboradcall');
+            $sort    = $request->getParam('sort', 'ASC');
+            $by      = $request->getParam('by', 'name');
+            $perPage = ($dashboardcall == 'Yes')
+                ? $request->getParam('per_page', DASHBOARD_PERPAGE)
+                : $request->getParam('per_page', PERPAGE);
 
-      $data = [];
+            if ($refresh == 'refresh') {
+                $sort       = 'ASC';
+                $by         = 'name';
+                $page       = 1;
+                $searchData = '';
+            }
 
-      if ($refresh == 'refresh') {
-          if ($dashboradcall == 'Yes') {
-              $perPage = DASHBOARD_PERPAGE;
-          }
-          else{
-              $perPage = PERPAGE;
-          }
-          $sort = 'DESC';
-          $by = 'md.name';
-          $pageNo = 1;
-          $searchData = '';
-      }
-      else{
-          $sort = ($this->_getParam('sort')!='') ? $this->_getParam('sort'):'DESC';
-          $by = ($this->_getParam('by')!='') ? $this->_getParam('by'):'md.name';
-          if($dashboradcall == 'Yes')
-          $perPage = $this->_getParam('per_page',DASHBOARD_PERPAGE);
-          else
-          $perPage = $this->_getParam('per_page',PERPAGE);
+            $dataTmp = $this->_model->getGrid($sort, $by, $perPage, $page, rtrim($searchData, ','), $call, $dashboardcall);
 
-          $pageNo = $this->_getParam('page',1);
-          $searchData = $this->_getParam('searchData');
-          $searchData = rtrim($searchData,',');
-      }
-      $dataTmp = $dmtmodel->getGrid($sort,$by,$perPage,$pageNo,$searchData,$call,$dashboradcall);
-
-      array_push($data,$dataTmp);
-      $this->view->dataArray = $data;
-      $this->view->call = $call;
-      $this->view->messages = $this->_helper->flashMessenger->getMessages();
-    } catch (\Throwable $th) {
-        Zend_Debug::dump($th->getMessage());
+            $this->view->dataArray     = [$dataTmp];
+            $this->view->call          = $call;
+            $this->view->messages      = $this->_helper->flashMessenger->getMessages();
+            $this->view->menu_id       = defined('DISABILITY_MENU_ID')
+                ? DISABILITY_MENU_ID
+                : (defined('DISABILITY') ? DISABILITY : 332);
+            $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/disability';
+        } catch (\Throwable $e) {
+            error_log('Disability Index Error: ' . $e->getMessage());
+            if (APPLICATION_ENV == 'development') {
+                Zend_Debug::dump($e->getMessage());
+            }
+        }
     }
-    }
-   
 
+    /**
+     * Renders a read-only view of a Disability record.
+     *
+     * @return void
+     */
+    public function viewAction()
+    {
+        $id   = (int)$this->getRequest()->getParam('id');
+        $form = $this->_prepareForm($id, true);
+
+        if ($id <= 0 || !$this->_model->getRecordById($id)) {
+            $this->view->nodata = true;
+        }
+
+        $this->view->form           = $form;
+        $this->view->id             = $id;
+        $this->view->controllername = 'disability';
+        $this->view->menu_id        = defined('DISABILITY_MENU_ID')
+            ? DISABILITY_MENU_ID
+            : (defined('DISABILITY') ? DISABILITY : 332);
+        $this->view->activeMenuUrl  = rtrim(BASE_URL, '/') . '/disability';
+    }
+
+    /* =================================================================================
+     * GROUP 3: MODIFICATION & PERSISTENCE
+     * ================================================================================= */
+
+    /**
+     * Displays the Add Disability form.
+     *
+     * @return void
+     */
+    public function addAction()
+    {
+        $this->view->form          = $this->_prepareForm();
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/disability';
+        $this->render('save');
+    }
+
+    /**
+     * Handles the On-The-Fly Popup Add workflow (SSOT VIII).
+     *
+     * @return void
+     */
     public function addpopupAction()
     {
-try {
-    //code...
+        Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . '/layouts/scripts/popup/');
 
-        Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . "/layouts/scripts/popup/");
         $form = new Default_Form_Disability();
-        $dmtmodel = new Default_Model_Disability();
-        $auth = Zend_Auth::getInstance();
-        if ($auth->hasIdentity()) {
-            $loginUserId = $auth->getStorage()->read()->id;
-        }
-   ///////////////////////////////
-   $modelb = new Default_Model_Disabilitytype();
-   $add = $modelb->getalltype();
-   $form->disabilitytype_id->addMultiOption(' ', 'Select...');
-   if (empty($add)) {
-       $msgarray['disabilitytype_id'] = 'Disability Type  is not configured yet.';
-   } else {
-       foreach ($add as $adds) {
-           $form->disabilitytype_id->addMultiOptions([$adds['disabilitytype_id'] => $adds['name']]);
-       }
-   }
+        $this->_populateDropdowns($form);
+        $form->setAction(BASE_URL . 'disability/addpopup');
+        $form->getElement('submit')->setAttrib('onclick', null);
 
-   //////////////////////////////
-      ///////////////////////////////
-      $modelc = new Default_Model_disabilitycategory();
-      $addc = $modelc->getallcategory();
-      $form->disabilitycategory_id->addMultiOption(' ', 'Select...');
-      if (empty($addc)) {
-          $msgarray['disabilitycategory_id'] = 'Disability Category  is not configured yet.';
-      } else {
-          foreach ($addc as $addcs) {
-              $form->disabilitycategory_id->addMultiOptions([$addcs['disabilitycategory_id'] => $addcs['name']]);
-          }
-      }
+        $request           = $this->getRequest();
+        $msgarray          = [];
+        $this->view->popup = '';
 
-        $form->setAttrib('action', BASE_URL . 'disability/addpopup');
-        if ($this->getRequest()->getPost()) {
-            if ($form->isValid($this->getRequest()->getPost())) {
-                $auth = Zend_Auth::getInstance();
-                if ($auth->hasIdentity()) {
-                    $loginUserId = $auth->getStorage()->read()->id;
+        if ($request->isPost()) {
+            if ($form->isValid($request->getPost())) {
+                $db = Zend_Db_Table::getDefaultAdapter();
+                $startedTransaction = !$db->getConnection()->inTransaction();
+                if ($startedTransaction) {
+                    $db->beginTransaction();
                 }
-                $data = [
-                    'name'=>$this->_request->getParam('name'),
-                    'code'=>$this->_request->getParam('code'),
-                    'disabilitycategory_id'=>$this->_request->getParam('disabilitycategory_id'),
-                    'disabilitytype_id'=>$this->_request->getParam('disabilitytype_id'),
-                    'description'=>$this->_request->getParam('description'),
-                    'createdby'=>$loginUserId,
-                    'createddate'=>gmdate('Y-m-d H:i:s')
-                ];
 
-                $tableid=$dmtmodel->SaveorUpdateData($data, '');
-                sapp_Global::logManager(332,1,$loginUserId,$tableid);
-                $currencyData = $dmtmodel->fetchAll('isactive = "Y"', 'name')->toArray();
-                $opt = '';
-                foreach ($currencyData as $record) {
-                    $opt .= sapp_Global::selectOptionBuilder($record['disability_id'], $record['name']);
+                try {
+                    $icfVal  = trim((string)$request->getParam('icf_code', ''));
+                    $descVal = trim((string)$request->getParam('description', ''));
+
+                    $data = [
+                        'disability_category_id' => (int)$request->getParam('disability_category_id'),
+                        'disability_type_id'     => (int)$request->getParam('disability_type_id'),
+                        'code'                   => strtoupper(trim((string)$request->getParam('code'))),
+                        'icf_code'               => ($icfVal !== '') ? $icfVal : null,
+                        'name'                   => trim((string)$request->getParam('name')),
+                        'description'            => ($descVal !== '') ? $descVal : null,
+                        'isactive'               => (int)$request->getParam('isactive', 1)
+                    ];
+
+                    $newId  = $this->_model->saveRecord($data);
+                    $menuId = defined('DISABILITY_MENU_ID')
+                        ? DISABILITY_MENU_ID
+                        : (defined('DISABILITY') ? DISABILITY : 332);
+                    sapp_Global::logManager($menuId, 1, $this->_loginUserId, $newId);
+
+                    if ($startedTransaction) {
+                        $db->commit();
+                    }
+
+                    $activeRecords = $this->_model->getPairs(true);
+                    $optionsHtml   = sapp_Global::selectOptionBuilder('', 'Select Disability');
+                    foreach ($activeRecords as $valId => $valName) {
+                        $optionsHtml .= sapp_Global::selectOptionBuilder($valId, $valName, $newId);
+                    }
+
+                    $this->view->optionsHtml   = $optionsHtml;
+                    $this->view->newInsertedId = $newId;
+                    $this->view->eventact      = 'added';
+                    $this->view->popup         = 'close';
+                } catch (\Throwable $dbError) {
+                    if ($startedTransaction && $db->getConnection()->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    error_log('Disability Popup Save Error: ' . $dbError->getMessage());
+                    $msgarray['error'] = 'System error occurred while saving the disability.';
                 }
-                $this->view->disability = $opt;
-                $this->view->eventact = 'added';
-                $close = 'close';
-                $this->view->popup = $close;
-                $this->view->controllername = "disability";
-            }
-            $messages = $form->getMessages();
-            foreach ($messages as $key1 => $value) {
-                foreach ($value as $key2 => $value2) {
-                    $msgArray[$key1] = $value2;
-                    break;
+            } else {
+                foreach ($form->getMessages() as $field => $errors) {
+                    $msgarray[$field] = current($errors);
                 }
             }
         }
-        $this->view->form = $form;
-        $this->view->msgarray = $msgArray;
-    } catch (\Throwable $th) {
-Zend_Debug::dump($th->getMessage());    }
-    }
-    public function addpopupnestedAction()
-    {
-try {
-    //code...
 
-        Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . "/layouts/scripts/popup/");
-        $form = new Default_Form_Disability();
-        $dmtmodel = new Default_Model_Disability();
-        $auth = Zend_Auth::getInstance();
-        if ($auth->hasIdentity()) {
-            $loginUserId = $auth->getStorage()->read()->id;
-        }
-   ///////////////////////////////
-   $modelb = new Default_Model_Disabilitytype();
-   $add = $modelb->getalltype();
-   $form->disabilitytype_id->addMultiOption(' ', 'Select...');
-   if (empty($add)) {
-       $msgarray['disabilitytype_id'] = 'Disability Type  is not configured yet.';
-   } else {
-       foreach ($add as $adds) {
-           $form->disabilitytype_id->addMultiOptions([$adds['disabilitytype_id'] => $adds['name']]);
-       }
-   }
-
-   //////////////////////////////
-      ///////////////////////////////
-      $modelc = new Default_Model_disabilitycategory();
-      $addc = $modelc->getallcategory();
-      $form->disabilitycategory_id->addMultiOption(' ', 'Select...');
-      if (empty($addc)) {
-          $msgarray['disabilitycategory_id'] = 'Disability Category  is not configured yet.';
-      } else {
-          foreach ($addc as $addcs) {
-              $form->disabilitycategory_id->addMultiOptions([$addcs['disabilitycategory_id'] => $addcs['name']]);
-          }
-      }
-
-        $form->setAttrib('action', BASE_URL . 'disability/addpopupnested');
-        if ($this->getRequest()->getPost()) {
-            if ($form->isValid($this->getRequest()->getPost())) {
-
-                $auth = Zend_Auth::getInstance();
-                if ($auth->hasIdentity()) {
-                    $loginUserId = $auth->getStorage()->read()->id;
-                }
-                $data = [
-                    'name'=>$this->_request->getParam('name'),
-                    'code'=>$this->_request->getParam('code'),
-                    'disabilitycategory_id'=>$this->_request->getParam('disabilitycategory_id'),
-                    'disabilitytype_id'=>$this->_request->getParam('disabilitytype_id'),
-                    'description'=>$this->_request->getParam('description'),
-                    'createdby'=>$loginUserId,
-                    'createddate'=>gmdate('Y-m-d H:i:s')
-                ];
-
-                $tableid=$dmtmodel->SaveorUpdateData($data, '');
-                sapp_Global::logManager(332,1,$loginUserId,$tableid);
-                $currencyData = $dmtmodel->fetchAll('isactive = "Y"', 'name')->toArray();
-                $opt = '';
-                foreach ($currencyData as $record) {
-                    $opt .= sapp_Global::selectOptionBuilder($record['disability_id'], $record['name']);
-                }
-                $this->view->disability = $opt;
-                $this->view->eventact = 'added';
-                $close = 'close';
-                $this->view->popup = $close;
-                $this->view->controllername = "disability";
-            }
-            $messages = $form->getMessages();
-            foreach ($messages as $key1 => $value) {
-                foreach ($value as $key2 => $value2) {
-                    $msgArray[$key1] = $value2;
-                    break;
-                }
-            }
-        }
-        $this->view->form = $form;
-        $this->view->msgarray = $msgArray;
-    } catch (\Throwable $th) {
-Zend_Debug::dump($th->getMessage());    }
+        $this->view->controllername = 'disability';
+        $this->view->msgarray       = $msgarray;
+        $this->view->form           = $form;
     }
 
+    /**
+     * Displays the Edit Disability form.
+     *
+     * @return void
+     */
     public function editAction()
     {
-        try{
-        $form = new Default_Form_Disability();
-        $dmtmodel = new Default_Model_Disability();
-        $auth = Zend_Auth::getInstance();
+        $id = (int)$this->getRequest()->getParam('id');
+        if ($id <= 0) {
+            $this->addAction();
+            return;
+        }
+        $this->view->form          = $this->_prepareForm($id, false);
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/disability';
+        $this->render('save');
+    }
 
-        if($auth->hasIdentity()){
-            $loginUserId = $auth->getStorage()->read()->id;
-            $loginuserRole = $auth->getStorage()->read()->emprole;
-            $loginuserGroup = $auth->getStorage()->read()->group_id;            }
-        $categorypermission = '';
-        $categorypermission = sapp_Global::_checkprivileges(DISABILITYCATEGORY,$loginuserGroup,$loginuserRole,'add');
-        $this->view->categorypermission = $categorypermission;
-        $typepermission = '';
-        $typepermission = sapp_Global::_checkprivileges(DISABILITYTYPE,$loginuserGroup,$loginuserRole,'add');
-        $this->view->typepermission = $typepermission;    
-        $id = $this->getRequest()->getParam('id');
-		$objName = 'disability';
+    /**
+     * Persists a Disability via AJAX JSON submission.
+     *
+     * @return void
+     */
+    public function saveAction()
+    {
+        try {
+            $form    = new Default_Form_Disability();
+            $request = $this->getRequest();
 
-        if($id)
-			{	//Edit Record...
-				
-				if(is_numeric($id) && $id>0)
-				{
-					$data = $dmtmodel->getdisability($id);
-			
+            if (!$request->isPost()) {
+                $this->_helper->json(['result' => 'exception', 'message' => 'Invalid request method.']);
+                return;
+            }
 
-					if(!empty($data) && $data != "norows")
-					{
-						$form->populate($data);
-						$form->submit->setLabel('Update');
-                        $form->isactive->setValue(utlis::getcheckboxvalue($data['isactive'],'form'));
+            $this->_populateDropdowns($form);
 
-						$this->view->form = $form;
-						$this->view->controllername = $objName;
-						$this->view->id = $id;
-						$this->view->ermsg = '';
-						$this->view->inpage = 'Edit';
-						
-					}
-					else
-					{
-						$this->view->ermsg = 'norecord';
-					}
-				}
-				else
-				{
-					$this->view->ermsg = 'nodata';
-				}
-			}
-			else
-			{	
-                //Add Record...
-				$this->view->ermsg = '';
-				$this->view->form = $form;
-				$this->view->inpage = 'Add';
-			}
-
-            if($this->getRequest()->getPost()){
-
-                if($form->isValid($this->_request->getPost())){
-                        $id = $this->_request->getParam('id');
-                        
-        
-        
-                        $date = gmdate("Y-m-d H:i:s");
-        
-                        $data = [
-                            'name'=>$this->_request->getParam('name'),
-                                       'code'=>$this->_request->getParam('code'),
-                                       'disabilitycategory_id'=>$this->_request->getParam('disabilitycategory_id'),
-                                      'disabilitytype_id'=>$this->_request->getParam('disabilitytype_id'),
-                                       'description'=>$this->_request->getParam('description'),
-                                        'isactive'=>utlis::getcheckboxvalue($this->_request->getParam('isactive')),
-        
-                                    ];
-                        if($id!=''){
-        
-                            $data['modifiedby'] = $loginUserId;
-                            $data['modifieddate'] = $date;
-                            $where = ['disability_id=?'=>$id];
-                        }
-                        else
-                        {
-                            $data['createdby'] = $loginUserId;
-                            $data['createddate'] = $date;
-                            $where = '';
-                        }
-        
-                    $Id = $dmtmodel->SaveorUpdateData($data, $where);
-                        
-                        if($Id == 'update')
-                        {
-                            $this->_helper->getHelper("FlashMessenger")->addMessage(["success"=>"Disability  updated successfully."]);
-                        }
-                        else
-                        {
-                         $this->_helper->getHelper("FlashMessenger")->addMessage(["success"=>"Disability  added successfully."]);
-                        }
-                            
-                        $this->_redirect('disability');
-                    
-                        
-                            
-                    }else{
-                        $messages = $form->getMessages();
-                        foreach ($messages as $key => $val)
-                        {
-                            foreach($val as $key2 => $val2)
-                            {
-                                $msgarray[$key] = $val2;
-                                break;
-                            }
-                        }
-                        $this->view->msgarray = $msgarray;
-                    }
+            if ($form->isValid($request->getPost())) {
+                $id = (int)$request->getParam('id');
+                $db = Zend_Db_Table::getDefaultAdapter();
+                $startedTransaction = !$db->getConnection()->inTransaction();
+                if ($startedTransaction) {
+                    $db->beginTransaction();
                 }
 
+                try {
+                    $icfVal  = trim((string)$request->getParam('icf_code', ''));
+                    $descVal = trim((string)$request->getParam('description', ''));
 
+                    $data = [
+                        'disability_category_id' => (int)$request->getParam('disability_category_id'),
+                        'disability_type_id'     => (int)$request->getParam('disability_type_id'),
+                        'code'                   => strtoupper(trim((string)$request->getParam('code'))),
+                        'icf_code'               => ($icfVal !== '') ? $icfVal : null,
+                        'name'                   => trim((string)$request->getParam('name')),
+                        'description'            => ($descVal !== '') ? $descVal : null,
+                        'isactive'               => (int)$request->getParam('isactive', 1)
+                    ];
 
-        // if ($this->getRequest()->isPost()) {
-        //     if ($form->isValid($this->getRequest()->getPost())) {
-        //         $data = array(
-        //             'name'=>$this->_request->getParam('name'),
-        //             'code'=>$this->_request->getParam('code'),
-        //             'disabilitycategory_id'=>$this->_request->getParam('disabilitycategory_id'),
-        //             'disabilitytype_id'=>$this->_request->getParam('disabilitytype_id'),
-        //             'description'=>$this->_request->getParam('description'),
-        //             'isactive'=>utlis::getcheckboxvalue($this->_request->getParam('isactive')),
-        //             'modifiedby'=>$loginUserId,
-        //             'modifieddate'=>gmdate('Y-m-d H:i:s')
-        //         );
-        //         $dmtmodel->SaveorUpdateData($data,'disability_id='.$id);
-        //         $tableid = $id;
-        //         $actionflag = 2;
-        //         $result = sapp_Global::logManager(332,$actionflag,$loginUserId,$tableid);
-        //         $this->_helper->getHelper("FlashMessenger")->addMessage(array('success'=>'Disability  Updated Successful'));
-        //         $this->_redirect('disability');
-        //     }
-        //     $messages = $form->getMessages();
-        //     foreach ($messages as $key => $val) {
-        //         foreach ($val as $key2 => $val2) {
-        //             $msgArray[$key] = $val2;
-        //             break;
-        //         }
-        //     }
-        // }
-        // $this->view->msgarray = $msgArray;
-        // $this->view->form = $form;
-    } catch (\Throwable $th) {
-        Zend_Debug::dump($th->getMessage());
+                    $actionFlag = ($id > 0) ? 2 : 1;
+                    $savedId    = $this->_model->saveRecord($data, $id);
+                    $recordId   = ($id > 0) ? $id : $savedId;
+
+                    $menuId = defined('DISABILITY_MENU_ID')
+                        ? DISABILITY_MENU_ID
+                        : (defined('DISABILITY') ? DISABILITY : 332);
+                    sapp_Global::logManager($menuId, $actionFlag, $this->_loginUserId, $recordId);
+
+                    if ($startedTransaction) {
+                        $db->commit();
+                    }
+
+                    $msg = ($actionFlag == 1) ? 'Added' : 'Updated';
+                    $this->_helper->flashMessenger->addMessage(['success' => "Disability $msg successfully."]);
+                    $this->_helper->json(['result' => 'saved', 'nomessage' => 'yes']);
+                } catch (\Throwable $e) {
+                    if ($startedTransaction && $db->getConnection()->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    error_log('Disability Save Error: ' . $e->getMessage());
+                    $this->_helper->json(['result' => 'exception', 'message' => 'System error occurred while saving the record.']);
+                }
+            } else {
+                $this->_helper->json($form->getMessages());
+            }
+        } catch (\Throwable $fatal) {
+            error_log('Disability Save Fatal: ' . $fatal->getMessage());
+            $this->_helper->json(['result' => 'exception', 'message' => $fatal->getMessage()]);
+        }
     }
-    }
-    // public function viewAction()
-    // {
-    //     $form = new Default_Form_Certprovidercategory();
-    //     $dmtmodel = new Default_Model_Certprovidercategory();
-    //     $auth = Zend_Auth::getInstance();
-    //     $id = $this->_getParam('id');
-    //     $dmtdata=$dmtmodel->getcertprovidercategory($id);
-    //     if ($auth->hasIdentity()) {
-    //         $loginUserId = $auth->getStorage()->read()->id;
-    //     }
-    //     $form->populate($dmtdata);
-       
-     
-    //     $form->isactive->setValue($dmtdata['isactive']);
-    //     $this->view->form = $form; 
-    //     $this->view->isactive = $dmtdata['isactive'];
-    //     $this->view->form = $form;
-    //     $this->view->id = $id;
 
-    //     $this->view->controllername='skillcategory';
-    // }
+    /* =================================================================================
+     * GROUP 4: REMOVAL & STATUS
+     * ================================================================================= */
+
+    /**
+     * Soft-deletes a Disability record via AJAX.
+     *
+     * @return void
+     */
+    public function deleteAction()
+    {
+        $id = (int)$this->getRequest()->getParam('objid');
+        if ($id) {
+            try {
+                $this->_model->deleteRecord($id);
+
+                $menuId = defined('DISABILITY_MENU_ID')
+                    ? DISABILITY_MENU_ID
+                    : (defined('DISABILITY') ? DISABILITY : 332);
+                sapp_Global::logManager($menuId, 3, $this->_loginUserId, $id);
+
+                $this->_helper->json(['msgtype' => 'success', 'message' => 'Disability deleted successfully.']);
+            } catch (\Throwable $e) {
+                $this->_helper->json(['msgtype' => 'error', 'message' => $e->getMessage()]);
+            }
+        } else {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid Request.']);
+        }
+    }
+
+    /**
+     * Toggles active/inactive state via AJAX.
+     *
+     * @return void
+     */
+    public function makeactiveinactiveAction()
+    {
+        try {
+            $id     = (int)$this->getRequest()->getParam('id');
+            $status = (int)$this->getRequest()->getParam('status');
+
+            $this->_model->toggleStatus($id, $status);
+
+            $menuId = defined('DISABILITY_MENU_ID')
+                ? DISABILITY_MENU_ID
+                : (defined('DISABILITY') ? DISABILITY : 332);
+            sapp_Global::logManager($menuId, 4, $this->_loginUserId, $id);
+
+            $this->_helper->json(['result' => 'yes']);
+        } catch (\Throwable $e) {
+            $this->_helper->json(['result' => 'no']);
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 5: INTERNAL HELPERS
+     * ================================================================================= */
+
+    /**
+     * Populates Disability Category and Type dropdowns (SSOT VI.12).
+     *
+     * @param Default_Form_Disability $form
+     * @return void
+     */
+    private function _populateDropdowns(Default_Form_Disability $form)
+    {
+        $catModel  = new Default_Model_Disabilitycategory();
+        $typeModel = new Default_Model_Disabilitytype();
+
+        $form->disability_category_id->addMultiOption('', 'Select Disability Category')
+            ->addMultiOptions($catModel->getPairs(true));
+
+        $form->disability_type_id->addMultiOption('', 'Select Disability Type')
+            ->addMultiOptions($typeModel->getPairs(true));
+    }
+
+    /**
+     * Populates the Disability form and configures read-only mode if requested.
+     *
+     * @param int|null $id
+     * @param bool     $readonly
+     * @return Default_Form_Disability
+     */
+    private function _prepareForm($id = null, $readonly = false)
+    {
+        $form = new Default_Form_Disability();
+        $this->_populateDropdowns($form);
+
+        if ($id) {
+            $data = $this->_model->getRecordById($id);
+            if ($data) {
+                $form->populate($data);
+                $form->getElement('submit')->setLabel('Update');
+            }
+        }
+
+        if ($readonly) {
+            foreach ($form->getElements() as $el) {
+                $el->setAttrib('disabled', 'disabled');
+            }
+            $form->removeElement('submit');
+        }
+
+        return $form;
+    }
 }
