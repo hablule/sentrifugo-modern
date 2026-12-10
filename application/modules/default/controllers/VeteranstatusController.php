@@ -201,7 +201,7 @@ class Default_VeteranstatusController extends Zend_Controller_Action
             if ($form->isValid($request->getPost())) {
                 $countryId = (int)$request->getParam('country_id');
                 $code      = strtoupper(trim((string)$request->getParam('code')));
-                $name      = trim((string)$request->getParam('name')));
+                $name      = trim((string)$request->getParam('name'));
 
                 if ($this->_model->checkCompositeDuplicate('code', $code, $countryId)) {
                     $msgarray['code'] = 'This status code already exists for the selected country.';
@@ -306,7 +306,7 @@ class Default_VeteranstatusController extends Zend_Controller_Action
                 $id        = (int)$request->getParam('id');
                 $countryId = (int)$request->getParam('country_id');
                 $code      = strtoupper(trim((string)$request->getParam('code')));
-                $name      = trim((string)$request->getParam('name')));
+                $name      = trim((string)$request->getParam('name'));
 
                 if ($this->_model->checkCompositeDuplicate('code', $code, $countryId, ($id > 0 ? $id : null))) {
                     $this->_helper->json(['code' => 'This status code already exists for the selected country.']);

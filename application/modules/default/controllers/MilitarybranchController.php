@@ -201,7 +201,7 @@ class Default_MilitarybranchController extends Zend_Controller_Action
             if ($form->isValid($request->getPost())) {
                 $armedForceId = (int)$request->getParam('armed_force_id');
                 $code         = strtoupper(trim((string)$request->getParam('code')));
-                $name         = trim((string)$request->getParam('name')));
+                $name         = trim((string)$request->getParam('name'));
 
                 if ($this->_model->checkCompositeDuplicate('code', $code, $armedForceId)) {
                     $msgarray['code'] = 'This branch code already exists for the selected armed force.';
@@ -305,7 +305,7 @@ class Default_MilitarybranchController extends Zend_Controller_Action
                 $id           = (int)$request->getParam('id');
                 $armedForceId = (int)$request->getParam('armed_force_id');
                 $code         = strtoupper(trim((string)$request->getParam('code')));
-                $name         = trim((string)$request->getParam('name')));
+                $name         = trim((string)$request->getParam('name'));
 
                 if ($this->_model->checkCompositeDuplicate('code', $code, $armedForceId, ($id > 0 ? $id : null))) {
                     $this->_helper->json(['code' => 'This branch code already exists for the selected armed force.']);

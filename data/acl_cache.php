@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-12-10 21:10:58 GMT
+ * Generated on: 2026-12-10 21:32:08 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -861,14 +861,6 @@ return array (
         'indexaction' => true,
         'makeactiveinactiveaction' => true,
         'saveaction' => true,
-        'viewaction' => true,
-      ),
-      'healthseveritylevel' => 
-      array (
-        'addaction' => true,
-        'addpopupaction' => true,
-        'editaction' => true,
-        'indexaction' => true,
         'viewaction' => true,
       ),
       'holiday' => 

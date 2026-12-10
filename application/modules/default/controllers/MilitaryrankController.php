@@ -201,7 +201,7 @@ class Default_MilitaryrankController extends Zend_Controller_Action
             if ($form->isValid($request->getPost())) {
                 $branchId = (int)$request->getParam('military_branch_id');
                 $code     = strtoupper(trim((string)$request->getParam('code')));
-                $name     = trim((string)$request->getParam('name')));
+                $name     = trim((string)$request->getParam('name'));
 
                 if ($this->_model->checkCompositeDuplicate('code', $code, $branchId)) {
                     $msgarray['code'] = 'This rank code already exists for the selected military branch.';
@@ -310,7 +310,7 @@ class Default_MilitaryrankController extends Zend_Controller_Action
                 $id       = (int)$request->getParam('id');
                 $branchId = (int)$request->getParam('military_branch_id');
                 $code     = strtoupper(trim((string)$request->getParam('code')));
-                $name     = trim((string)$request->getParam('name')));
+                $name     = trim((string)$request->getParam('name'));
 
                 if ($this->_model->checkCompositeDuplicate('code', $code, $branchId, ($id > 0 ? $id : null))) {
                     $this->_helper->json(['code' => 'This rank code already exists for the selected military branch.']);
