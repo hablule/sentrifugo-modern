@@ -1,107 +1,136 @@
-<?php 
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2014 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
  ********************************************************************************/
-?>
- <link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH ?>css/custompopup.css" />
-<script type="text/javascript" src="<?php echo MEDIA_PATH ?>js/custompopup.js"></script>
-<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
-<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
-<?php $baseUrl = $this->serverUrl().$this->baseUrl();
+
+/**
+ * Health Issue Add Popup View
+ *
+ * Handles on-the-fly creation of a Health Issue inside an iframe modal.
+ * Refactored to comply with SSOT v7.0.0 (Section VIII).
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
 sapp_Global::generateClientValidations($this->form);
 ?>
-<div class="poc-ui-data-control">
-<form name="<?php echo $this->form->getName(); ?>" id="<?php echo $this->form->getId(); ?>" action="<?php echo $this->form->getAction();?>" method="<?php echo $this->form->getMethod(); ?>">
-		<?php echo $this->form->id; ?>
-        <div class="total-form-controller">
-		    
-			<div class="new-form-ui ">
-			  <label class="required">Name</label>
-			  <div class="division"><?php echo $this->form->name; ?></div>
-				<?php if(isset($this->msgarray['name'])){?>
-				   <span class="errors" id="errors-<?php echo $this->form->name->getId(); ?>"><?php echo $this->msgarray['name'];?></span>
-				<?php }?>
-			</div>
-            <div class="new-form-ui ">
-			  <label class="required">Code</label>
-			  <div class="division"><?php echo $this->form->code; ?></div>
-				<?php if(isset($this->msgarray['code'])){?>
-				   <span class="errors" id="errors-<?php echo $this->form->code->getId(); ?>"><?php echo $this->msgarray['code'];?></span>
-				<?php }?>
-			</div>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/custompopup.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
 
-			<?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', array()); ?>
-
-            <div class="new-form-ui ">
-			  <label class="required">Severity</label>
-			  <div class="division"><?php echo $this->form->healthseverity_id; ?></div>
-				<?php if(isset($this->msgarray['healthseverity_id'])){?>
-				   <span class="errors" id="errors-<?php echo $this->form->healthseverity_id->getId(); ?>"><?php echo $this->msgarray['healthseverity_id'];?></span>
-				<?php }?>
-			</div>
-
-
-            <div class="new-form-ui ">
-			  <label class="required">Issue type</label>
-			  <div class="division"><?php echo $this->form->issuetype_id; ?></div>
-				<?php if(isset($this->msgarray['issuetype_id'])){?>
-				   <span class="errors" id="errors-<?php echo $this->form->issuetype_id->getId(); ?>"><?php echo $this->msgarray['issuetype_id'];?></span>
-				<?php }?>
-			</div>
-
-            <div class="new-form-ui ">
-			  <label class="required">Issue category</label>
-			  <div class="division"><?php echo $this->form->issuecategory_id; ?></div>
-				<?php if(isset($this->msgarray['issuecategory_id'])){?>
-				   <span class="errors" id="errors-<?php echo $this->form->issuecategory_id->getId(); ?>"><?php echo $this->msgarray['issuecategory_id'];?></span>
-				<?php }?>
-			</div>
-
-            <div class="new-form-ui ">
-			  <label class="required">Active</label>
-			  <div class="division"><?php echo $this->form->isactive; ?></div>
-				<?php if(isset($this->msgarray['isactive'])){?>
-				   <span class="errors" id="errors-<?php echo $this->form->isactive->getId(); ?>"><?php echo $this->msgarray['isactive'];?></span>
-				<?php }?>
-			</div>
-
-        <div class="new-form-ui-submit" id="formSubmit">
-        <?php echo $this->form->submit; ?>
-        <button onclick="removeNestedPopup_OnFinish('','','','');" type="button" >Cancel</button>
-        </div>
-     </div>
-</form>
-
-<div id="healthissueContainer" style="display: none; overflow: auto;">
-        <div class="heading">
-            <a href="javascript:void(0)">
-                <img src="<?php echo MEDIA_PATH; ?>images/close.png" name="" align="right" border="0" hspace="3" vspace="5" class="closeAttachPopup" style="margin: -24px 8px 0 0;"> </a>
+<div style="padding: 15px;">
+    <?php if (isset($this->popup) && $this->popup == 'close') : ?>
+        <div class="ml-alert-1-success">
+            <div style="display:block;"><span class="style-1-icon success"></span>Health Issue <?php echo $this->escape($this->eventact); ?> successfully.</div>
         </div>
 
-        <iframe id="healthissueCont" class="business_units_iframe" frameborder="0"></iframe>
+        <script type="text/javascript">
+            $(document).ready(function() {
+                setTimeout(function() {
+                    var targetField = parent.$('#health_issue_id').length ? 'health_issue_id' : 'healthissue_id';
+                    parent.closeiframeAddPopup("<?php echo $this->optionsHtml; ?>", "healthissue", targetField, "Health Issue");
+                }, 1500);
+            });
+        </script>
 
-    </div>
+    <?php else : ?>
+        <div id="error_message" style="display:none;"></div>
+        <?php if (!empty($this->msgarray['error'])) : ?>
+            <div class="ml-alert-1-error">
+                <div style="display:block;"><span class="style-1-icon error"></span><?php echo $this->escape($this->msgarray['error']); ?></div>
+            </div>
+        <?php endif; ?>
 
+        <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" action="<?php echo $this->escape($this->form->getAction()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+            <?php echo $this->form->id; ?>
 
-    <script>
-		$('#description').jqte();
-        <?php if($this->popup=='close'){ ?>
-            removeNestedPopup_OnFinish("<?php echo $this->healthissuedata; ?>", "emphealthissue", "healthissue_id", "", "");
-        <?php } ?>
-    </script>
+            <div class="total-form-controller" style="box-shadow: none; border: none; padding: 0;">
+                <div class="division">
+
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->issue_category_id->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->issue_category_id; ?></div>
+                        <span class="errors" id="errors-issue_category_id"><?php echo $this->escape($this->msgarray['issue_category_id'] ?? ''); ?></span>
+                    </div>
+
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->issue_type_id->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->issue_type_id; ?></div>
+                        <span class="errors" id="errors-issue_type_id"><?php echo $this->escape($this->msgarray['issue_type_id'] ?? ''); ?></span>
+                    </div>
+
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->health_severity_id->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->health_severity_id; ?></div>
+                        <span class="errors" id="errors-health_severity_id"><?php echo $this->escape($this->msgarray['health_severity_id'] ?? ''); ?></span>
+                    </div>
+
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->code; ?></div>
+                        <span class="errors" id="errors-code"><?php echo $this->escape($this->msgarray['code'] ?? ''); ?></span>
+                    </div>
+
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->name->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->name; ?></div>
+                        <span class="errors" id="errors-name"><?php echo $this->escape($this->msgarray['name'] ?? ''); ?></span>
+                    </div>
+
+                    <div class="new-form-ui clearb">
+                        <label><?php echo $this->escape($this->form->icd_code->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->icd_code; ?></div>
+                        <span class="errors" id="errors-icd_code"><?php echo $this->escape($this->msgarray['icd_code'] ?? ''); ?></span>
+                    </div>
+
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                    <div class="new-form-ui clearb">
+                        <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->isactive; ?></div>
+                    </div>
+
+                    <div class="new-form-ui-submit" style="margin-top: 15px;">
+                        <div class="division">
+                            <input type="submit" name="submit" id="submitbutton" value="Save" class="actbtn_btn" />
+                            <button type="button" class="reset" onclick="parent.closeiframepopup('healthissue', 'cancel');">Cancel</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+
+        <script type="text/javascript">
+            $(document).ready(function() {
+                $('#description').jqte();
+                if ($.isFunction($.fn.select2)) {
+                    $('select').select2({
+                        width: '100%'
+                    });
+                }
+            });
+        </script>
+    <?php endif; ?>
+</div>
