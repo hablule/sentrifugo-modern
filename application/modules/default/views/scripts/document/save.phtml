@@ -1,0 +1,232 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Document Save View
+ *
+ * Renders the Add/Edit form for Master Document definitions with on-the-fly popups.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
+sapp_Global::generateClientValidations($this->form);
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div class="row">
+    <div class="col s12">
+        <?php if (isset($this->nodata)) : ?>
+            <div class="ml-alert-1-info">
+                <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+            </div>
+        <?php else : ?>
+            <div id="message_container">
+                <?php if (!empty($this->msgarray)) : ?>
+                    <div class="ml-alert-1-error">
+                        <div style="display:block;"><span class="style-1-icon error"></span><?php echo isset($this->msgarray['error']) ? $this->escape($this->msgarray['error']) : 'Please correct the highlighted errors below.'; ?></div>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+                <?php echo $this->form->id; ?>
+
+                <div class="total-form-controller">
+                    <div class="division">
+
+                        <?php if (!empty($this->isStatusLocked)) : ?>
+                            <div class="ml-alert-1-info" style="margin-bottom: 15px;">
+                                <div style="display:block;"><span class="style-1-icon info"></span>Status Scheme, Numbered, Expiry, and Provider Requirement flags are locked because this Document is assigned to active Employee Documents.</div>
+                            </div>
+                        <?php endif; ?>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->code; ?></div>
+                                <span class="errors" id="errors-code"><?php echo $this->escape($this->msgarray['code'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->name->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->name; ?></div>
+                                <span class="errors" id="errors-name"><?php echo $this->escape($this->msgarray['name'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->document_category_id->getLabel()); ?></label>
+                                <div class="division">
+                                    <?php echo $this->form->document_category_id; ?>
+                                    <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'documentcategory/addpopup'; ?>','Add Document Category');"> Add Category</span>
+                                </div>
+                                <span class="errors" id="errors-document_category_id"><?php echo $this->escape($this->msgarray['document_category_id'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->document_purpose_id->getLabel()); ?></label>
+                                <div class="division">
+                                    <?php echo $this->form->document_purpose_id; ?>
+                                    <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'documentpurpose/addpopup'; ?>','Add Document Purpose');"> Add Purpose</span>
+                                </div>
+                                <span class="errors" id="errors-document_purpose_id"><?php echo $this->escape($this->msgarray['document_purpose_id'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->document_type_id->getLabel()); ?></label>
+                                <div class="division">
+                                    <?php echo $this->form->document_type_id; ?>
+                                    <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'documenttype/addpopup'; ?>','Add Document Type');"> Add Type</span>
+                                </div>
+                                <span class="errors" id="errors-document_type_id"><?php echo $this->escape($this->msgarray['document_type_id'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->document_status_id->getLabel()); ?></label>
+                                <div class="division">
+                                    <?php echo $this->form->document_status_id; ?>
+                                    <?php if (empty($this->isStatusLocked)) : ?>
+                                        <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'documentstatus/addpopup'; ?>','Add Document Status');"> Add Status</span>
+                                    <?php endif; ?>
+                                </div>
+                                <span class="errors" id="errors-document_status_id"><?php echo $this->escape($this->msgarray['document_status_id'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->issuing_authority_level->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->issuing_authority_level; ?></div>
+                                <span class="errors" id="errors-issuing_authority_level"><?php echo $this->escape($this->msgarray['issuing_authority_level'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb" id="expiry_alert_days_wrapper">
+                                <label><?php echo $this->escape($this->form->expiry_alert_days->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->expiry_alert_days; ?></div>
+                                <span class="errors" id="errors-expiry_alert_days"><?php echo $this->escape($this->msgarray['expiry_alert_days'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->is_numbered->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->is_numbered; ?></div>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->is_photo_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->is_photo_id; ?></div>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->is_mandatory->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->is_mandatory; ?></div>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->has_expiry->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->has_expiry; ?></div>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->is_work_eligibility->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->is_work_eligibility; ?></div>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->requires_provider->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->requires_provider; ?></div>
+                            </div>
+                        </div>
+
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                            <span class="errors" id="errors-isactive"><?php echo $this->escape($this->msgarray['isactive'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui-submit">
+                            <div class="division">
+                                <?php echo $this->form->submit; ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>document';" value="Cancel" type="button" class="reset" />
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </form>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- SSOT VIII.1: Parent Popup Containers -->
+<div id="documentcategoryContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="documentcategoryCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+<div id="documentpurposeContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="documentpurposeCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+<div id="documenttypeContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="documenttypeCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+<div id="documentstatusContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="documentstatusCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#description').jqte();
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
+
+        function toggleExpiryAlert() {
+            if ($('#has_expiry').is(':checked')) {
+                $('#expiry_alert_days_wrapper').show();
+            } else {
+                $('#expiry_alert_days_wrapper').hide();
+                $('#expiry_alert_days').val('');
+            }
+        }
+
+        $('#has_expiry').on('change', toggleExpiryAlert);
+        toggleExpiryAlert();
+    });
+</script>

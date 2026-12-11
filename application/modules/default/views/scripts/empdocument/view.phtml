@@ -1,0 +1,169 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Employee Document View (Read-Only)
+ *
+ * Displays read-only details for an Employee Document record.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (isset($this->nodata)) : ?>
+                <div class="ml-alert-1-info">
+                    <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <?php if (!isset($this->nodata)) : ?>
+            <div class="total-form-controller">
+                <div class="division">
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->employee_id; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->document_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->document_id; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->document_provider_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->document_provider_id; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->document_title->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->document_title; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->document_number->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->document_number; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->renewed_from_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->renewed_from_id; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <?php if (!empty($this->record['document_status_list_id'])) : ?>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->document_status_list_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->document_status_list_id; ?></div>
+                            </div>
+                        <?php else : ?>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->status_text->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->status_text; ?></div>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->issued_date->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->issued_date; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->expiry_date->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->expiry_date; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->verification_url->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->verification_url; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->attestation_file->getLabel()); ?></label>
+                            <div class="division">
+                                <?php if (!empty($this->record['attestation_file'])) : ?>
+                                    <a href="<?php echo $this->escape(EMP_DOC_FILES_PATH . $this->record['attestation_file']); ?>" target="_blank" rel="noopener noreferrer">
+                                        <i class="fa fa-paperclip"></i> <?php echo $this->escape($this->record['attestation_file']); ?>
+                                    </a>
+                                <?php else : ?>
+                                    <span style="color:#888;">No attachment uploaded</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                    <div class="new-form-ui clearb">
+                        <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->isactive; ?></div>
+                    </div>
+
+                    <div class="new-form-ui-submit">
+                        <div class="division">
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>empdocument';" value="Back to List" type="button" class="reset" />
+                            <?php
+                            $menuId = defined('EMPDOCUMENT_MENU_ID') ? EMPDOCUMENT_MENU_ID : 425;
+                            if (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes') :
+                            ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>empdocument/edit/id/<?php echo (int)$this->id; ?>';" value="Edit" type="button" class="reset" />
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#description').jqte();
+        $('.jqte_editor').attr('contenteditable', 'false');
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
+    });
+</script>

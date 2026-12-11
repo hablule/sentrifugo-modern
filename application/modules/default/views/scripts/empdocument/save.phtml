@@ -1,0 +1,413 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Employee Document Save View
+ *
+ * Renders the Add/Edit form with FormData file upload, dynamic status field
+ * toggling, cascading renewal history, and on-the-fly popups.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
+sapp_Global::generateClientValidations($this->form);
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div class="row">
+    <div class="col s12">
+        <?php if (isset($this->nodata)) : ?>
+            <div class="ml-alert-1-info">
+                <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+            </div>
+        <?php else : ?>
+            <div id="message_container">
+                <?php if (!empty($this->msgarray)) : ?>
+                    <div class="ml-alert-1-error">
+                        <div style="display:block;"><span class="style-1-icon error"></span><?php echo isset($this->msgarray['error']) ? $this->escape($this->msgarray['error']) : 'Please correct the highlighted errors below.'; ?></div>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>" enctype="multipart/form-data">
+                <?php echo $this->form->id; ?>
+                <?php if (!empty($this->empId)) : ?>
+                    <input type="hidden" name="emp_id_context" id="emp_id_context" value="<?php echo (int)$this->empId; ?>" />
+                <?php endif; ?>
+
+                <div class="total-form-controller">
+                    <div class="division">
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->employee_id; ?></div>
+                                <span class="errors" id="errors-employee_id"><?php echo $this->escape($this->msgarray['employee_id'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->document_id->getLabel()); ?></label>
+                                <div class="division">
+                                    <?php echo $this->form->document_id; ?>
+                                    <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'document/addpopup'; ?>','Add Document');"> Add Document</span>
+                                </div>
+                                <span class="errors" id="errors-document_id"><?php echo $this->escape($this->msgarray['document_id'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb" id="wrapper_document_provider_id">
+                                <label id="label_document_provider_id"><?php echo $this->escape($this->form->document_provider_id->getLabel()); ?></label>
+                                <div class="division">
+                                    <?php echo $this->form->document_provider_id; ?>
+                                    <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'documentprovider/addpopup'; ?>','Add Document Provider');"> Add Provider</span>
+                                </div>
+                                <span class="errors" id="errors-document_provider_id"><?php echo $this->escape($this->msgarray['document_provider_id'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->document_title->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->document_title; ?></div>
+                                <span class="errors" id="errors-document_title"><?php echo $this->escape($this->msgarray['document_title'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb" id="wrapper_document_number">
+                                <label id="label_document_number"><?php echo $this->escape($this->form->document_number->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->document_number; ?></div>
+                                <span class="errors" id="errors-document_number"><?php echo $this->escape($this->msgarray['document_number'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->renewed_from_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->renewed_from_id; ?></div>
+                                <span class="errors" id="errors-renewed_from_id"><?php echo $this->escape($this->msgarray['renewed_from_id'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <!-- SSOT VII.22: Dynamic Status Wrappers -->
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb dynamic-wrapper" id="wrapper_document_status_list_id">
+                                <label class="required"><?php echo $this->escape($this->form->document_status_list_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->document_status_list_id; ?></div>
+                                <span class="errors" id="errors-document_status_list_id"><?php echo $this->escape($this->msgarray['document_status_list_id'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb dynamic-wrapper" id="wrapper_status_text" style="display: none;">
+                                <label class="required"><?php echo $this->escape($this->form->status_text->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->status_text; ?></div>
+                                <span class="errors" id="errors-status_text"><?php echo $this->escape($this->msgarray['status_text'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->issued_date->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->issued_date; ?></div>
+                                <span class="errors" id="errors-issued_date"><?php echo $this->escape($this->msgarray['issued_date'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb" id="wrapper_expiry_date">
+                                <label id="label_expiry_date"><?php echo $this->escape($this->form->expiry_date->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->expiry_date; ?></div>
+                                <span class="errors" id="errors-expiry_date"><?php echo $this->escape($this->msgarray['expiry_date'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->verification_url->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->verification_url; ?></div>
+                                <span class="errors" id="errors-verification_url"><?php echo $this->escape($this->msgarray['verification_url'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->attestation_file->getLabel()); ?></label>
+                                <div class="division">
+                                    <?php echo $this->form->attestation_file; ?>
+                                    <?php if (!empty($this->existingAttachment)) : ?>
+                                        <span style="font-size: 11px; color: #555; display: block; margin-top: 4px;">
+                                            Current file: <strong><?php echo $this->escape($this->existingAttachment); ?></strong>
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
+                                <span class="errors" id="errors-attestation_file"><?php echo $this->escape($this->msgarray['attestation_file'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                            <span class="errors" id="errors-isactive"><?php echo $this->escape($this->msgarray['isactive'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui-submit">
+                            <div class="division">
+                                <?php echo $this->form->submit; ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>empdocument<?php echo !empty($this->empId) ? '/index/emp_id/' . (int)$this->empId : ''; ?>';" value="Cancel" type="button" class="reset" />
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </form>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- SSOT VIII.1: Parent Popup Containers -->
+<div id="documentContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="documentCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+<div id="documentproviderContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="documentproviderCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+
+<script type="text/javascript">
+    function escapeHtml(str) {
+        return $('<div>').text(str || '').html();
+    }
+
+    $(document).ready(function() {
+        $('#description').jqte();
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
+
+        // Load prior employee documents for renewal linking when employee changes
+        $('#employee_id').on('change', function() {
+            var empId = $(this).val();
+            var $renewSelect = $('#renewed_from_id');
+            var recordId = $('#id').val() || 0;
+
+            $renewSelect.empty().append('<option value="">None (New Issuance)</option>');
+            if (!empId) {
+                if ($.isFunction($.fn.select2)) {
+                    $renewSelect.select2({
+                        width: '100%'
+                    });
+                }
+                return;
+            }
+
+            $.ajax({
+                url: base_url + '/empdocument/getemployeedocuments/format/json',
+                type: 'GET',
+                data: {
+                    employee_id: empId,
+                    exclude_id: recordId
+                },
+                dataType: 'json',
+                success: function(response) {
+                    if (response && typeof response === 'object') {
+                        $.each(response, function(key, value) {
+                            $renewSelect.append($('<option>', {
+                                value: key,
+                                text: value
+                            }));
+                        });
+                    }
+                },
+                complete: function() {
+                    if ($.isFunction($.fn.select2)) {
+                        $renewSelect.select2({
+                            width: '100%'
+                        });
+                    }
+                }
+            });
+        });
+
+        // Dynamic Document Metadata: Status Scheme (LIST vs SPECIFIC) & Required Flags
+        function applyDocumentMeta(preserveSelection) {
+            var docId = $('#document_id').val();
+            var $listWrapper = $('#wrapper_document_status_list_id');
+            var $textWrapper = $('#wrapper_status_text');
+            var $listSelect = $('#document_status_list_id');
+            var currentVal = preserveSelection ? $listSelect.val() : '';
+
+            if (!docId) {
+                $listWrapper.show();
+                $textWrapper.hide();
+                return;
+            }
+
+            if ($.isFunction($listSelect.parent().block)) {
+                $listSelect.parent().block({
+                    message: null
+                });
+            }
+
+            $.ajax({
+                url: base_url + '/empdocument/getdocumentmeta/format/json',
+                type: 'GET',
+                data: {
+                    document_id: docId
+                },
+                dataType: 'json',
+                success: function(res) {
+                    if (!res || !res.found) {
+                        return;
+                    }
+
+                    $('#label_document_number').toggleClass('required', res.is_numbered === 1);
+                    $('#label_document_provider_id').toggleClass('required', res.requires_provider === 1);
+                    $('#label_expiry_date').toggleClass('required', res.has_expiry === 1);
+
+                    if (res.has_expiry === 1) {
+                        $('#wrapper_expiry_date').show();
+                    } else {
+                        $('#wrapper_expiry_date').hide();
+                        $('#expiry_date').val('');
+                    }
+
+                    if (res.status_value_type === 'LIST') {
+                        $listWrapper.show();
+                        $textWrapper.hide();
+                        $('#status_text').val('');
+
+                        $listSelect.empty().append('<option value="">Select Status</option>');
+                        if (res.status_options && typeof res.status_options === 'object') {
+                            $.each(res.status_options, function(key, val) {
+                                $listSelect.append($('<option>', {
+                                    value: key,
+                                    text: val
+                                }));
+                            });
+                        }
+                        if (currentVal) {
+                            $listSelect.val(currentVal);
+                        }
+                    } else {
+                        $listWrapper.hide();
+                        $listSelect.val('');
+                        $textWrapper.show();
+                    }
+                },
+                complete: function() {
+                    if ($.isFunction($listSelect.parent().unblock)) {
+                        $listSelect.parent().unblock();
+                    }
+                    if ($.isFunction($.fn.select2)) {
+                        $listSelect.select2({
+                            width: '100%'
+                        });
+                    }
+                }
+            });
+        }
+
+        $('#document_id').on('change', function() {
+            applyDocumentMeta(false);
+        });
+
+        if ($('#document_id').val()) {
+            applyDocumentMeta(true);
+        }
+
+        // SSOT VII.10 & VII.13: Explicit FormData AJAX Submit for File Upload + Nested Error Unwrapping
+        $('#submitbutton').off('click').on('click', function(e) {
+            e.preventDefault();
+            var $form = $('#formid');
+
+            if ($.isFunction($form.valid) && !$form.valid()) {
+                return false;
+            }
+
+            $('#message_container').empty();
+            $form.find('.errors').text('');
+
+            var formData = new FormData($form[0]);
+
+            $.ajax({
+                url: base_url + '/empdocument/save/format/json',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                global: false,
+                beforeSend: function() {
+                    if ($.isFunction($.blockUI)) {
+                        $.blockUI({
+                            width: '50px',
+                            message: '<img src="<?php echo MEDIA_PATH; ?>images/loader2.gif" alt="Loading" />'
+                        });
+                    }
+                },
+                complete: function() {
+                    if ($.isFunction($.unblockUI)) {
+                        $.unblockUI();
+                    }
+                },
+                success: function(response) {
+                    if (response.result === 'saved') {
+                        var empContext = $('#emp_id_context').val();
+                        window.location.href = base_url + '/empdocument' + (empContext ? '/index/emp_id/' + empContext : '');
+                    } else {
+                        var mainError = response.result === 'exception' ?
+                            response.message :
+                            'Please fix the highlighted errors.';
+                        $('#message_container').html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>' + escapeHtml(mainError) + '</div></div>');
+
+                        if (typeof response === 'object' && response !== null) {
+                            $.each(response, function(fieldId, errorMsg) {
+                                var msgText = (typeof errorMsg === 'object' && errorMsg !== null) ?
+                                    Object.values(errorMsg)[0] :
+                                    errorMsg;
+                                var $errSpan = $('#errors-' + fieldId);
+                                if ($errSpan.length) {
+                                    $errSpan.text(msgText);
+                                } else {
+                                    var $element = $('#' + fieldId).parent().parent();
+                                    if ($element.length) {
+                                        $element.append('<span class="errors" id="errors-' + escapeHtml(fieldId) + '">' + escapeHtml(msgText) + '</span>');
+                                    }
+                                }
+                            });
+                        }
+                        $('html, body').animate({
+                            scrollTop: 0
+                        }, 'slow');
+                    }
+                },
+                error: function(xhr, status, err) {
+                    var detail = xhr.responseText ? xhr.responseText.substring(0, 600) : (status + ' ' + err);
+                    $('#message_container').html(
+                        '<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>HTTP ' + xhr.status + ': ' + escapeSkillHtml(detail) + '</div></div>'
+                    );
+                }
+            });
+        });
+    });
+</script>
