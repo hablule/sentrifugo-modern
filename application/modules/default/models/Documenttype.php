@@ -1,98 +1,356 @@
 <?php
-class Default_Model_Documenttype extends Zend_Db_Table_Abstract{
-    protected $_name = 'main_iddocumenttype';
-    protected $_primary = 'iddocumenttype_id';
 
-    public function getData($sort, $by, $pageNo, $perPage, $searchQuery)
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Document Type Model
+ *
+ * Manages unified identity, work-eligibility, and HR document types.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Models
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+class Default_Model_Documenttype extends Zend_Db_Table_Abstract
+{
+    /** @var string Table name */
+    protected $_name = 'main_document_type';
+
+    /** @var string Primary key */
+    protected $_primary = 'id';
+
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL
+     * ================================================================================= */
+
+    /**
+     * Retrieves all non-deleted Document Type records.
+     *
+     * @param int|null    $limit
+     * @param int|null    $offset
+     * @param string|null $search_val
+     * @param string|null $search_str
+     * @param int|null    $activeStatus
+     * @return array
+     */
+    public function getAllRecords($limit = null, $offset = null, $search_val = null, $search_str = null, $activeStatus = null)
     {
-        $where = "1";
+        $select = $this->select()->where('isactive != 5');
 
-        if ($searchQuery)
-            $where .= " AND " . $searchQuery;
+        if ($activeStatus !== null) {
+            $select->where('isactive = ?', (int)$activeStatus);
+        }
 
+        $allowedSearchCols = ['code', 'name', 'description'];
+        if (!empty($search_val) && !empty($search_str) && in_array($search_val, $allowedSearchCols, true)) {
+            $select->where("$search_val LIKE ?", '%' . $search_str . '%');
+        }
 
-        $bank = $this->select()
-            ->setIntegrityCheck(false)
-            ->from('main_iddocumenttype',['name as name', 'code as code', 'description as description', 'if(isactive="Y","Yes","No") as isactive', 'iddocumenttype_id as id'])
-            ->order("$by $sort")
-            ->where($where)
-            ->limitPage($pageNo, $perPage);
-        return $bank;
+        $select->order('name ASC');
+
+        if ($limit !== null) {
+            $select->limit((int)$limit, (int)$offset);
+        }
+
+        return $this->fetchAll($select)->toArray();
     }
-    public function getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall, $a = '', $b = '', $c = '', $d = '')
+
+    /**
+     * Builds the configuration array for the Sentrifugo DataGrid.
+     *
+     * @param string      $sort
+     * @param string      $by
+     * @param int         $perPage
+     * @param int         $pageNo
+     * @param string      $searchData
+     * @param string|null $call
+     * @param string|null $dashboardcall
+     * @return array
+     */
+    public function getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall)
     {
         $searchQuery = '';
         $searchArray = [];
-        if ($searchData != '' && $searchData != 'undefined') {
-            $searchValues = json_decode($searchData);
-            foreach ($searchValues as $key => $val) {
-                $searchQuery .= " " . $key . " like '%" . $val . "%' AND ";
-                $searchArray[$key] = $val;
+        $db = $this->getAdapter();
+        $allowedSearchCols = ['code', 'name', 'description', 'status_text'];
+
+        if ($searchData !== '' && $searchData !== 'undefined') {
+            $searchValues = json_decode($searchData, true);
+            if (is_array($searchValues)) {
+                foreach ($searchValues as $key => $val) {
+                    if (!in_array($key, $allowedSearchCols, true)) {
+                        continue;
+                    }
+                    if ($key === 'status_text') {
+                        $dbVal = ($val === 'Active') ? 1 : 0;
+                        $searchQuery .= ' dt.isactive = ' . $dbVal . ' AND ';
+                    } else {
+                        $quoted = $db->quote('%' . $val . '%');
+                        $searchQuery .= " dt.$key LIKE $quoted AND ";
+                    }
+                    $searchArray[$key] = $val;
+                }
+                $searchQuery = rtrim($searchQuery, ' AND ');
             }
-            $searchQuery = rtrim($searchQuery, " AND");
         }
-        $objName = 'documenttype';
-        $tableFields = [
-            'action' => 'Action',
-            'code' => 'Code',
-            'name' => 'Name',
+
+        $tableHeaders = [
+            'action'      => 'Action',
+            'code'        => 'Type Code',
+            'name'        => 'Type Name',
             'description' => 'Description',
-            'isactive' => 'Active',
+            'status_text' => 'Status'
         ];
 
-        $tablecontent = $this->getData($sort, $by, $pageNo, $perPage, $searchQuery);
-        $dataTmp = [
-            'sort' => $sort,
-            'by' => $by,
-            'pageNo' => $pageNo,
-            'perPage' => $perPage,
-            'tablecontent' => $tablecontent,
-            'objectname' => $objName,
-            'extra' => [],
-            // 'add'=>'add',
-            'tableheader' => $tableFields,
-            'jsGridFnName' => 'getAjaxgridData',
-            'jsFillFnName' => '',
-            'searchArray' => $searchArray,
-            'call' => $call,
-            'dashboardcall' => $dashboardcall,
+        $tableContent = $this->getGridData($sort, $by, $pageNo, $perPage, $searchQuery);
+
+        return [
+            'sort'           => $sort,
+            'by'             => $by,
+            'pageNo'         => $pageNo,
+            'perPage'        => $perPage,
+            'tablecontent'   => $tableContent,
+            'objectname'     => 'documenttype',
+            'tableheader'    => $tableHeaders,
+            'extra'          => [],
+            'jsGridFnName'   => 'getAjaxgridData',
+            'jsFillFnName'   => '',
+            'searchArray'    => $searchArray,
+            'menuName'       => 'Document Types',
+            'call'           => $call,
+            'dashboardcall'  => $dashboardcall,
             'search_filters' => [
-                'isactive' => [
-                    'type' => 'select',
-                    'filter_data' => [''=>'All','Y'=>'Yes','N'=>'No']],
+                'status_text' => [
+                    'type'        => 'select',
+                    'filter_data' => ['' => 'All', 'Active' => 'Active', 'Inactive' => 'Inactive']
+                ]
             ]
         ];
-        return $dataTmp;
     }
 
-    public function SaveorUpdateData($data, $where)
-	{
-	    if($where != ''){
-			$this->update($data, $where);
-			return 'update';
-		} else {
-			$this->insert($data);
-			$id=$this->getAdapter()->lastInsertId($this->_name);
-			return $id;
-		}
-		
-	}
-
-    public function getdocumenttype($id)
+    /**
+     * Builds the Zend_Db_Select query for the DataGrid.
+     *
+     * @param string $sort
+     * @param string $by
+     * @param int    $pageNo
+     * @param int    $perPage
+     * @param string $searchQuery
+     * @return Zend_Db_Select
+     */
+    public function getGridData($sort, $by, $pageNo, $perPage, $searchQuery = '')
     {
-        $linecate = $this->select()
-                         ->setIntegrityCheck(false)
-                         ->where('iddocumenttype_id='.$id);
-                         return $this->fetchAll($linecate)->toArray();
-                        }
+        $sortDir = (strtoupper((string)$sort) === 'DESC') ? 'DESC' : 'ASC';
+        $allowedSortCols = [
+            'code'        => 'dt.code',
+            'name'        => 'dt.name',
+            'description' => 'dt.description',
+            'status_text' => 'dt.isactive'
+        ];
+        $orderByCol = $allowedSortCols[$by] ?? 'dt.name';
 
-    public function getalltype()
-    {
-        $linec = $this->select()
-                      ->setIntegrityCheck(false)
-                      ->where('isactive="Y"');
-        return $this->fetchAll($linec)->toArray();
+        $select = $this->select()
+            ->setIntegrityCheck(false)
+            ->from(['dt' => $this->_name], [
+                'id'          => 'dt.id',
+                '*',
+                'status_text' => new Zend_Db_Expr("CASE WHEN dt.isactive = 1 THEN 'Active' ELSE 'Inactive' END")
+            ])
+            ->where('dt.isactive != 5');
+
+        if (!empty($searchQuery)) {
+            $select->where($searchQuery);
+        }
+
+        $select->order("$orderByCol $sortDir")->limitPage((int)$pageNo, (int)$perPage);
+
+        return $select;
     }
 
+    /**
+     * Returns an associative array [id => name] for dropdown population.
+     *
+     * @param bool $activeOnly
+     * @return array
+     */
+    public function getPairs($activeOnly = true)
+    {
+        $select = $this->select()
+            ->from($this->_name, ['id', 'name'])
+            ->where('isactive != 5')
+            ->order('name ASC');
+
+        if ($activeOnly) {
+            $select->where('isactive = 1');
+        }
+
+        return $this->getAdapter()->fetchPairs($select);
+    }
+
+    /**
+     * Fetches a single non-deleted Document Type by ID.
+     *
+     * @param int $id
+     * @return array|null
+     */
+    public function getRecordById($id)
+    {
+        $select = $this->select()
+            ->where('id = ?', (int)$id)
+            ->where('isactive != 5');
+
+        $row = $this->fetchRow($select);
+        return ($row) ? $row->toArray() : null;
+    }
+
+    /* =================================================================================
+     * GROUP 3: MODIFICATION & PERSISTENCE
+     * ================================================================================= */
+
+    /**
+     * Inserts or updates a Document Type record.
+     *
+     * @param array    $data
+     * @param int|null $id
+     * @return int
+     */
+    public function saveRecord(array $data, $id = null)
+    {
+        $userId = Zend_Auth::getInstance()->getStorage()->read()->id ?? 0;
+
+        if (!empty($id)) {
+            $data['modifiedby']   = (int)$userId;
+            $data['modifieddate'] = gmdate('Y-m-d H:i:s');
+            $this->update($data, ['id = ?' => (int)$id]);
+            return (int)$id;
+        }
+
+        $data['createdby']   = (int)$userId;
+        $data['createddate'] = gmdate('Y-m-d H:i:s');
+        $this->insert($data);
+        return (int)$this->getAdapter()->lastInsertId($this->_name);
+    }
+
+    /* =================================================================================
+     * GROUP 4: REMOVAL & STATUS
+     * ================================================================================= */
+
+    /**
+     * Soft-deletes a Document Type after verifying no active Documents depend on it.
+     *
+     * @param int $id
+     * @return int
+     * @throws Exception If referenced by active records in main_document
+     */
+    public function deleteRecord($id)
+    {
+        if ($this->checkInUse($id)) {
+            throw new Exception('Cannot delete this Document Type. It is currently linked to one or more active Documents.');
+        }
+
+        $userId = Zend_Auth::getInstance()->getStorage()->read()->id ?? 0;
+        $data = [
+            'isactive'     => 5,
+            'modifiedby'   => (int)$userId,
+            'modifieddate' => gmdate('Y-m-d H:i:s')
+        ];
+
+        return $this->update($data, ['id = ?' => (int)$id]);
+    }
+
+    /**
+     * Toggles active/inactive status for a Document Type.
+     *
+     * @param int $id
+     * @param int $status
+     * @return int
+     */
+    public function toggleStatus($id, $status)
+    {
+        $userId = Zend_Auth::getInstance()->getStorage()->read()->id ?? 0;
+        $data = [
+            'isactive'     => (int)$status,
+            'modifiedby'   => (int)$userId,
+            'modifieddate' => gmdate('Y-m-d H:i:s')
+        ];
+
+        return $this->update($data, ['id = ?' => (int)$id]);
+    }
+
+    /* =================================================================================
+     * GROUP 5: INTEGRITY CHECKS & INTERNAL HELPERS
+     * ================================================================================= */
+
+    /**
+     * Checks whether a given field value already exists on an active/inactive record.
+     *
+     * @param string   $field
+     * @param string   $value
+     * @param int|null $excludeId
+     * @return Zend_Db_Table_Row_Abstract|null
+     */
+    public function checkDuplicate($field, $value, $excludeId = null)
+    {
+        $allowedFields = ['code', 'name'];
+        if (!in_array($field, $allowedFields, true)) {
+            return null;
+        }
+
+        $select = $this->select()
+            ->where("$field = ?", trim((string)$value))
+            ->where('isactive != 5');
+
+        if ($excludeId) {
+            $select->where('id != ?', (int)$excludeId);
+        }
+
+        return $this->fetchRow($select);
+    }
+
+    /**
+     * Verifies if this Document Type is referenced by any non-deleted Document.
+     *
+     * @param int $id
+     * @return bool
+     */
+    public function checkInUse($id)
+    {
+        $db = $this->getAdapter();
+        try {
+            $select = $db->select()
+                ->from('main_document', 'id')
+                ->where('document_type_id = ?', (int)$id)
+                ->where('isactive != 5')
+                ->limit(1);
+
+            if ((bool)$db->fetchOne($select)) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+            error_log('Documenttype Dependency Check: ' . $e->getMessage());
+        }
+
+        return false;
+    }
 }
-?>
