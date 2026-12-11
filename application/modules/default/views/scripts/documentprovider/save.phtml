@@ -1,0 +1,272 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Document Provider Save View
+ *
+ * Renders the Add/Edit form with cascading Country -> State -> City selects.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
+sapp_Global::generateClientValidations($this->form);
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div class="row">
+    <div class="col s12">
+        <?php if (isset($this->nodata)) : ?>
+            <div class="ml-alert-1-info">
+                <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+            </div>
+        <?php else : ?>
+            <div id="message_container">
+                <?php if (!empty($this->msgarray)) : ?>
+                    <div class="ml-alert-1-error">
+                        <div style="display:block;"><span class="style-1-icon error"></span><?php echo isset($this->msgarray['error']) ? $this->escape($this->msgarray['error']) : 'Please correct the highlighted errors below.'; ?></div>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+                <?php echo $this->form->id; ?>
+
+                <div class="total-form-controller">
+                    <div class="division">
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->code; ?></div>
+                                <span class="errors" id="errors-code"><?php echo $this->escape($this->msgarray['code'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->name->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->name; ?></div>
+                                <span class="errors" id="errors-name"><?php echo $this->escape($this->msgarray['name'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->authority_level->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->authority_level; ?></div>
+                                <span class="errors" id="errors-authority_level"><?php echo $this->escape($this->msgarray['authority_level'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->website->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->website; ?></div>
+                                <span class="errors" id="errors-website"><?php echo $this->escape($this->msgarray['website'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->country_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->country_id; ?></div>
+                                <span class="errors" id="errors-country_id"><?php echo $this->escape($this->msgarray['country_id'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->state_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->state_id; ?></div>
+                                <span class="errors" id="errors-state_id"><?php echo $this->escape($this->msgarray['state_id'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->city_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->city_id; ?></div>
+                                <span class="errors" id="errors-city_id"><?php echo $this->escape($this->msgarray['city_id'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->effective_from->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->effective_from; ?></div>
+                                <span class="errors" id="errors-effective_from"><?php echo $this->escape($this->msgarray['effective_from'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->effective_to->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->effective_to; ?></div>
+                                <span class="errors" id="errors-effective_to"><?php echo $this->escape($this->msgarray['effective_to'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                            <span class="errors" id="errors-isactive"><?php echo $this->escape($this->msgarray['isactive'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui-submit">
+                            <div class="division">
+                                <?php echo $this->form->submit; ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>documentprovider';" value="Cancel" type="button" class="reset" />
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </form>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#description').jqte();
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
+
+        // SSOT VII.15: Cascading Country -> State -> City dropdowns
+        $('#country_id').on('change', function() {
+            var countryId = $(this).val();
+            var $state = $('#state_id');
+            var $city = $('#city_id');
+
+            $state.empty().append('<option value="">Select State</option>');
+            $city.empty().append('<option value="">Select City</option>');
+
+            if (!countryId) {
+                if ($.isFunction($.fn.select2)) {
+                    $state.select2({
+                        width: '100%'
+                    });
+                    $city.select2({
+                        width: '100%'
+                    });
+                }
+                return;
+            }
+
+            if ($.isFunction($state.parent().block)) {
+                $state.parent().block({
+                    message: null
+                });
+            }
+
+            $.ajax({
+                url: base_url + '/documentprovider/getstates/format/json',
+                type: 'GET',
+                data: {
+                    country_id: countryId
+                },
+                dataType: 'json',
+                success: function(response) {
+                    if (response && typeof response === 'object') {
+                        $.each(response, function(key, value) {
+                            var optVal = (typeof value === 'object' && value !== null) ? (value.id || key) : key;
+                            var optLbl = (typeof value === 'object' && value !== null) ? (value.name || '') : value;
+                            $state.append($('<option>', {
+                                value: optVal,
+                                text: optLbl
+                            }));
+                        });
+                    }
+                },
+                complete: function() {
+                    if ($.isFunction($state.parent().unblock)) {
+                        $state.parent().unblock();
+                    }
+                    if ($.isFunction($.fn.select2)) {
+                        $state.select2({
+                            width: '100%'
+                        });
+                        $city.select2({
+                            width: '100%'
+                        });
+                    }
+                }
+            });
+        });
+
+        $('#state_id').on('change', function() {
+            var stateId = $(this).val();
+            var $city = $('#city_id');
+
+            $city.empty().append('<option value="">Select City</option>');
+
+            if (!stateId) {
+                if ($.isFunction($.fn.select2)) {
+                    $city.select2({
+                        width: '100%'
+                    });
+                }
+                return;
+            }
+
+            if ($.isFunction($city.parent().block)) {
+                $city.parent().block({
+                    message: null
+                });
+            }
+
+            $.ajax({
+                url: base_url + '/documentprovider/getcities/format/json',
+                type: 'GET',
+                data: {
+                    state_id: stateId
+                },
+                dataType: 'json',
+                success: function(response) {
+                    if (response && typeof response === 'object') {
+                        $.each(response, function(key, value) {
+                            var optVal = (typeof value === 'object' && value !== null) ? (value.id || key) : key;
+                            var optLbl = (typeof value === 'object' && value !== null) ? (value.name || '') : value;
+                            $city.append($('<option>', {
+                                value: optVal,
+                                text: optLbl
+                            }));
+                        });
+                    }
+                },
+                complete: function() {
+                    if ($.isFunction($city.parent().unblock)) {
+                        $city.parent().unblock();
+                    }
+                    if ($.isFunction($.fn.select2)) {
+                        $city.select2({
+                            width: '100%'
+                        });
+                    }
+                }
+            });
+        });
+    });
+</script>

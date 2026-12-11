@@ -1,110 +1,157 @@
 <?php
-class Default_Model_Documentstatuslist extends Zend_Db_Table_Abstract{
-    protected $_name = 'main_iddocumentstatuslist';
-    protected $_primary = 'iddocumentstatuslist_id';
 
-    public function getData($sort, $by, $pageNo, $perPage, $searchQuery)
-    {
-        $where = "1";
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
 
-        if ($searchQuery)
-            $where .= " AND " . $searchQuery;
+/**
+ * Document Status List Model
+ *
+ * Manages child status values belonging to a parent main_document_status scheme.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Models
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+class Default_Model_Documentstatuslist extends Zend_Db_Table_Abstract
+{
+    /** @var string Table name */
+    protected $_name = 'main_document_status_list';
 
+    /** @var string Primary key */
+    protected $_primary = 'id';
 
-        $bank = $this->select()
-            ->setIntegrityCheck(false)
-            ->from(['sl' => 'main_iddocumentstatuslist'], ['id' => 'sl.iddocumentstatuslist_id', 'value' => 'sl.value', 'iddocumentstatus_id' => 'sl.iddocumentstatus_id', 'description' => 'sl.description','isactive'=>'if(sl.isactive="Y","Yes","No")'])
-            ->joinLeft(['s' => 'main_iddocumentstatus'], "sl.iddocumentstatus_id =s.iddocumentstatus_id", ['status_name'=>'s.name'])   
-            ->order("$by $sort")
-            ->where($where)
-            ->limitPage($pageNo, $perPage);
-       
-        return $bank;
-    }
-    public function getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall, $a = '', $b = '', $c = '', $d = '')
-    {
-        $searchQuery = '';
-        $searchArray = [];
-        if ($searchData != '' && $searchData != 'undefined') {
-            $searchValues = json_decode($searchData);
-            foreach ($searchValues as $key => $val) {
-                if($key=='status_name'){
-                    $searchQuery .= "s. " . $key . " like '%" . $val . "%' AND ";
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL
+     * ================================================================================= */
 
-                }else{
-                    $searchQuery .= "sl. " . $key . " like '%" . $val . "%' AND ";
-
-                }
-                $searchArray[$key] = $val;
-            }
-            $searchQuery = rtrim($searchQuery, " AND");
-        }
-        $objName = 'documentstatuslist';
-        $tableFields = [
-            'action' => 'Action',
-            'value' => 'Value',
-            'status_name' => 'Status Name',
-            'description' => 'Description',
-            'isactive' => 'Active',
-        ];
-
-        $tablecontent = $this->getData($sort, $by, $pageNo, $perPage, $searchQuery);
-        $dataTmp = [
-            'sort' => $sort,
-            'by' => $by,
-            'pageNo' => $pageNo,
-            'perPage' => $perPage,
-            'tablecontent' => $tablecontent,
-            'objectname' => $objName,
-            'extra' => [],
-            // 'add'=>'add',
-            'tableheader' => $tableFields,
-            'jsGridFnName' => 'getAjaxgridData',
-            'jsFillFnName' => '',
-            'searchArray' => $searchArray,
-            'call' => $call,
-            'dashboardcall' => $dashboardcall,
-            'search_filters' => [
-                'isactive' => [
-                    'type' => 'select',
-                    'filter_data' => [''=>'All','Y'=>'Yes','N'=>'No']],
-            ]
-        ];
-        return $dataTmp;
-    }
-
-    public function SaveorUpdateData($data, $where)
-	{
-	    if($where != ''){
-			$this->update($data, $where);
-			return 'update';
-		} else {
-			$this->insert($data);
-			$id=$this->getAdapter()->lastInsertId($this->_name);
-			return $id;
-		}
-		
-	}
-
-    public function getstatuslist($id)
-    {
-        $linecate = $this->select()
-                         ->setIntegrityCheck(false)
-                         ->where('iddocumentstatuslist_id='.$id);
-                         return $this->fetchAll($linecate)->toArray();
-    }
-
-    public function getallstatuslist()
+    /**
+     * Retrieves all child status list items for a given Document Status ID.
+     *
+     * @param int  $documentStatusId
+     * @param bool $excludeDeleted
+     * @return array
+     */
+    public function getOptionsByStatusId($documentStatusId, $excludeDeleted = true)
     {
         $select = $this->select()
-                       ->setIntegrityCheck(false)
-                       ->where('isactive="Y"');
+            ->where('document_status_id = ?', (int)$documentStatusId)
+            ->order('sort_order ASC')
+            ->order('value ASC');
+
+        if ($excludeDeleted) {
+            $select->where('isactive != 5');
+        }
+
         return $this->fetchAll($select)->toArray();
     }
 
+    /**
+     * Returns an associative array [id => value] for all active list entries.
+     *
+     * @param bool $activeOnly
+     * @return array
+     */
+    public function getPairs($activeOnly = true)
+    {
+        $select = $this->select()
+            ->from($this->_name, ['id', 'value'])
+            ->where('isactive != 5')
+            ->order('sort_order ASC')
+            ->order('value ASC');
 
+        if ($activeOnly) {
+            $select->where('isactive = 1');
+        }
 
+        return $this->getAdapter()->fetchPairs($select);
+    }
 
+    /**
+     * SSOT IV.6: Returns flat [id => value] pairs filtered by parent Document Status.
+     *
+     * @param int  $documentStatusId
+     * @param bool $activeOnly
+     * @return array
+     */
+    public function getPairsByDocumentstatus($documentStatusId, $activeOnly = true)
+    {
+        $select = $this->select()
+            ->from($this->_name, ['id', 'value'])
+            ->where('document_status_id = ?', (int)$documentStatusId)
+            ->where('isactive != 5')
+            ->order('sort_order ASC')
+            ->order('value ASC');
 
+        if ($activeOnly) {
+            $select->where('isactive = 1');
+        }
+
+        return $this->getAdapter()->fetchPairs($select);
+    }
+
+    /**
+     * Fetches a single non-deleted status list entry by ID.
+     *
+     * @param int $id
+     * @return array|null
+     */
+    public function getRecordById($id)
+    {
+        $select = $this->select()
+            ->where('id = ?', (int)$id)
+            ->where('isactive != 5');
+
+        $row = $this->fetchRow($select);
+        return ($row) ? $row->toArray() : null;
+    }
+
+    /* =================================================================================
+     * GROUP 5: INTEGRITY CHECKS & INTERNAL HELPERS
+     * ================================================================================= */
+
+    /**
+     * Verifies if this status list value is referenced by any non-deleted Employee Document.
+     *
+     * @param int $id
+     * @return bool
+     */
+    public function checkInUse($id)
+    {
+        $db = $this->getAdapter();
+        try {
+            $select = $db->select()
+                ->from('main_emp_document', 'id')
+                ->where('document_status_list_id = ?', (int)$id)
+                ->where('isactive != 5')
+                ->limit(1);
+
+            if ((bool)$db->fetchOne($select)) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+            error_log('Documentstatuslist Dependency Check: ' . $e->getMessage());
+        }
+
+        return false;
+    }
 }
-?>
