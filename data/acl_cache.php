@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-12-10 21:32:08 GMT
+ * Generated on: 2026-12-11 01:11:33 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -558,43 +558,73 @@ return array (
         'saveaction' => true,
         'viewaction' => true,
       ),
-      'doctype' => 
+      'document' => 
       array (
         'addaction' => true,
+        'addpopupaction' => true,
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'documentcategory' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'documentprovider' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
+        'getcitiesaction' => true,
+        'getstatesaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'documentpurpose' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
-      'documentstatuslist' => 
+      'documentstatus' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'documenttype' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'eeoccategory' => 
       array (
@@ -647,6 +677,18 @@ return array (
         'addaction' => true,
         'editaction' => true,
         'indexaction' => true,
+      ),
+      'empdocument' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'getdocumentmetaaction' => true,
+        'getemployeedocumentsaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'empeducation' => 
       array (
@@ -909,22 +951,6 @@ return array (
         'savepopupaction' => true,
         'viewaction' => true,
       ),
-      'iddocument' => 
-      array (
-        'addaction' => true,
-        'addpopupaction' => true,
-        'editaction' => true,
-        'indexaction' => true,
-        'viewaction' => true,
-      ),
-      'iddocumentstatus' => 
-      array (
-        'addaction' => true,
-        'addpopupaction' => true,
-        'editaction' => true,
-        'indexaction' => true,
-        'viewaction' => true,
-      ),
       'identitycodes' => 
       array (
         'addaction' => true,
@@ -934,14 +960,6 @@ return array (
         'indexaction' => true,
         'makeactiveinactiveaction' => true,
         'saveaction' => true,
-        'viewaction' => true,
-      ),
-      'identitydocuments' => 
-      array (
-        'addaction' => true,
-        'deleteaction' => true,
-        'editaction' => true,
-        'indexaction' => true,
         'viewaction' => true,
       ),
       'index' => 
@@ -1943,14 +1961,6 @@ return array (
         'indexaction' => true,
         'makeactiveinactiveaction' => true,
         'saveaction' => true,
-        'viewaction' => true,
-      ),
-      'workeligibilitydoctypes' => 
-      array (
-        'addpopupaction' => true,
-        'deleteaction' => true,
-        'editaction' => true,
-        'indexaction' => true,
         'viewaction' => true,
       ),
     ),
