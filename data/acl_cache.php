@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-12-11 01:11:33 GMT
+ * Generated on: 2026-12-14 10:37:47 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -649,6 +649,16 @@ return array (
         'saveaction' => true,
         'viewaction' => true,
       ),
+      'empbankaccount' => 
+      array (
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'editpopupaction' => true,
+        'indexaction' => true,
+        'viewaction' => true,
+        'viewpopupaction' => true,
+      ),
       'empcertification' => 
       array (
         'addaction' => true,
@@ -678,6 +688,16 @@ return array (
         'editaction' => true,
         'indexaction' => true,
       ),
+      'empdisability' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
       'empdocument' => 
       array (
         'addaction' => true,
@@ -695,6 +715,17 @@ return array (
         'addaction' => true,
         'deleteaction' => true,
         'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
+      'emphealthissue' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'getseveritymetaaction' => true,
         'indexaction' => true,
         'makeactiveinactiveaction' => true,
         'saveaction' => true,
@@ -742,6 +773,18 @@ return array (
         'saveaction' => true,
         'viewaction' => true,
       ),
+      'empmilitaryservice' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'getarmedforcecascadeaction' => true,
+        'getranksbybranchaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
       'emprecordaccess' => 
       array (
         'addpopupaction' => true,
@@ -778,6 +821,17 @@ return array (
         'deleteaction' => true,
         'editaction' => true,
         'getmeasurementmetaaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
+      'empveteranstatus' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'getstatusesbycountryaction' => true,
         'indexaction' => true,
         'makeactiveinactiveaction' => true,
         'saveaction' => true,

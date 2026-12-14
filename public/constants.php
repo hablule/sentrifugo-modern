@@ -875,3 +875,22 @@ defined('DOCUMENTPROVIDER_MENU_ID') || define('DOCUMENTPROVIDER_MENU_ID', 350);
 defined('DOCUMENT_MENU_ID')         || define('DOCUMENT_MENU_ID', 351);
 defined('EMPDOCUMENT_MENU_ID')      || define('EMPDOCUMENT_MENU_ID', 425);
 
+// Sprint C Employee Mapping Menu IDs (Under Employee Details = 421)
+defined('EMPHEALTHISSUE_MENU_ID')     || define('EMPHEALTHISSUE_MENU_ID', 426);
+defined('EMPDISABILITY_MENU_ID')      || define('EMPDISABILITY_MENU_ID', 427);
+defined('EMPMILITARYSERVICE_MENU_ID') || define('EMPMILITARYSERVICE_MENU_ID', 428);
+defined('EMPVETERANSTATUS_MENU_ID')   || define('EMPVETERANSTATUS_MENU_ID', 429);
+
+// Upload Paths (Fixes misspelled HEALTHISSUE_PREIVEW_UPLOAD_PATH in legacy constants.php)
+defined('HEALTHISSUE_PREVIEW_UPLOAD_PATH') || define('HEALTHISSUE_PREVIEW_UPLOAD_PATH', realpath(dirname(__FILE__)) . '/uploads/healthpreview');
+defined('DISABILITY_PREVIEW_UPLOAD_PATH')  || define('DISABILITY_PREVIEW_UPLOAD_PATH', realpath(dirname(__FILE__)) . '/uploads/disabilitypreview');
+defined('VETERAN_PREVIEW_UPLOAD_PATH')     || define('VETERAN_PREVIEW_UPLOAD_PATH', realpath(dirname(__FILE__)) . '/uploads/veteranpreview');
+
+// Sprint D Batch 2: Banking Menu IDs
+defined('BANK_MENU_ID')            || define('BANK_MENU_ID', 257);
+defined('BANKACCOUNTTYPE_MENU_ID') || define('BANKACCOUNTTYPE_MENU_ID', 123);
+defined('CARDPROVIDER_MENU_ID')    || define('CARDPROVIDER_MENU_ID', 334);
+defined('PAYMENTCARDTYPE_MENU_ID') || define('PAYMENTCARDTYPE_MENU_ID', 337);
+defined('PAYMENTCARD_MENU_ID')     || define('PAYMENTCARD_MENU_ID', 339);
+defined('EMPBANKACCOUNT_MENU_ID')  || define('EMPBANKACCOUNT_MENU_ID', 430);
+defined('EMPPAYMENTCARD_MENU_ID')  || define('EMPPAYMENTCARD_MENU_ID', 431);
