@@ -1,103 +1,175 @@
-<?php 
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2014 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
  ********************************************************************************/
 
+/**
+ * Employee Health Issue View (Read-Only)
+ *
+ * Displays read-only medical condition details, clinical attention notes,
+ * documentation download, and the employee's clinical history.
+ * Refactored to comply with SSOT v7.0.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$history     = isset($this->history) ? $this->history : [];
+$severityCtx = isset($this->severityCtx) ? $this->severityCtx : null;
 ?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
 
-<?php if(empty($this->empdata)){?>
-    <div class="ml-alert-1-info m1-info-set">
-				<div class="style-1-icon info"></div>
-				<?php if($this->rowexist == 'norows'){?>
-						No data found.
-				<?php }else{?>
-						Employee inactivated.
-				<?php }?>
-	</div>
-<?php
-}
-else
-{
-	$baseUrl = $this->serverUrl().$this->baseUrl();
-	 if (count($this->messages)) {
- 
-    ?>
-	<div id="dispmsgempskills" class="settingssuccess">
-		<?php 
-			foreach ($this->messages as $message)
-			{
-				$flag = array();				
-				$flag = array_keys($message);
-				echo "<div id='messageData' class='ml-alert-1-$flag[0]'><div style='display:block;'><span class='style-1-icon $flag[0]'></span>";
-				echo $message[$flag[0]];
-				echo "</div></div>";
-			} 
-		?>
-	</div>	
-	
-   <?php } ?>
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (isset($this->nodata)) : ?>
+                <div class="ml-alert-1-info">
+                    <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+                </div>
+            <?php endif; ?>
+        </div>
 
-<?php if($this->call != 'ajaxcall'){ ?>
-<?php if(!empty($this->employeedata))
-	{
-		echo $this->employeedetails($this->employeedata,'view',$this->id); 
-	} 
-  ?>
-<div class="right-block-data"> 
-	<?php }
-if($this->call == 'ajaxcall')
-{
-	$div = ''; $endDiv = ''; 
-} else 
-{ 
-	$div = '<div id="grid_'.$this->dataArray[0]['objectname'].'" class="all-grid-control">'; $endDiv = '</div>';
-}
-	echo $div.'<div id="msg" style="display:none;font-style: oblique; font-weight: bold; color: green;""></div>'.$this->employeegrid($this->dataArray[0]).$endDiv;
+        <?php if (!isset($this->nodata)) : ?>
+            <div class="total-form-controller">
+                <div class="division">
 
-if($this->call != 'ajaxcall'){ ?>
-</div>	
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->employee_id; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->health_issue_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->health_issue_id; ?></div>
+                        </div>
+                        <?php if ($severityCtx && $severityCtx['value_type'] === 'LIST') : ?>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->severity_level_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->severity_level_id; ?></div>
+                            </div>
+                        <?php else : ?>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->severity_value->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->severity_value; ?></div>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->condition_status->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->condition_status; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->diagnosed_on->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->diagnosed_on; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->resolved_on->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->resolved_on; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">                        
+                        
+                        <?php if (!empty($this->attestationFile)) : ?>
+                            <div class="new-form-ui clearb">
+                                <label>Medical Documentation</label>
+                                <div class="division">
+                                    <a href="<?php echo DOMAIN . 'public/uploads/healthpreview/' . $this->escape($this->attestationFile); ?>" target="_blank" style="color:#26a69a; text-decoration:underline;">
+                                        <?php echo $this->escape($this->attestationFile); ?> <i class="fa fa-download"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'clinical_attention', '', 'fck_editor_height', '', []); ?>
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                    <div class="new-form-ui clearb">
+                        <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->isactive; ?></div>
+                    </div>
+
+                    <?php if (!empty($history)) : ?>
+                        <div style="clear: both; height: 10px;"></div>
+                        <h4 style="font-size: 14px; color: #26a69a; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 15px;">
+                            <i class="fa fa-medkit"></i> Employee Clinical History
+                        </h4>
+                        <table class="grid" style="width: 100%; background: #fff;">
+                            <thead>
+                                <tr style="background: #f5f5f5;">
+                                    <th>Health Issue</th>
+                                    <th>Severity</th>
+                                    <th>Condition Status</th>
+                                    <th>Diagnosed On</th>
+                                    <th>Resolved On</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($history as $item) : ?>
+                                    <tr style="border-bottom: 1px solid #eee; <?php echo ((int)$item['id'] === (int)$this->id) ? 'background:#f1f9f8; font-weight:bold;' : ''; ?>">
+                                        <td><?php echo $this->escape($item['issue_name']); ?></td>
+                                        <td><?php echo $this->escape($item['severity_level_label'] ?? $item['severity_value'] ?? '-'); ?></td>
+                                        <td><?php echo $this->escape($item['condition_status']); ?></td>
+                                        <td><?php echo $this->escape($item['diagnosed_on'] ?? '-'); ?></td>
+                                        <td><?php echo $this->escape($item['resolved_on'] ?? '-'); ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    <?php endif; ?>
+
+                    <div class="new-form-ui-submit" style="margin-top: 20px;">
+                        <div class="division">
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>emphealthissue';" value="Back to List" type="button" class="reset" />
+                            <?php
+                            $menuId = defined('EMPHEALTHISSUE_MENU_ID') ? EMPHEALTHISSUE_MENU_ID : 426;
+                            if (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') == 'Yes') :
+                            ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>emphealthissue/edit/id/<?php echo (int)$this->id; ?>';" value="Edit" type="button" class="reset" />
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
 </div>
 
-<div id="emphealthissueContainer"  style="display: none; overflow: auto;">
-	<div class="heading">
-		<a href="javascript:void(0)">
-		<img src="<?php echo MEDIA_PATH; ?>images/close.png" name="" align="right"
-			border="0" hspace="3" vspace="5" class="closeAttachPopup"
-			style="margin: -24px 8px 0 0;"> </a>
-	</div>
-
-		<iframe id="emphealthissueCont" class="business_units_iframe" frameborder="0"></iframe>
-
-</div>
-<?php	}	?>
-<script type='text/javascript'>
-$(document).ready(function(){
-<?php if (count($this->messages)) {?>
-      setTimeout(function(){
-			$('#dispmsgempskills').fadeOut('slow');
-		},3000);
-
-<?php } ?>
-
-    $("#emp_healthissue").addClass('active');
-    $("#emp_healthissue").removeAttr("onclick");
-
-})
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#description, #clinical_attention').jqte();
+        $('.jqte_editor').attr('contenteditable', 'false');
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
+    });
 </script>
-<?php } ?>
