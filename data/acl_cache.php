@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-12-14 10:37:47 GMT
+ * Generated on: 2026-12-15 06:17:00 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -143,14 +143,19 @@ return array (
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'bankaccounttype' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'bgscreeningtype' => 
@@ -247,8 +252,12 @@ return array (
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'catalogrequest' => 
       array (
@@ -651,13 +660,13 @@ return array (
       ),
       'empbankaccount' => 
       array (
-        'addpopupaction' => true,
+        'addaction' => true,
         'deleteaction' => true,
         'editaction' => true,
-        'editpopupaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
-        'viewpopupaction' => true,
       ),
       'empcertification' => 
       array (
@@ -780,6 +789,16 @@ return array (
         'editaction' => true,
         'getarmedforcecascadeaction' => true,
         'getranksbybranchaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
+      'emppaymentcard' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
         'indexaction' => true,
         'makeactiveinactiveaction' => true,
         'saveaction' => true,
@@ -1427,15 +1446,23 @@ return array (
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'paymentcardtype' => 
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'payroll' => 
       array (
@@ -2507,14 +2534,19 @@ return array (
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'bankaccounttype' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'bgscreeningtype' => 
@@ -4539,13 +4571,18 @@ return array (
         'addpopupaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'bankaccounttype' => 
       array (
+        'addaction' => true,
         'addpopupaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'bgscreeningtype' => 

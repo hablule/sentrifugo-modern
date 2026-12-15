@@ -1042,15 +1042,6 @@ class Zend_View_Helper_Grid extends Zend_View_Helper_Abstract
 
 							</div>'];
 			}
-			if ($dataArray['objectname'] == 'bank') {
-				$actions_arr = $controllers_arr[$actionsobjname . "controller.php"]['actions'];
-				$edit_str = '<a id="edit{{bank_id}}" href= "' . BASE_URL . $dataArray['objectname'] . '/edit/id/{{bank_id}}" name="{{bank_id}}" class="sprite edit"  title=\'Edit\'></a>';
-				$delete_str = '<a id="del{{bank_id}}" name="{{bank_id}}" onclick= changestatus(\'' . $dataArray['objectname'] . '\',\'{{bank_id}}\',\'' . $msgdta . '\')	href= javascript:void(0) title=\'Delete\' class="sprite delete" ></a>';
-				$extra['action'] = ['name' => 'edit', 'value' => '<div class="grid-action-align">
-										' . ((in_array('edit', $actions_arr) ? $edit_str : '')) . '
-										' . ((in_array('delete', $actions_arr) ? $delete_str : '')) . '
-									</div>'];
-			}
 			if ($dataArray['objectname'] == 'doctype') {
 				$actions_arr = $controllers_arr[$actionsobjname . "controller.php"]['actions'];
 				$edit_str = '<a id="edit{{doctype_id}}" href= "' . BASE_URL . $dataArray['objectname'] . '/edit/id/{{doctype_id}}" name="{{doctype_id}}" class="sprite edit"  title=\'Edit\'></a>';
