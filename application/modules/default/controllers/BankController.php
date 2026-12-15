@@ -1,246 +1,434 @@
 <?php
-session_start();
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Bank Controller
+ *
+ * Manages CRUD, DataGrid, and popup workflows for Banks.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Controllers
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
 class Default_BankController extends Zend_Controller_Action
 {
-    private $actionadd = 1;
-    private $actionupdate = 2;
-    private $actiondelete = 3;
+    /* -----------------------------------------------------------------------------
+     * ATTRIBUTES (Protected, Alphabetical)
+     * ----------------------------------------------------------------------------- */
+    protected $_loginUserId;
+    protected $_loginuserGroup;
+    protected $_loginuserRole;
+    protected $_model;
+    protected $_options;
+
+    /* =================================================================================
+     * GROUP 1: INITIALIZATION & LIFECYCLE
+     * ================================================================================= */
+
+    /**
+     * Initializes controller dependencies and session auth context.
+     *
+     * @return void
+     */
     public function init()
     {
         $this->_options = $this->getInvokeArg('bootstrap')->getOptions();
-        require_once 'application/modules/default/library/utilClasses/addformcomponent.php';
-        require_once 'application/modules/default/library/utilClasses/Util.php';
+        $this->_model   = new Default_Model_Bank();
+
+        $auth = Zend_Auth::getInstance();
+        if ($auth->hasIdentity()) {
+            $user = $auth->getStorage()->read();
+            $this->_loginUserId    = $user->id;
+            $this->_loginuserRole  = $user->emprole;
+            $this->_loginuserGroup = $user->group_id;
+
+            $this->view->loginuserRole  = $this->_loginuserRole;
+            $this->view->loginuserGroup = $this->_loginuserGroup;
+        }
+
+        require_once APPLICATION_PATH . '/modules/default/library/utilClasses/Util.php';
     }
 
+    /**
+     * Enforces session validity and registers AJAX JSON contexts.
+     *
+     * @return void
+     */
+    public function preDispatch()
+    {
+        $session = sapp_Global::_readSession();
+        if (!isset($session)) {
+            if ($this->getRequest()->isXmlHttpRequest()) {
+                die(Zend_Json::encode(['login' => 'failed']));
+            }
+            $this->_redirect('');
+        }
+
+        $ajaxContext = $this->_helper->getHelper('AjaxContext');
+        $ajaxContext->addActionContext('delete', 'json')
+            ->addActionContext('makeactiveinactive', 'json')
+            ->addActionContext('save', 'json')
+            ->initContext();
+    }
+
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL
+     * ================================================================================= */
+
+    /**
+     * Renders the Bank DataGrid and handles AJAX grid updates.
+     *
+     * @return void
+     */
     public function indexAction()
-	{
-		$model = new Default_Model_Bank();
-
-		$call = $this->_getParam('call');
-		if($call == 'ajaxcall')
-		$this->_helper->layout->disableLayout();
-
-		$view = Zend_Layout::getMvcInstance()->getView();
-		$objname = $this->_getParam('objname');
-		$refresh = $this->_getParam('refresh');
-		$dashboardcall = $this->_getParam('dashboardcall');
-
-		$data = [];
-		$searchQuery = '';
-		$searchArray = [];
-		$tablecontent='';
-
-		if($refresh == 'refresh')
-		{
-			if($dashboardcall == 'Yes')
-			$perPage = DASHBOARD_PERPAGE;
-			else
-			$perPage = PERPAGE;
-			$sort = 'DESC';$by = 'modifieddate';$pageNo = 1;$searchData = '';$searchQuery = '';$searchArray='';
-		}
-		else
-		{
-			$sort = ($this->_getParam('sort') !='')? $this->_getParam('sort'):'DESC';
-			$by = ($this->_getParam('by')!='')? $this->_getParam('by'):'modifieddate';
-			if($dashboardcall == 'Yes')
-			$perPage = $this->_getParam('per_page',DASHBOARD_PERPAGE);
-			else
-			$perPage = $this->_getParam('per_page',PERPAGE);
-			$pageNo = $this->_getParam('page', 1);
-			/** search from grid - START **/
-			$searchData = $this->_getParam('searchData');
-			$searchData = rtrim($searchData,',');
-			/** search from grid - END **/
-		}
-		$dataTmp = $model->getGrid($sort, $by, $perPage, $pageNo, $searchData,$call,$dashboardcall);
-		
-		array_push($data,$dataTmp);
-		$this->view->dataArray = $data;
-		$this->view->call = $call ;
-		$this->view->messages = $this->_helper->flashMessenger->getMessages();
-	}
-    public function addAction()
-    {
-
-        $bank_form = new Default_Form_Bank();
-        $bank_form->setAttrib('action', BASE_URL . 'bank/add');
-        if ($this->getRequest()->getPost()) {
-            if ($bank_form->isValid($this->getRequest()->getPost())) {
-                $auth = Zend_Auth::getInstance();
-                if ($auth->hasIdentity()) {
-                    $loginUserId = $auth->getStorage()->read()->id;
-                }
-                $model = new Default_Model_Bank();
-                $data = [
-                    'name' => $this->getRequest()->getParam('name'),
-                    'description' => $this->getRequest()->getParam('description'),
-                    'routingno' => $this->getRequest()->getParam('routingno'),
-                    'swift_code' => $this->getRequest()->getParam('swift_code'),
-                    'bank_verification_class' => $this->getRequest()->getParam('verification_class'),
-                    'isactive' => 'Y',
-                    'createddate' => gmdate("Y-m-d H:i:s"),
-                    'createdby' => $loginUserId,
-                    'modifieddate' => gmdate("Y-m-d H:i:s"),
-                    'modifiedby' => $loginUserId
-                ];
-
-                $tableid=$model->SaveorUpdateBankData($data, '');
-                $menuID = BANK;
-                sapp_Global::logManager($menuID,$this->actionadd,$loginUserId,$tableid);
-                $successmessagestr  = "Bank added successfully.";
-                $this->_helper->getHelper("FlashMessenger")->addMessage(['messages' => $successmessagestr]);
-
-                $this->_redirect('bank');
-            }
-            $messages = $bank_form->getMessages();
-            foreach ($messages as $key1 => $value) {
-                foreach ($value as $key2 => $value2) {
-                    $msgArray[$key1] = $value2;
-                    break;
-                }
-            }
-        }
-        $this->view->form = $bank_form;
-        $this->view->msgarray = $msgArray;
-    }
-    public function addpopupAction()
-    {
-
-        Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . "/layouts/scripts/popup/");
-        $bank_form = new Default_Form_Bank();
-        $bank_form->setAttrib('action', BASE_URL . 'bank/addpopup');
-        if ($this->getRequest()->getPost()) {
-            if ($bank_form->isValid($this->getRequest()->getPost())) {
-                $auth = Zend_Auth::getInstance();
-                if ($auth->hasIdentity()) {
-                    $loginUserId = $auth->getStorage()->read()->id;
-                }
-                $model = new Default_Model_Bank();
-                $data = [
-                    'name' => $this->getRequest()->getParam('name'),
-                    'description' => $this->getRequest()->getParam('description'),
-                    'routingno' => $this->getRequest()->getParam('routingno'),
-                    'swift_code' => $this->getRequest()->getParam('swift_code'),
-                    'bank_verification_class' => $this->getRequest()->getParam('verification_class'),
-                    'isactive' => 'Y',
-                    'createddate' => gmdate("Y-m-d H:i:s"),
-                    'createdby' => $loginUserId,
-                    'modifieddate' => gmdate("Y-m-d H:i:s"),
-                    'modifiedby' => $loginUserId
-                ];
-
-                $tableid=$model->SaveorUpdateBankData($data, '');
-                $menuID = BANK;
-                sapp_Global::logManager($menuID,$this->actionadd,$loginUserId,$tableid);
-                $successmessagestr  = "Bank added successfully.";
-                // $this->_helper->getHelper("FlashMessenger")->addMessage(array('messages' => $successmessagestr));
-                $currencyData = $model->fetchAll('isactive = "Y"', 'name')->toArray();
-                $opt = '';
-                foreach ($currencyData as $record) {
-                    $opt .= sapp_Global::selectOptionBuilder($record['bank_id'], $record['name']);
-                }
-                $this->view->bankData = $opt;
-                $this->view->eventact = 'added';
-                $close = 'close';
-                $this->view->popup = $close;
-                $this->view->controllername = "bank";
-            }
-            $messages = $bank_form->getMessages();
-            foreach ($messages as $key1 => $value) {
-                foreach ($value as $key2 => $value2) {
-                    $msgArray[$key1] = $value2;
-                    break;
-                }
-            }
-        }
-        $this->view->form = $bank_form;
-        $this->view->msgarray = $msgArray;
-    }
-    public function editAction()
-    {
-        $bank_form = new Default_Form_Bank(true);
-        $bank_model = new Default_Model_Bank();
-        $newelement = new addformelement();
-        $id = $this->_request->getParam('id');
-        $bank_form->setAttrib('action', BASE_URL . 'bank/edit/id/' . $id);
-        $data = $bank_model->getSingleBank($id);
-        // die(json_encode($data[0]['swift_code']));
-        $bank_form->name->removeValidator('Db_NoRecordExists');
-
-        $bank_form->name->setValue($data[0]['name']);
-        $bank_form->swift_code->setValue($data[0]['swift_code']);
-        $bank_form->description->setValue($data[0]['description']);
-        $bank_form->routingno->setValue($data[0]['routingno']);
-        $bank_form->verification_class->setValue($data[0]['bank_verification_class']);
-        $bank_form->addElement($newelement->addelement('checkbox', 'isactive', $data[0], 'isactive'));
-        if ($this->getRequest()->getPost()) {
-            $auth = Zend_Auth::getInstance();
-            if ($auth->hasIdentity()) {
-                $loginUserId = $auth->getStorage()->read()->id;
-            }
-            if ($bank_form->isValid($this->getRequest()->getPost())) {
-                $id = $this->_request->getParam('id');
-                $where = 'bank_id=' . $id;
-                $data = [
-                    'name' => $this->getRequest()->getParam('name'),
-                    'description' => $this->getRequest()->getParam('description'),
-                    'routingno' => $this->getRequest()->getParam('routingno'),
-                    'swift_code' => $this->getRequest()->getParam('swift_code'),
-                    'bank_verification_class' => $this->getRequest()->getParam('verification_class'),
-                    'isactive' => utlis::getcheckboxvalue($this->_request->getParam('isactive')),
-                    'modifieddate' => gmdate("Y-m-d H:i:s"),
-                    'modifiedby' => $loginUserId
-                ];
-
-                $bank_model->SaveorUpdateBankData($data, $where);
-                $menuID=BANK;
-                sapp_Global::logManager($menuID,$this->actionupdate,$loginUserId,$id);
-                $successmessagestr  = "Bank updated successfully.";
-                $this->_helper->getHelper("FlashMessenger")->addMessage(['messages' => $successmessagestr]);
-                $this->_redirect('bank');
-            }
-            $messages = $bank_form->getMessages();
-            
-            foreach ($messages as $key1 => $value) {
-                foreach ($value as $key2 => $value2) {
-                    $msgArray[$key1] = $value2;
-                    break;
-                }
-            }
-        }
-        $this->view->form = $bank_form;
-        $this->view->msgarray = $msgArray;
-    }
-    public function viewAction()
-    {
-        die("Bank View");
-    }
-    public function deleteAction()
     {
         try {
-            //code...
-
-            //$bank_model = new Default_Model_Bank();
-            $bank_model = new Schedule_Model_Timeschedule();
-            $id = $this->getRequest()->getParam('objid');
-            $auth = Zend_Auth::getInstance();
-            if ($auth->hasIdentity()) {
-                $loginUserId = $auth->getStorage()->read()->id;
+            $request = $this->getRequest();
+            $call    = $request->getParam('call');
+            if ($call === 'ajaxcall') {
+                $this->_helper->layout->disableLayout();
             }
-            $data = [
-                'isactive' => 'N'
-            ];
-            $where = ['bank_id=?' => $id];
-            $bank_model->deleteData($where, 'main_bank', 'bank_id');
-            // die();
-            $menuID = BANK;
-            sapp_Global::logManager($menuID,$this->actionupdate,$loginUserId,$id);
-            return $this->_helper->json(['flagtype' => 'process', 'message' => 'Deleted']);
-            // $bank_model->SaveorUpdateBankData($data, $where);
-        } catch (\Throwable $th) {
-            Zend_Debug::dump($th->getMessage());
-            die();
+
+            $searchData    = (string)$request->getParam('searchData', '');
+            $refresh       = $request->getParam('refresh');
+            $dashboardcall = $request->getParam('dashboradcall');
+            $page          = (int)$request->getParam('page', 1);
+
+            $sort    = $request->getParam('sort', 'ASC');
+            $by      = $request->getParam('by', 'name');
+            $perPage = ($dashboardcall === 'Yes')
+                ? (int)$request->getParam('per_page', DASHBOARD_PERPAGE)
+                : (int)$request->getParam('per_page', PERPAGE);
+
+            if ($refresh === 'refresh') {
+                $sort       = 'ASC';
+                $by         = 'name';
+                $page       = 1;
+                $searchData = '';
+            }
+
+            $dataTmp = $this->_model->getGrid($sort, $by, $perPage, $page, rtrim($searchData, ','), $call, $dashboardcall);
+
+            $this->view->dataArray     = [$dataTmp];
+            $this->view->call          = $call;
+            $this->view->messages      = $this->_helper->flashMessenger->getMessages();
+            $this->view->menu_id       = defined('BANK_MENU_ID') ? BANK_MENU_ID : 257;
+            $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/bank';
+        } catch (\Throwable $e) {
+            error_log('Bank Index Error: ' . $e->getMessage());
+            if (APPLICATION_ENV === 'development') {
+                Zend_Debug::dump($e->getMessage());
+            }
         }
-        die();
+    }
+
+    /**
+     * Displays a read-only Bank record.
+     *
+     * @return void
+     */
+    public function viewAction()
+    {
+        $id   = (int)$this->getRequest()->getParam('id');
+        $form = $this->_prepareForm($id, true);
+
+        if (!$id || !$this->_model->getRecordById($id)) {
+            $this->view->nodata = true;
+        }
+
+        $this->view->form           = $form;
+        $this->view->id             = $id;
+        $this->view->controllername = 'bank';
+        $this->view->menu_id        = defined('BANK_MENU_ID') ? BANK_MENU_ID : 257;
+        $this->view->activeMenuUrl  = rtrim(BASE_URL, '/') . '/bank';
+    }
+
+    /* =================================================================================
+     * GROUP 3: MODIFICATION & PERSISTENCE
+     * ================================================================================= */
+
+    /**
+     * Displays the form for adding a new Bank.
+     *
+     * @return void
+     */
+    public function addAction()
+    {
+        $this->view->form          = $this->_prepareForm();
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/bank';
+        $this->render('save');
+    }
+
+    /**
+     * Handles on-the-fly modal popup creation of a Bank.
+     *
+     * @return void
+     */
+    public function addpopupAction()
+    {
+        Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . '/layouts/scripts/popup/');
+
+        $form = $this->_prepareForm();
+        $form->setAction(BASE_URL . 'bank/addpopup');
+        $form->getElement('submit')->setAttrib('onclick', null);
+
+        $request           = $this->getRequest();
+        $msgarray          = [];
+        $this->view->popup = '';
+
+        if ($request->isPost()) {
+            if ($form->isValid($request->getPost())) {
+                $db = Zend_Db_Table::getDefaultAdapter();
+                $startedTransaction = false;
+                if (!$db->getConnection()->inTransaction()) {
+                    $db->beginTransaction();
+                    $startedTransaction = true;
+                }
+
+                try {
+                    $countryId = (int)$request->getParam('country_id');
+                    $swift     = strtoupper(trim((string)$request->getParam('swift_code')));
+                    $routing   = trim((string)$request->getParam('routing_number'));
+
+                    $data = [
+                        'code'           => strtoupper(trim((string)$request->getParam('code'))),
+                        'name'           => trim((string)$request->getParam('name')),
+                        'swift_code'     => ($swift !== '') ? $swift : null,
+                        'routing_number' => ($routing !== '') ? $routing : null,
+                        'country_id'     => ($countryId > 0) ? $countryId : null,
+                        'description'    => trim((string)$request->getParam('description')),
+                        'isactive'       => (int)$request->getParam('isactive', 1)
+                    ];
+
+                    $newId  = $this->_model->saveRecord($data);
+                    $menuId = defined('BANK_MENU_ID') ? BANK_MENU_ID : 257;
+                    sapp_Global::logManager($menuId, 1, $this->_loginUserId, $newId);
+
+                    if ($startedTransaction) {
+                        $db->commit();
+                    }
+
+                    $activeRecords = $this->_model->getPairs(true);
+                    $optionsHtml   = sapp_Global::selectOptionBuilder('', 'Select Bank');
+                    foreach ($activeRecords as $valId => $valName) {
+                        $optionsHtml .= sapp_Global::selectOptionBuilder($valId, $valName, $newId);
+                    }
+
+                    $this->view->optionsHtml   = $optionsHtml;
+                    $this->view->newInsertedId = $newId;
+                    $this->view->eventact      = 'added';
+                    $this->view->popup         = 'close';
+                } catch (\Throwable $dbError) {
+                    if ($startedTransaction) {
+                        $db->rollBack();
+                    }
+                    error_log('Bank Popup Save Error: ' . $dbError->getMessage());
+                    $msgarray['error'] = 'System error occurred while saving the record.';
+                }
+            } else {
+                foreach ($form->getMessages() as $field => $errors) {
+                    $msgarray[$field] = current($errors);
+                }
+            }
+        }
+
+        $this->view->controllername = 'bank';
+        $this->view->msgarray       = $msgarray;
+        $this->view->form           = $form;
+    }
+
+    /**
+     * Displays the form for editing an existing Bank.
+     *
+     * @return void
+     */
+    public function editAction()
+    {
+        $id = (int)$this->getRequest()->getParam('id');
+        if ($id <= 0) {
+            $this->addAction();
+            return;
+        }
+
+        if (!$id || !$this->_model->getRecordById($id)) {
+            $this->view->nodata = true;
+        }
+
+        $this->view->form          = $this->_prepareForm($id, false);
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/bank';
+        $this->render('save');
+    }
+
+    /**
+     * Validates and persists Bank records via JSON AJAX.
+     *
+     * @return void
+     */
+    public function saveAction()
+    {
+        $form    = new Default_Form_Bank();
+        $request = $this->getRequest();
+
+        if ($request->isPost()) {
+            $form->country_id->addMultiOptions($this->_model->getCountryPairs());
+
+            if ($form->isValid($request->getPost())) {
+                $id = (int)$request->getParam('id');
+
+                $db = Zend_Db_Table::getDefaultAdapter();
+                $startedTransaction = false;
+                if (!$db->getConnection()->inTransaction()) {
+                    $db->beginTransaction();
+                    $startedTransaction = true;
+                }
+
+                try {
+                    $countryId = (int)$request->getParam('country_id');
+                    $swift     = strtoupper(trim((string)$request->getParam('swift_code')));
+                    $routing   = trim((string)$request->getParam('routing_number'));
+
+                    $data = [
+                        'code'           => strtoupper(trim((string)$request->getParam('code'))),
+                        'name'           => trim((string)$request->getParam('name')),
+                        'swift_code'     => ($swift !== '') ? $swift : null,
+                        'routing_number' => ($routing !== '') ? $routing : null,
+                        'country_id'     => ($countryId > 0) ? $countryId : null,
+                        'description'    => trim((string)$request->getParam('description')),
+                        'isactive'       => (int)$request->getParam('isactive', 1)
+                    ];
+
+                    $actionFlag = ($id > 0) ? 2 : 1;
+                    $savedId    = $this->_model->saveRecord($data, $id > 0 ? $id : null);
+                    $recordId   = ($id > 0) ? $id : $savedId;
+
+                    $menuId = defined('BANK_MENU_ID') ? BANK_MENU_ID : 257;
+                    sapp_Global::logManager($menuId, $actionFlag, $this->_loginUserId, $recordId);
+
+                    if ($startedTransaction) {
+                        $db->commit();
+                    }
+
+                    $msg = ($actionFlag === 1) ? 'added' : 'updated';
+                    $this->_helper->flashMessenger->addMessage(['success' => "Bank $msg successfully."]);
+
+                    $this->_helper->json(['result' => 'saved', 'nomessage' => 'yes']);
+                } catch (\Throwable $e) {
+                    if ($startedTransaction) {
+                        $db->rollBack();
+                    }
+                    error_log('Bank Save Error: ' . $e->getMessage());
+                    $this->_helper->json(['result' => 'exception', 'message' => 'System error occurred while saving the record.']);
+                }
+            } else {
+                $this->_helper->json($form->getMessages());
+            }
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 4: REMOVAL & STATUS
+     * ================================================================================= */
+
+    /**
+     * Soft-deletes a Bank record via AJAX.
+     *
+     * @return void
+     */
+    public function deleteAction()
+    {
+        $id = (int)$this->getRequest()->getParam('objid');
+        if ($id) {
+            try {
+                $this->_model->deleteRecord($id);
+
+                $menuId = defined('BANK_MENU_ID') ? BANK_MENU_ID : 257;
+                sapp_Global::logManager($menuId, 3, $this->_loginUserId, $id);
+
+                $this->_helper->json(['msgtype' => 'success', 'message' => 'Bank deleted successfully.']);
+            } catch (\Throwable $e) {
+                $this->_helper->json(['msgtype' => 'error', 'message' => $e->getMessage()]);
+            }
+        } else {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid Request.']);
+        }
+    }
+
+    /**
+     * Toggles the active/inactive status of a Bank via AJAX.
+     *
+     * @return void
+     */
+    public function makeactiveinactiveAction()
+    {
+        try {
+            $id     = (int)$this->getRequest()->getParam('id');
+            $status = (int)$this->getRequest()->getParam('status');
+
+            $this->_model->toggleStatus($id, $status);
+
+            $menuId = defined('BANK_MENU_ID') ? BANK_MENU_ID : 257;
+            sapp_Global::logManager($menuId, 4, $this->_loginUserId, $id);
+
+            $this->_helper->json(['result' => 'yes']);
+        } catch (\Throwable $e) {
+            error_log('Bank Status Toggle Error: ' . $e->getMessage());
+            $this->_helper->json(['result' => 'no']);
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 5: INTERNAL HELPERS
+     * ================================================================================= */
+
+    /**
+     * Prepares and populates the form for Add, Edit, or View mode.
+     *
+     * @param int|null $id
+     * @param bool     $readonly
+     * @return Default_Form_Bank
+     */
+    private function _prepareForm($id = null, $readonly = false)
+    {
+        $form = new Default_Form_Bank();
+        $form->country_id->addMultiOptions($this->_model->getCountryPairs());
+
+        if ($id) {
+            $data = $this->_model->getRecordById($id);
+            if ($data) {
+                $form->populate($data);
+                $form->getElement('submit')->setLabel('Update');
+            }
+        }
+
+        if ($readonly) {
+            foreach ($form->getElements() as $el) {
+                $el->setAttrib('disabled', 'disabled');
+            }
+            $form->removeElement('submit');
+        }
+
+        return $form;
     }
 }

@@ -1,367 +1,417 @@
 <?php
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2015 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
  ********************************************************************************/
 
+/**
+ * Bank Account Type Controller
+ *
+ * Manages CRUD, DataGrid, and popup workflows for Bank Account Types.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Controllers
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
 class Default_BankaccounttypeController extends Zend_Controller_Action
 {
+    /* -----------------------------------------------------------------------------
+     * ATTRIBUTES (Protected, Alphabetical)
+     * ----------------------------------------------------------------------------- */
+    protected $_loginUserId;
+    protected $_loginuserGroup;
+    protected $_loginuserRole;
+    protected $_model;
+    protected $_options;
 
-	private $options;
-	public function preDispatch()
-	{
-			
+    /* =================================================================================
+     * GROUP 1: INITIALIZATION & LIFECYCLE
+     * ================================================================================= */
 
-	}
+    /**
+     * Initializes controller dependencies and session auth context.
+     *
+     * @return void
+     */
+    public function init()
+    {
+        $this->_options = $this->getInvokeArg('bootstrap')->getOptions();
+        $this->_model   = new Default_Model_Bankaccounttype();
 
-	public function init()
-	{
-		$this->_options= $this->getInvokeArg('bootstrap')->getOptions();
-		require_once 'application/modules/default/library/utilClasses/addformcomponent.php';
-        require_once 'application/modules/default/library/utilClasses/Util.php';
+        $auth = Zend_Auth::getInstance();
+        if ($auth->hasIdentity()) {
+            $user = $auth->getStorage()->read();
+            $this->_loginUserId    = $user->id;
+            $this->_loginuserRole  = $user->emprole;
+            $this->_loginuserGroup = $user->group_id;
 
-	}
+            $this->view->loginuserRole  = $this->_loginuserRole;
+            $this->view->loginuserGroup = $this->_loginuserGroup;
+        }
 
-	public function indexAction()
-	{
-		$bankaccounttypemodel = new Default_Model_Bankaccounttype();
-		$call = $this->_getParam('call');
-		if($call == 'ajaxcall')
-		$this->_helper->layout->disableLayout();
+        require_once APPLICATION_PATH . '/modules/default/library/utilClasses/Util.php';
+    }
 
-		$view = Zend_Layout::getMvcInstance()->getView();
-		$objname = $this->_getParam('objname');
-		$refresh = $this->_getParam('refresh');
-		$dashboardcall = $this->_getParam('dashboardcall',null);
-		$data = [];$searchQuery = '';	$searchArray = [];	$tablecontent='';
+    /**
+     * Enforces session validity and registers AJAX JSON contexts.
+     *
+     * @return void
+     */
+    public function preDispatch()
+    {
+        $session = sapp_Global::_readSession();
+        if (!isset($session)) {
+            if ($this->getRequest()->isXmlHttpRequest()) {
+                die(Zend_Json::encode(['login' => 'failed']));
+            }
+            $this->_redirect('');
+        }
 
-		if($refresh == 'refresh')
-		{
-			if($dashboardcall == 'Yes')
-			$perPage = DASHBOARD_PERPAGE;
-			else
-			$perPage = PERPAGE;
+        $ajaxContext = $this->_helper->getHelper('AjaxContext');
+        $ajaxContext->addActionContext('delete', 'json')
+            ->addActionContext('makeactiveinactive', 'json')
+            ->addActionContext('save', 'json')
+            ->initContext();
+    }
 
-			$sort = 'DESC';$by = 'modifieddate';$pageNo = 1;$searchData = '';$searchQuery = '';
-			$searchArray = [];
-		}
-		else
-		{
-			$sort = ($this->_getParam('sort') !='')? $this->_getParam('sort'):'DESC';
-			$by = ($this->_getParam('by')!='')? $this->_getParam('by'):'modifieddate';
-			if($dashboardcall == 'Yes')
-			$perPage = $this->_getParam('per_page',DASHBOARD_PERPAGE);
-			else
-			$perPage = $this->_getParam('per_page',PERPAGE);
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL
+     * ================================================================================= */
 
-			$pageNo = $this->_getParam('page', 1);
-			$searchData = $this->_getParam('searchData');
-			$searchData = rtrim($searchData,',');
-		}
+    /**
+     * Renders the Bank Account Type DataGrid and handles AJAX grid updates.
+     *
+     * @return void
+     */
+    public function indexAction()
+    {
+        try {
+            $request = $this->getRequest();
+            $call    = $request->getParam('call');
+            if ($call === 'ajaxcall') {
+                $this->_helper->layout->disableLayout();
+            }
 
-		$dataTmp = $bankaccounttypemodel->getGrid($sort,$by,$perPage,$pageNo,$searchData,$call,$dashboardcall);
-	
-		array_push($data,$dataTmp);
-		$this->view->dataArray = $data;
-		$this->view->call = $call ;
-		$this->view->messages = $this->_helper->flashMessenger->getMessages();
-	}
+            $searchData    = (string)$request->getParam('searchData', '');
+            $refresh       = $request->getParam('refresh');
+            $dashboardcall = $request->getParam('dashboradcall');
+            $page          = (int)$request->getParam('page', 1);
 
-	public function viewAction()
-	{
-		$id = $this->getRequest()->getParam('id');
-		$callval = $this->getRequest()->getParam('call');
-		if($callval == 'ajaxcall')
-		$this->_helper->layout->disableLayout();
-		$objName = 'bankaccounttype';
-		$bankaccounttypeform = new Default_Form_bankaccounttype();
-		$bankaccounttypeform->removeElement("submit");
-		$elements = $bankaccounttypeform->getElements();
-		if(count($elements)>0)
-		{
-			foreach($elements as $key=>$element)
-			{
-				if(($key!="Cancel")&&($key!="Edit")&&($key!="Delete")&&($key!="Attachments")){
-					$element->setAttrib("disabled", "disabled");
-				}
-			}
-		}
-		$bankaccounttypemodel = new Default_Model_Bankaccounttype();
-		try
-		{
-			if($id)
-			{
-				$data = $bankaccounttypemodel->getsingleBankAccountData($id);
-				if(!empty($data) && $data != 'norows')
-				{
-					$bankaccounttypeform->populate($data[0]);
-					$this->view->form = $bankaccounttypeform;
-					$this->view->controllername = $objName;
-					$this->view->id = $id;
-					$this->view->data = $data[0];
-					$this->view->ermsg = '';
-				}
-				else
-				{
-					$this->view->ermsg = 'norecord';
-				}
-			}
-		}
-		catch(Exception $e)
-		{
-			$this->view->ermsg = 'nodata';
-		}
-	}
+            $sort    = $request->getParam('sort', 'ASC');
+            $by      = $request->getParam('by', 'name');
+            $perPage = ($dashboardcall === 'Yes')
+                ? (int)$request->getParam('per_page', DASHBOARD_PERPAGE)
+                : (int)$request->getParam('per_page', PERPAGE);
 
+            if ($refresh === 'refresh') {
+                $sort       = 'ASC';
+                $by         = 'name';
+                $page       = 1;
+                $searchData = '';
+            }
 
-	public function editAction()
-	{
-		$auth = Zend_Auth::getInstance();
-		if($auth->hasIdentity()){
-			$loginUserId = $auth->getStorage()->read()->id;
-		}
-		$objName = 'bankaccounttype';
-		$id = $this->getRequest()->getParam('id');
-		$callval = $this->getRequest()->getParam('call');
-		if($callval == 'ajaxcall')
-		$this->_helper->layout->disableLayout();
+            $dataTmp = $this->_model->getGrid($sort, $by, $perPage, $page, rtrim($searchData, ','), $call, $dashboardcall);
 
-		$bankaccounttypeform = new Default_Form_bankaccounttype();
-		$bankaccounttypemodel = new Default_Model_Bankaccounttype();
-		$bankaccounttypeform->bankaccounttype->removeValidator('Db_NoRecordExists');
+            $this->view->dataArray     = [$dataTmp];
+            $this->view->call          = $call;
+            $this->view->messages      = $this->_helper->flashMessenger->getMessages();
+            $this->view->menu_id       = defined('BANKACCOUNTTYPE_MENU_ID') ? BANKACCOUNTTYPE_MENU_ID : 123;
+            $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/bankaccounttype';
+        } catch (\Throwable $e) {
+            error_log('Bankaccounttype Index Error: ' . $e->getMessage());
+            if (APPLICATION_ENV === 'development') {
+                Zend_Debug::dump($e->getMessage());
+            }
+        }
+    }
 
-		$newelement = new addformelement();
-		try
-		{
-			if($id)
-			{
-				$data = $bankaccounttypemodel->getsingleBankAccountData($id);
-				$bankaccounttypeform->addElement($newelement->addelement('checkbox','isactive',$data[0],'isactive'));
-				$data[0]['isactive'] = utlis::getcheckboxvalue($data[0]['isactive'],'form');
-				if(!empty($data) && $data != 'norows')
-				{
-					$bankaccounttypeform->populate($data[0]);
-					$bankaccounttypeform->submit->setLabel('Update');
-					$this->view->form = $bankaccounttypeform;
-					$this->view->controllername = $objName;
-					$this->view->id = $id;
-					$this->view->ermsg = '';
-				}
-				else
-				{
-					$this->view->ermsg = 'norecord';
-				}
-			}
-			else
-			{
-				$this->view->form = $bankaccounttypeform;
-			}
-		}
-		catch(Exception $e)
-		{
-			$this->view->ermsg = 'nodata';
-		}
+    /**
+     * Displays a read-only Bank Account Type record.
+     *
+     * @return void
+     */
+    public function viewAction()
+    {
+        $id   = (int)$this->getRequest()->getParam('id');
+        $form = $this->_prepareForm($id, true);
 
-		if($this->getRequest()->getPost()){
-			if($bankaccounttypeform->isValid($this->_request->getPost())){
-				$id = $this->_request->getParam('id');
-				$bankaccounttype = $this->_request->getParam('bankaccounttype');
-				$description = $this->_request->getParam('description');
-				$isactive=utlis::getcheckboxvalue($this->_request->getParam('isactive'),'database');
+        if (!$id || !$this->_model->getRecordById($id)) {
+            $this->view->nodata = true;
+        }
 
-				$date = new Zend_Date();
-				$actionflag = '';
-				$tableid  = '';
-				$data = [ 'bankaccounttype'=>trim($bankaccounttype),
-				      			 'description'=>trim($description),
-								  'modifiedby'=>$loginUserId,
-								  'modifieddate'=>gmdate("Y-m-d H:i:s"),
-								  'isactive'=>$isactive
-				];
-				if($id!=''){
-					$where = ['id=?'=>$id];
-					$actionflag = 2;
-				}
-				else
-				{
-					$data['createdby'] = $loginUserId;
-					$data['createddate'] = gmdate("Y-m-d H:i:s");
-					$data['isactive'] = 'Y';
-					$where = '';
-					$actionflag = 1;
-				}
-				$Id = $bankaccounttypemodel->SaveorUpdateBankAccountData($data, $where);
-				$result = sapp_Global::logManager(123,$actionflag,$loginUserId,$tableid);
-				if($Id == 'update')
-				{
-					$tableid = $id;
-					$this->_helper->getHelper("FlashMessenger")->addMessage(["success"=>"Bank account updated successfully."]);
-				}
-				else
-				{
-					$tableid = $Id;
-					$this->_helper->getHelper("FlashMessenger")->addMessage(["success"=>"Bank account added successfully."]);
-				}
-				$menuID = BANKACCOUNTTYPE;
-				$result = sapp_Global::logManager($menuID,$actionflag,$loginUserId,$tableid);
-				$this->_redirect('bankaccounttype');
-			}else
-			{
-				$messages = $bankaccounttypeform->getMessages();
-				foreach ($messages as $key => $val)
-				{
-					foreach($val as $key2 => $val2)
-					{
-						$msgarray[$key] = $val2;
-						break;
-					}
-				}
-				$this->view->msgarray = $msgarray;
-					
-			}
-		}
-	}
+        $this->view->form           = $form;
+        $this->view->id             = $id;
+        $this->view->controllername = 'bankaccounttype';
+        $this->view->menu_id        = defined('BANKACCOUNTTYPE_MENU_ID') ? BANKACCOUNTTYPE_MENU_ID : 123;
+        $this->view->activeMenuUrl  = rtrim(BASE_URL, '/') . '/bankaccounttype';
+    }
 
-	public function addpopupAction()
-	{
-		Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH."/layouts/scripts/popup/");
-		$auth = Zend_Auth::getInstance();
-		if($auth->hasIdentity()){
-			$loginUserId = $auth->getStorage()->read()->id;
-		}
-		$id = $this->getRequest()->getParam('id');
+    /* =================================================================================
+     * GROUP 3: MODIFICATION & PERSISTENCE
+     * ================================================================================= */
 
-		$msgarray = [];
-		$controllername = 'bankaccounttype';
-		$bankaccounttypeform = new Default_Form_bankaccounttype();
-		$bankaccounttypemodel = new Default_Model_Bankaccounttype();
-		$bankaccounttypeform->setAction(BASE_URL.'bankaccounttype/addpopup');
-		if($this->getRequest()->getPost()){
-			if($bankaccounttypeform->isValid($this->_request->getPost())){
-				$id = $this->_request->getParam('id');
-				$bankaccounttype = $this->_request->getParam('bankaccounttype');
-				$description = $this->_request->getParam('description');
-				$date = new Zend_Date();
-				$actionflag = '';
-				$tableid  = '';
-				$data = [ 'bankaccounttype'=>trim($bankaccounttype),
-				      			 'description'=>trim($description),
-								  'modifiedby'=>$loginUserId,
-								  'modifieddate'=>gmdate("Y-m-d H:i:s")
-				];
-				if($id!=''){
-					$where = ['id=?'=>$id];
-					$actionflag = 2;
-				}
-				else
-				{
-					$data['createdby'] = $loginUserId;
-					$data['createddate'] = gmdate("Y-m-d H:i:s");
-					$data['isactive'] = 'Y';
-					$where = '';
-					$actionflag = 1;
-				}
-				$Id = $bankaccounttypemodel->SaveorUpdateBankAccountData($data, $where);
+    /**
+     * Displays the form for adding a new Bank Account Type.
+     *
+     * @return void
+     */
+    public function addAction()
+    {
+        $this->view->form          = $this->_prepareForm();
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/bankaccounttype';
+        $this->render('save');
+    }
 
-				$tableid = $Id;
-				$menuID = BANKACCOUNTTYPE;
-				$result = sapp_Global::logManager($menuID,$actionflag,$loginUserId,$tableid);
-				$bankAccountTypeData = $bankaccounttypemodel->fetchAll('isactive = "Y"','bankaccounttype')->toArray();
-				$opt ='';
-				foreach($bankAccountTypeData as $record){
-					$opt .= sapp_Global::selectOptionBuilder($record['id'], $record['bankaccounttype']);
-				}
-				$this->view->bankAccountTypeData = $opt;
-				$this->view->eventact = 'added';
-				$close = 'close';
-				$this->view->popup=$close;
-			}else
-			{
-				$messages = $bankaccounttypeform->getMessages();
-				foreach ($messages as $key => $val)
-				{
-					foreach($val as $key2 => $val2)
-					{
-						$msgarray[$key] = $val2;
-                                                break;
-					}
-				}
-				$this->view->msgarray = $msgarray;
-			}
-		}
-		$this->view->controllername = $controllername;
-		$this->view->form = $bankaccounttypeform;
-		$this->view->ermsg = '';
+    /**
+     * Handles on-the-fly modal popup creation of a Bank Account Type.
+     *
+     * @return void
+     */
+    public function addpopupAction()
+    {
+        Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . '/layouts/scripts/popup/');
 
-	}
+        $form = new Default_Form_Bankaccounttype();
+        $form->setAction(BASE_URL . 'bankaccounttype/addpopup');
+        $form->getElement('submit')->setAttrib('onclick', null);
 
-	public function deleteAction()
-	{
-		$auth = Zend_Auth::getInstance();
-		if($auth->hasIdentity()){
-			$loginUserId = $auth->getStorage()->read()->id;
-		}
-		$id = $this->_request->getParam('objid');
-		$deleteflag=$this->_request->getParam('deleteflag');
-		$messages['message'] = ''; $messages['msgtype'] = '';$messages['flagtype'] = '';
-		$actionflag = 3;
-		if($id)
-		{
-			$bankaccounttypemodel = new Default_Model_Bankaccounttype();
-			$model = new Schedule_Model_Timeschedule();
-			$data = ['isactive'=>0,'modifieddate'=>gmdate("Y-m-d H:i:s")];
-			$where = ['id=?'=>$id];
-			$bank_data = $bankaccounttypemodel->getsingleBankAccountData($id);
-			//$Id = $bankaccounttypemodel->SaveorUpdateBankAccountData($data, $where);
-			$Id = $model->deleteData($where,'main_bankaccounttype','id');
-			if($Id >0)
-			{
-				sapp_Global::send_configuration_mail("Bank Account Type", $bank_data[0]['bankaccounttype']);
-				$menuID = BANKACCOUNTTYPE;
-				$result = sapp_Global::logManager($menuID,$actionflag,$loginUserId,$id);
-				$messages['message'] = 'Bank account type deleted successfully.';
-				$messages['msgtype'] = 'success';
-			}
-			else
-			{
-				$messages['message'] = 'Bank account type cannot be deleted.';
-				$messages['msgtype'] = 'error';
-			}
-		}
-		else
-		{
-			$messages['message'] = 'Bank account type cannot be deleted.';
-			$messages['msgtype'] = 'error';
-		}
-		// delete success message after delete in view
-			if($deleteflag==1)
-			{
-				if(	$messages['msgtype'] == 'error')
-				{
-					$this->_helper->getHelper("FlashMessenger")->addMessage(["error"=>$messages['message'],"msgtype"=>$messages['msgtype'] ,'deleteflag'=>$deleteflag]);
-				}
-				if(	$messages['msgtype'] == 'success')
-				{
-					$this->_helper->getHelper("FlashMessenger")->addMessage(["success"=>$messages['message'],"msgtype"=>$messages['msgtype'],'deleteflag'=>$deleteflag]);
-				}
-			}
-		$this->_helper->json($messages);
+        $request           = $this->getRequest();
+        $msgarray          = [];
+        $this->view->popup = '';
 
-	}
+        if ($request->isPost()) {
+            if ($form->isValid($request->getPost())) {
+                $db = Zend_Db_Table::getDefaultAdapter();
+                $startedTransaction = false;
+                if (!$db->getConnection()->inTransaction()) {
+                    $db->beginTransaction();
+                    $startedTransaction = true;
+                }
+
+                try {
+                    $data = [
+                        'code'        => strtoupper(trim((string)$request->getParam('code'))),
+                        'name'        => trim((string)$request->getParam('name')),
+                        'description' => trim((string)$request->getParam('description')),
+                        'isactive'    => (int)$request->getParam('isactive', 1)
+                    ];
+
+                    $newId  = $this->_model->saveRecord($data);
+                    $menuId = defined('BANKACCOUNTTYPE_MENU_ID') ? BANKACCOUNTTYPE_MENU_ID : 123;
+                    sapp_Global::logManager($menuId, 1, $this->_loginUserId, $newId);
+
+                    if ($startedTransaction) {
+                        $db->commit();
+                    }
+
+                    $activeRecords = $this->_model->getPairs(true);
+                    $optionsHtml   = sapp_Global::selectOptionBuilder('', 'Select Account Type');
+                    foreach ($activeRecords as $valId => $valName) {
+                        $optionsHtml .= sapp_Global::selectOptionBuilder($valId, $valName, $newId);
+                    }
+
+                    $this->view->optionsHtml   = $optionsHtml;
+                    $this->view->newInsertedId = $newId;
+                    $this->view->eventact      = 'added';
+                    $this->view->popup         = 'close';
+                } catch (\Throwable $dbError) {
+                    if ($startedTransaction) {
+                        $db->rollBack();
+                    }
+                    error_log('Bankaccounttype Popup Save Error: ' . $dbError->getMessage());
+                    $msgarray['error'] = 'System error occurred while saving the record.';
+                }
+            } else {
+                foreach ($form->getMessages() as $field => $errors) {
+                    $msgarray[$field] = current($errors);
+                }
+            }
+        }
+
+        $this->view->controllername = 'bankaccounttype';
+        $this->view->msgarray       = $msgarray;
+        $this->view->form           = $form;
+    }
+
+    /**
+     * Displays the form for editing an existing Bank Account Type.
+     *
+     * @return void
+     */
+    public function editAction()
+    {
+        $id = (int)$this->getRequest()->getParam('id');
+        if ($id <= 0) {
+            $this->addAction();
+            return;
+        }
+
+        if (!$id || !$this->_model->getRecordById($id)) {
+            $this->view->nodata = true;
+        }
+
+        $this->view->form          = $this->_prepareForm($id, false);
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/bankaccounttype';
+        $this->render('save');
+    }
+
+    /**
+     * Validates and persists Bank Account Type records via JSON AJAX.
+     *
+     * @return void
+     */
+    public function saveAction()
+    {
+        $form    = new Default_Form_Bankaccounttype();
+        $request = $this->getRequest();
+
+        if ($request->isPost()) {
+            if ($form->isValid($request->getPost())) {
+                $id = (int)$request->getParam('id');
+
+                $db = Zend_Db_Table::getDefaultAdapter();
+                $startedTransaction = false;
+                if (!$db->getConnection()->inTransaction()) {
+                    $db->beginTransaction();
+                    $startedTransaction = true;
+                }
+
+                try {
+                    $data = [
+                        'code'        => strtoupper(trim((string)$request->getParam('code'))),
+                        'name'        => trim((string)$request->getParam('name')),
+                        'description' => trim((string)$request->getParam('description')),
+                        'isactive'    => (int)$request->getParam('isactive', 1)
+                    ];
+
+                    $actionFlag = ($id > 0) ? 2 : 1;
+                    $savedId    = $this->_model->saveRecord($data, $id > 0 ? $id : null);
+                    $recordId   = ($id > 0) ? $id : $savedId;
+
+                    $menuId = defined('BANKACCOUNTTYPE_MENU_ID') ? BANKACCOUNTTYPE_MENU_ID : 123;
+                    sapp_Global::logManager($menuId, $actionFlag, $this->_loginUserId, $recordId);
+
+                    if ($startedTransaction) {
+                        $db->commit();
+                    }
+
+                    $msg = ($actionFlag === 1) ? 'added' : 'updated';
+                    $this->_helper->flashMessenger->addMessage(['success' => "Bank Account Type $msg successfully."]);
+
+                    $this->_helper->json(['result' => 'saved', 'nomessage' => 'yes']);
+                } catch (\Throwable $e) {
+                    if ($startedTransaction) {
+                        $db->rollBack();
+                    }
+                    error_log('Bankaccounttype Save Error: ' . $e->getMessage());
+                    $this->_helper->json(['result' => 'exception', 'message' => 'System error occurred while saving the record.']);
+                }
+            } else {
+                $this->_helper->json($form->getMessages());
+            }
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 4: REMOVAL & STATUS
+     * ================================================================================= */
+
+    /**
+     * Soft-deletes a Bank Account Type record via AJAX.
+     *
+     * @return void
+     */
+    public function deleteAction()
+    {
+        $id = (int)$this->getRequest()->getParam('objid');
+        if ($id) {
+            try {
+                $this->_model->deleteRecord($id);
+
+                $menuId = defined('BANKACCOUNTTYPE_MENU_ID') ? BANKACCOUNTTYPE_MENU_ID : 123;
+                sapp_Global::logManager($menuId, 3, $this->_loginUserId, $id);
+
+                $this->_helper->json(['msgtype' => 'success', 'message' => 'Bank Account Type deleted successfully.']);
+            } catch (\Throwable $e) {
+                $this->_helper->json(['msgtype' => 'error', 'message' => $e->getMessage()]);
+            }
+        } else {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid Request.']);
+        }
+    }
+
+    /**
+     * Toggles the active/inactive status of a Bank Account Type via AJAX.
+     *
+     * @return void
+     */
+    public function makeactiveinactiveAction()
+    {
+        try {
+            $id     = (int)$this->getRequest()->getParam('id');
+            $status = (int)$this->getRequest()->getParam('status');
+
+            $this->_model->toggleStatus($id, $status);
+
+            $menuId = defined('BANKACCOUNTTYPE_MENU_ID') ? BANKACCOUNTTYPE_MENU_ID : 123;
+            sapp_Global::logManager($menuId, 4, $this->_loginUserId, $id);
+
+            $this->_helper->json(['result' => 'yes']);
+        } catch (\Throwable $e) {
+            error_log('Bankaccounttype Status Toggle Error: ' . $e->getMessage());
+            $this->_helper->json(['result' => 'no']);
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 5: INTERNAL HELPERS
+     * ================================================================================= */
+
+    /**
+     * Prepares and populates the form for Add, Edit, or View mode.
+     *
+     * @param int|null $id
+     * @param bool     $readonly
+     * @return Default_Form_Bankaccounttype
+     */
+    private function _prepareForm($id = null, $readonly = false)
+    {
+        $form = new Default_Form_Bankaccounttype();
+
+        if ($id) {
+            $data = $this->_model->getRecordById($id);
+            if ($data) {
+                $form->populate($data);
+                $form->getElement('submit')->setLabel('Update');
+            }
+        }
+
+        if ($readonly) {
+            foreach ($form->getElements() as $el) {
+                $el->setAttrib('disabled', 'disabled');
+            }
+            $form->removeElement('submit');
+        }
+
+        return $form;
+    }
 }
-

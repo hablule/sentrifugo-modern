@@ -1,66 +1,173 @@
 <?php
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2014 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
  ********************************************************************************/
 
-class Default_Form_bankaccounttype extends Zend_Form
+/**
+ * Bank Account Type Form
+ *
+ * Defines validation, formatting, and submission behavior for main_bank_account_type.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Forms
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+class Default_Form_Bankaccounttype extends Zend_Form
 {
-	public function init()
-	{
-		$this->setMethod('post');
-		$this->setAttrib('action',BASE_URL.'bankaccounttype/edit');
-		$this->setAttrib('id', 'formid');
-		$this->setAttrib('name', 'bankaccounttype');
+    /* =================================================================================
+     * GROUP 1: INITIALIZATION & LIFECYCLE
+     * ================================================================================= */
 
+    /**
+     * Initializes form elements, validators, filters, and decorators.
+     *
+     * @return void
+     */
+    public function init()
+    {
+        $this->setMethod('post');
+        $this->setAttrib('id', 'formid');
+        $this->setAttrib('name', 'bankaccounttype');
 
-        $id = new Zend_Form_Element_Hidden('id');
-		
-		$bankaccounttype = new Zend_Form_Element_Text('bankaccounttype');
-        $bankaccounttype->setAttrib('maxLength', 50);
-        
-        $bankaccounttype->setRequired(true);
-        $bankaccounttype->addValidator('NotEmpty', false, ['messages' => 'Please enter bank account type.']);  
-		$bankaccounttype->addValidator("regex",true,[
-			'pattern'=>'/^[a-zA-Z.\-?]+$/',
-			'messages'=>[
-				'regexNotMatch'=>'Name not valid'
-			]
-			]);	
-					 $bankaccounttype->addValidator(new Zend_Validate_Db_NoRecordExists(
-						[
-							'table'=>'main_bankaccounttype',
-							'field'=>'bankaccounttype'
-						]
-						));
-					$bankaccounttype->getValidator('Db_NoRecordExists')->setMessage('Name already exists.');
-		
-		$description = new Zend_Form_Element_Textarea('description');
-        $description->setAttrib('rows', 10);
-        $description->setAttrib('cols', 50);
-		$description ->setAttrib('maxlength', '200');
-		$description->setLabel("Description");
-		$isactive = new Zend_Form_Element_Checkbox('isactive');
+        $request = Zend_Controller_Front::getInstance()->getRequest();
+        $idVal   = (int)$request->getParam('id', 0);
+
+        // SSOT VI.4: Explicit regex validator definitions
+        $codeRegexValidator = [
+            'Regex',
+            true,
+            [
+                'pattern'  => '/^(?=.*[a-zA-Z])[a-zA-Z0-9_\-]+$/',
+                'messages' => [
+                    Zend_Validate_Regex::NOT_MATCH => 'Code must contain at least one letter and only letters, numbers, underscores, or hyphens.'
+                ]
+            ]
+        ];
+
+        $nameRegexValidator = [
+            'Regex',
+            true,
+            [
+                'pattern'  => '/^(?=.*[a-zA-Z])([^ ][a-zA-Z0-9 \-_()&.,\/]*)$/',
+                'messages' => [
+                    Zend_Validate_Regex::NOT_MATCH => 'Name must contain at least one letter, cannot start with a space, and may only include standard characters.'
+                ]
+            ]
+        ];
+
+        /* --------------------------------------------------------------
+         * TYPE: HIDDEN
+         * -------------------------------------------------------------- */
+        $idElement = new Zend_Form_Element_Hidden('id');
+        $idElement->setValue($idVal);
+
+        /* --------------------------------------------------------------
+         * TYPE: TEXT (Alphabetical)
+         * -------------------------------------------------------------- */
+        $code = new Zend_Form_Element_Text('code');
+        $code->setLabel('Account Type Code')
+            ->setAttribs(['class' => 'formDataElement', 'maxlength' => '60', 'placeholder' => 'e.g., CHECKING'])
+            ->setRequired(true)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addFilter('StringToUpper')
+            ->addValidator('NotEmpty', true, ['messages' => 'Please enter an account type code.'])
+            ->addValidator('StringLength', false, ['max' => 60, 'messages' => ['stringLengthTooLong' => 'Account type code cannot exceed 60 characters.']])
+            ->addValidator($codeRegexValidator[0], $codeRegexValidator[1], $codeRegexValidator[2]);
+
+        $excludeCode = ($idVal > 0) ? "id != $idVal AND isactive != 5" : 'isactive != 5';
+        $codeUnique  = new Zend_Validate_Db_NoRecordExists([
+            'table'   => 'main_bank_account_type',
+            'field'   => 'code',
+            'exclude' => $excludeCode
+        ]);
+        $codeUnique->setMessage('This account type code already exists.');
+        $code->addValidator($codeUnique);
+
+        $name = new Zend_Form_Element_Text('name');
+        $name->setLabel('Account Type Name')
+            ->setAttribs(['class' => 'formDataElement', 'maxlength' => '100', 'placeholder' => 'e.g., Checking / Current Account'])
+            ->setRequired(true)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('NotEmpty', true, ['messages' => 'Please enter an account type name.'])
+            ->addValidator('StringLength', false, ['max' => 100, 'messages' => ['stringLengthTooLong' => 'Account type name cannot exceed 100 characters.']])
+            ->addValidator($nameRegexValidator[0], $nameRegexValidator[1], $nameRegexValidator[2]);
+
+        $excludeName = ($idVal > 0) ? "id != $idVal AND isactive != 5" : 'isactive != 5';
+        $nameUnique  = new Zend_Validate_Db_NoRecordExists([
+            'table'   => 'main_bank_account_type',
+            'field'   => 'name',
+            'exclude' => $excludeName
+        ]);
+        $nameUnique->setMessage('This account type name already exists.');
+        $name->addValidator($nameUnique);
+
+        /* --------------------------------------------------------------
+         * TYPE: TEXTAREA
+         * -------------------------------------------------------------- */
+        $description = new Zend_Form_Element_Textarea('description');
+        $description->setLabel('Description')
+            ->setAttribs(['class' => 'formDataElement fck_editor_height', 'rows' => 4, 'maxlength' => '255'])
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('StringLength', false, ['max' => 255, 'messages' => ['stringLengthTooLong' => 'Description cannot exceed 255 characters.']]);
+
+        /* --------------------------------------------------------------
+         * TYPE: CHECKBOX
+         * -------------------------------------------------------------- */
+        $isactive = new Zend_Form_Element_Checkbox('isactive');
+        $isactive->setLabel('Active')
+            ->setCheckedValue('1')
+            ->setUncheckedValue('0')
+            ->setValue('1');
+
+        /* --------------------------------------------------------------
+         * TYPE: SUBMIT (SSOT VI.8 & VI.9)
+         * -------------------------------------------------------------- */
         $submit = new Zend_Form_Element_Submit('submit');
-		$submit->setAttrib('id', 'submitbutton');
-		$submit->setLabel('Save');
-				
-		 $this->addElements([$id,$bankaccounttype,$description,$isactive,$submit]);
-         $this->setElementDecorators(['ViewHelper']); 
-	}
+        $submit->setLabel('Save')
+            ->setAttribs(['id' => 'submitbutton', 'class' => 'actbtn_btn']);
+
+        $urlAction  = "'bankaccounttype/save/format/json'";
+        $jsFunction = "'redirecttocontroller(\\'bankaccounttype\\');'";
+        $submit->setAttrib('onclick', "saveDetails($urlAction, '', '', $jsFunction);");
+
+        /* --------------------------------------------------------------
+         * BUILD & DECORATE (SSOT VI.7)
+         * -------------------------------------------------------------- */
+        $this->addElements([
+            $idElement,
+            $code,
+            $name,
+            $description,
+            $isactive,
+            $submit
+        ]);
+
+        $this->clearDecorators();
+        foreach ($this->getElements() as $element) {
+            $element->setDecorators(['ViewHelper']);
+        }
+    }
 }
