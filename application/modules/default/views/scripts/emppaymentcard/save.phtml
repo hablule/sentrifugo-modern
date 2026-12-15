@@ -1,0 +1,181 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Employee Payment Card Save View
+ *
+ * Renders the Add/Edit form for PCI-safe Employee Payment Cards with on-the-fly popup.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
+sapp_Global::generateClientValidations($this->form);
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div class="row">
+    <div class="col s12">
+        <?php if (isset($this->nodata)) : ?>
+            <div class="ml-alert-1-info">
+                <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+            </div>
+        <?php else : ?>
+            <div id="message_container">
+                <?php if (!empty($this->msgarray)) : ?>
+                    <div class="ml-alert-1-error">
+                        <div style="display:block;"><span class="style-1-icon error"></span><?php echo isset($this->msgarray['error']) ? $this->escape($this->msgarray['error']) : 'Please correct the highlighted errors below.'; ?></div>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+                <?php echo $this->form->id; ?>
+                <?php if (!empty($this->empId)) : ?>
+                    <input type="hidden" name="emp_id_context" id="emp_id_context" value="<?php echo (int)$this->empId; ?>" />
+                <?php endif; ?>
+
+                <div class="total-form-controller">
+                    <div class="division">
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->employee_id; ?></div>
+                                <span class="errors" id="errors-employee_id"><?php echo $this->escape($this->msgarray['employee_id'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->payment_card_id->getLabel()); ?></label>
+                                <div class="division">
+                                    <?php echo $this->form->payment_card_id; ?>
+                                    <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'paymentcard/addpopup'; ?>','Add Payment Card');"> Add Card</span>
+                                </div>
+                                <span class="errors" id="errors-payment_card_id"><?php echo $this->escape($this->msgarray['payment_card_id'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->name_on_card->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->name_on_card; ?></div>
+                                <span class="errors" id="errors-name_on_card"><?php echo $this->escape($this->msgarray['name_on_card'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->card_last_four->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->card_last_four; ?></div>
+                                <span class="errors" id="errors-card_last_four"><?php echo $this->escape($this->msgarray['card_last_four'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->masked_card_number->getLabel()); ?></label>
+                                <div class="division">
+                                    <?php echo $this->form->masked_card_number; ?>
+                                    <span style="clear: both; display: block; font-size: 11px; color: #7f8c8d; padding-top: 4px;">
+                                        <i class="fa fa-shield"></i> PCI-safe storage: never enter full unmasked PAN or CVV.
+                                    </span>
+                                </div>
+                                <span class="errors" id="errors-masked_card_number"><?php echo $this->escape($this->msgarray['masked_card_number'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->card_token->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->card_token; ?></div>
+                                <span class="errors" id="errors-card_token"><?php echo $this->escape($this->msgarray['card_token'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->issued_date->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->issued_date; ?></div>
+                                <span class="errors" id="errors-issued_date"><?php echo $this->escape($this->msgarray['issued_date'] ?? ''); ?></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->expiry_date->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->expiry_date; ?></div>
+                                <span class="errors" id="errors-expiry_date"><?php echo $this->escape($this->msgarray['expiry_date'] ?? ''); ?></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->is_default->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->is_default; ?></div>
+                            </div>
+                        </div>
+
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                            <span class="errors" id="errors-isactive"><?php echo $this->escape($this->msgarray['isactive'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui-submit">
+                            <div class="division">
+                                <?php echo $this->form->submit; ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>emppaymentcard<?php echo !empty($this->empId) ? '/index/emp_id/' . (int)$this->empId : ''; ?>';" value="Cancel" type="button" class="reset" />
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </form>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- SSOT VIII.1: Parent Popup Container for Payment Card -->
+<div id="paymentcardContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="paymentcardCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#description').jqte();
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
+
+        $('#card_last_four').on('blur change', function() {
+            var last4 = $.trim($(this).val());
+            var $masked = $('#masked_card_number');
+            if (/^\d{4}$/.test(last4) && $.trim($masked.val()) === '') {
+                $masked.val('****-****-****-' + last4);
+            }
+        });
+    });
+</script>

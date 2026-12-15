@@ -1,654 +1,409 @@
 <?php
-session_start();
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ ********************************************************************************/
+
+/**
+ * Employee Bank Account Controller
+ *
+ * Manages CRUD and DataGrid workflows for main_emp_bank_account.
+ * Designed for both standalone ledger and Employee UI tab integration.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Controllers
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
 class Default_EmpbankaccountController extends Zend_Controller_Action
 {
-
-	public function init()
-	{
-		$this->_options = $this->getInvokeArg('bootstrap')->getOptions();
-		require_once 'application/modules/default/library/utilClasses/Util.php';
-	}
-
-	public function indexAction()
-	{
-		try {
-			//code...
-		
-	
-				$userID = "";
-				$auth = Zend_Auth::getInstance();
-				if ($auth->hasIdentity()) {
-					$loginUserId = $auth->getStorage()->read()->id;
-					$loginUserRole = $auth->getStorage()->read()->emprole;
-					$loginUserGroup = $auth->getStorage()->read()->group_id;
-				}
-				$id = $this->getRequest()->getParam('userid');
-				$conText = '';
-				$call = $this->_getParam('call');
-				if ($call == 'ajaxcall') {
-					$this->_helper->layout->disableLayout();
-					$id = ($this->getRequest()->getParam('unitId') != '') ? $this->getRequest()->getParam('unitId') : $this->getRequest()->getParam('unitId');
-					$userID = ($this->_getParam('unitId') != '') ? $this->_getParam('unitId') : $this->_getParam('userid');
-					$conText = ($this->_getParam('context') != '') ? $this->_getParam('context') : $this->getRequest()->getParam('context');
-				}
-				if ($id == '')		$id = $userID;
-				$Uid = $id ?: $userID;
-
-				$employeeModal = new Default_Model_Employee();
-				try {
-					if ($Uid && is_numeric($Uid) && $Uid > 0) {
-						$usersModel = new Default_Model_Users();
-						$empdata = $employeeModal->getActiveEmployeeData($Uid);
-						$employeeData = $usersModel->getUserDetailsByIDandFlag($Uid);
-						if ($empdata == 'norows') {
-							$this->view->rowexist = "norows";
-							$this->view->empdata = "";
-						} else {
-							$this->view->rowexist = "rows";
-							if (!empty($empdata)) {
-								$empbankaccount_model = new Default_Model_Empbankaccount();
-								$view = Zend_Layout::getMvcInstance()->getView();
-								$objname = $this->_getParam('objname');
-								$refresh = $this->_getParam('refresh');
-								$dashboardcall = $this->_getParam('dashboardcall', null);
-								$data = [];
-								$searchQuery = '';
-								$searchArray = [];
-								$tablecontent = '';
-								if ($refresh == 'refresh') {
-									if ($dashboardcall == 'Yes')
-										$perPage = DASHBOARD_PERPAGE;
-									else
-										$perPage = PERPAGE;
-
-									$sort = 'DESC';
-									$by = 'e.modifieddate';
-									$pageNo = 1;
-									$searchData = '';
-									$searchQuery = '';
-									$searchArray = [];
-								} else {
-									$sort = ($this->_getParam('sort') != '') ? $this->_getParam('sort') : 'DESC';
-									$by = ($this->_getParam('by') != '') ? $this->_getParam('by') : 'e.modifieddate';
-									if ($dashboardcall == 'Yes')
-										$perPage = $this->_getParam('per_page', DASHBOARD_PERPAGE);
-									else
-										$perPage = $this->_getParam('per_page', PERPAGE);
-
-									$pageNo = $this->_getParam('page', 1);
-									$searchData = $this->_getParam('searchData');
-									$searchData = rtrim($searchData, ',');
-								}
-								$dataTmp = $empbankaccount_model->getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall, $Uid, $conText);
-
-								array_push($data, $dataTmp);
-								$this->view->dataArray = $data;
-								$this->view->call = $call;
-								$this->view->employeedata = $employeeData[0];
-								$this->view->id = $id;
-								$this->view->messages = $this->_helper->flashMessenger->getMessages();
-							}
-							$this->view->empdata = $empdata;
-						}
-					} else {
-						$this->view->rowexist = "norows";
-					}
-				} catch (Exception $e) {
-					$this->view->rowexist = "norows";
-				}
-		
-	} catch (\Throwable $th) {
-	
-	}
-	}
-
-	public function editAction()
-	{
-
-		
-				$userID = "";
-				$auth = Zend_Auth::getInstance();
-				if ($auth->hasIdentity()) {
-					$loginUserId = $auth->getStorage()->read()->id;
-					$loginUserRole = $auth->getStorage()->read()->emprole;
-					$loginUserGroup = $auth->getStorage()->read()->group_id;
-				}
-				$id = $this->getRequest()->getParam('userid');
-				$conText = '';
-				$call = $this->_getParam('call');
-				if ($call == 'ajaxcall') {
-					$this->_helper->layout->disableLayout();
-					$userID = ($this->_getParam('unitId') != '') ? $this->_getParam('unitId') : $this->_getParam('userid');
-					$conText = ($this->_getParam('context') != '') ? $this->_getParam('context') : $this->getRequest()->getParam('context');
-				}
-				if ($id == '')		$id = $userID;
-				$Uid = $id ?: $userID;
-
-				$employeeModal = new Default_Model_Employee();
-				$phoneno = new Default_Model_Phoneno();
-				try {
-					if ($Uid && is_numeric($Uid) && $Uid > 0) {
-						$usersModel = new Default_Model_Users();
-						$empdata = $employeeModal->getActiveEmployeeData($Uid);
-						$employeeData = $usersModel->getUserDetailsByIDandFlag($Uid);
-						if ($empdata == 'norows') {
-							$this->view->rowexist = "norows";
-							$this->view->empdata = "";
-						} else {
-							$this->view->rowexist = "rows";
-							if (!empty($empdata)) {
-								$empbankaccount_model = new Default_Model_Empbankaccount();
-								$view = Zend_Layout::getMvcInstance()->getView();
-								$objname = $this->_getParam('objname');
-								$refresh = $this->_getParam('refresh');
-								$dashboardcall = $this->_getParam('dashboardcall', null);
-								$data = [];
-								$searchQuery = '';
-								$searchArray = [];
-								$tablecontent = '';
-								if ($refresh == 'refresh') {
-									if ($dashboardcall == 'Yes')
-										$perPage = DASHBOARD_PERPAGE;
-									else
-										$perPage = PERPAGE;
-
-									$sort = 'DESC';
-									$by = 'e.modifieddate';
-									$pageNo = 1;
-									$searchData = '';
-									$searchQuery = '';
-									$searchArray = [];
-								} else {
-									$sort = ($this->_getParam('sort') != '') ? $this->_getParam('sort') : 'DESC';
-									$by = ($this->_getParam('by') != '') ? $this->_getParam('by') : 'e.modifieddate';
-									if ($dashboardcall == 'Yes')
-										$perPage = $this->_getParam('per_page', DASHBOARD_PERPAGE);
-									else
-										$perPage = $this->_getParam('per_page', PERPAGE);
-
-									$pageNo = $this->_getParam('page', 1);
-									$searchData = $this->_getParam('searchData');
-									$searchData = rtrim($searchData, ',');
-								}
-								$dataTmp = $empbankaccount_model->getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall, $Uid, $conText,'edit');
-								
-								array_push($data, $dataTmp);
-								$this->view->dataArray = $data;
-								$this->view->call = $call;
-								$this->view->employeedata = $employeeData[0];
-								$this->view->id = $id;
-								$this->view->messages = $this->_helper->flashMessenger->getMessages();
-							}
-							$this->view->empdata = $empdata;
-						}
-					} else {
-						$this->view->rowexist = "norows";
-					}
-				} catch (Exception $e) {
-					$this->view->rowexist = "norows";
-				}
-			
-	}
-	public function addpopupAction()
-	{
-		Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . "/layouts/scripts/popup/");
-		$auth = Zend_Auth::getInstance();
-		try {
-		
-		if ($auth->hasIdentity()) {
-			$loginUserId = $auth->getStorage()->read()->id;
-			$loginuserRole = $auth->getStorage()->read()->emprole;
-			$loginuserGroup = $auth->getStorage()->read()->group_id;
-		}
-		$bankpermission = '';
-		$bankpermission = sapp_Global::_checkprivileges(BANK,$loginuserGroup,$loginuserRole,'add');
-$this->view->bankpermission = $bankpermission;
-
-
-			$emptyFlag = 0;
-
-			$userid = $this->getRequest()->getParam('unitId');
-
-
-			if ($userid == '')
-				$userid = $loginUserId;
-
-			$empbankaccountForm = new Default_Form_Empbankaccount();
-
-
-			// $empbankaccountForm->id->setValue($userid);
-			$msgarray = [];
-
-
-				$auth = Zend_Auth::getInstance();
-				if ($auth->hasIdentity()) {
-					$loginUserId = $auth->getStorage()->read()->id;
-				}
-				$userid = $this->getRequest()->getParam('unitId');
-
-				$employeeModal = new Default_Model_Employee();
-				$location_model = new Default_Model_Location();
-
-				$isrowexist = $employeeModal->getsingleEmployeeData($userid);
-				if ($isrowexist == 'norows')
-					$this->view->rowexist = "norows";
-				else
-					$this->view->rowexist = "rows";
-
-
-
-
-				$empdata = $employeeModal->getActiveEmployeeData($userid);
-
-				if (!empty($empdata)) {
-					// $accountclasstypemodel = new Default_Model_Accountclasstype();
-					// $bankaccounttypemodel = new Default_Model_Bankaccounttype();
-					$bank_model = new Default_Model_Bank();
-
-					$banks = $bank_model->getBanks();
-
-					$empbankaccountForm->bankname->addMultiOption('', 'Select Bank');
-					// $locations = $location_model->getLocations();
-					// if(!empty($locations)){
-					// 	$empbankaccountForm->location->addMultiOption('empty','Select...');
-					// 	foreach($locations as $location){
-					// 		$empbankaccountForm->location->addMultiOption($location['id'],$location['location']);
-					// 	}
-					// }else{
-					// 	$msgarray['location'] = 'Locations are not configured yet.';
-					// }
-					if (!empty($banks)) {
-						foreach ($banks as $bank) {
-							$empbankaccountForm->bankname->addMultiOption($bank['bank_id'], $bank['name']);
-						}
-					} else {
-						$msgarray['bankname'] = 'Banks are not configured yet.';
-						$emptyFlag++;
-					}
-
-					if ($userid) {
-						//To display Employee Profile information......
-						$usersModel = new Default_Model_Users();
-						$employeeData = $usersModel->getUserDetailsByIDandFlag($userid);
-					}
-
-					// $accountclasstypeArr = $accountclasstypemodel->getAccountClassTypeList();
-					$empbankaccountForm->accountclasstypeid->addMultiOption('', 'Select Account Type');
-					$empbankaccountForm->accountclasstypeid->addMultiOption('Saving', 'Saving');
-					$empbankaccountForm->accountclasstypeid->addMultiOption('Checking', 'Checking');
-
-					// $empbankaccountForm->isdefault->addMultiOption('', 'Select...');
-					// $empbankaccountForm->isdefault->addMultiOption('Y', 'Yes');
-					// $empbankaccountForm->isdefault->addMultiOption('N', 'No');
-					// if (!empty($accountclasstypeArr)) {
-
-					// 	foreach ($accountclasstypeArr as $accountclasstyperes) {
-					// 		$empbankaccountForm->accountclasstypeid->addMultiOption($accountclasstyperes['id'], $accountclasstyperes['accountclasstype']);
-					// 	}
-					// } else {
-					// 	$msgarray['accountclasstypeid'] = 'Account class types are not configured yet.';
-					// 	$emptyFlag++;
-					// }
-					$empbankaccountForm->setAttrib('action', BASE_URL . 'empbankaccount/addpopup/unitId/' . $userid);
-					// $this->view->id = $userid;
-					$this->view->employeedata = $employeeData[0];
-
-					if ($this->getRequest()->getPost()) {
-
-
-						$this->save($empbankaccountForm);
-						$msgarray = $this->view->msgarray;
-					}
-				}
-				$this->view->empdata = $empdata;
-				
-				
-		
-			//code...
-		} catch (\Throwable $th) {
-			if ($th->getCode()==45000) {
-				$msgarray['isdefault'] = 'Default account already exists';
-				$this->view->msgarray = $msgarray;
-			
-				
-			}
-		}
-		$this->view->msgarray = $msgarray;
-		$this->view->form = $empbankaccountForm;
-	}
-
-	public function editpopupAction()
-	{
-		try {
-		
-		
-		$loc = $_SESSION['location'];
-		Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . "/layouts/scripts/popup/");
-		$auth = Zend_Auth::getInstance();
-		if ($auth->hasIdentity()) {
-			$loginUserId = $auth->getStorage()->read()->id;
-			$loginuserRole = $auth->getStorage()->read()->emprole;
-			$loginuserGroup = $auth->getStorage()->read()->group_id;
-		}
-		$bankpermission = '';
-		$bankpermission = sapp_Global::_checkprivileges(BANK,$loginuserGroup,$loginuserRole,'add');
-$this->view->bankpermission = $bankpermission;
-
-
-			$emptyFlag = 0;
-
-			$userid = $this->getRequest()->getParam('unitId');
-			$id = $this->getRequest()->getParam('id');
-
-
-			if ($userid == '')
-				$userid = $loginUserId;
-
-			$empbankaccountForm = new Default_Form_Empbankaccount();
-
-
-			$empbankaccountForm->id->setValue($id);
-			$msgarray = [];
-
-
-				$auth = Zend_Auth::getInstance();
-				if ($auth->hasIdentity()) {
-					$loginUserId = $auth->getStorage()->read()->id;
-				}
-				$userid = $this->getRequest()->getParam('unitId');
-
-				$employeeModal = new Default_Model_Employee();
-				$location_model = new Default_Model_Address();
-
-				$isrowexist = $employeeModal->getsingleEmployeeData($userid);
-				if ($isrowexist == 'norows')
-					$this->view->rowexist = "norows";
-				else
-					$this->view->rowexist = "rows";
-
-
-
-
-				$empdata = $employeeModal->getActiveEmployeeData($userid);
-
-				if (!empty($empdata)) {
-
-					$bank_model = new Default_Model_Bank();
-					$empbankaccount_model = new Default_Model_Empbankaccount();
-
-					$banks = $bank_model->getBanks();
-					$empbankaccount = $empbankaccount_model->getEmpSingleBankAccount($id);
-					// $locations = $location_model->getLocations();
-					// if(!empty($locations)){
-					// 	$empbankaccountForm->location->addMultiOption('empty','Select...');
-					// 	foreach($locations as $location){
-					// 		$empbankaccountForm->location->addMultiOption($location['id'],$location['location']);
-					// 	}
-					// }else{
-					// 	$msgarray['location'] = 'Locations are not configured yet.';
-					// }
-					$empbankaccountForm->bankname->addMultiOption('', 'Select Bank');
-					if (!empty($banks)) {
-						foreach ($banks as $bank) {
-							$empbankaccountForm->bankname->addMultiOption($bank['bank_id'], $bank['name']);
-						}
-					} else {
-						$msgarray['bankname'] = 'Banks are not configured yet.';
-						$emptyFlag++;
-					}
-
-					if ($userid) {
-						//To display Employee Profile information......
-						$usersModel = new Default_Model_Users();
-						$employeeData = $usersModel->getUserDetailsByIDandFlag($userid);
-					}
-
-					// $accountclasstypeArr = $accountclasstypemodel->getAccountClassTypeList();
-					$empbankaccountForm->accountclasstypeid->addMultiOption('', 'Select Account Type');
-					$empbankaccountForm->accountclasstypeid->addMultiOption('Saving', 'Saving');
-					$empbankaccountForm->accountclasstypeid->addMultiOption('Checking', 'Checking');
-
-					// $empbankaccountForm->isdefault->addMultiOption('', 'Select...');
-					// $empbankaccountForm->isdefault->addMultiOption('Y', 'Yes');
-					// $empbankaccountForm->isdefault->addMultiOption('N', 'No');
-//empbankaccount/editpopup/id/7/unitId/272/popup/1
-					 $empbankaccountForm->setAttrib('action', BASE_URL . 'empbankaccount/editpopup/id/' . $id.'/unitId/'.$userid);
-					//$empbankaccountForm->setAttrib('action', BASE_URL . 'empbankaccount/editpopup/unitId/' . $userid);
-
-					foreach ($empbankaccount as $data) {
-
-						$empbankaccountForm->bankname->setValue($data['bank_id']);
-						$empbankaccountForm->accountclasstypeid->setValue($data['bank_account_type']);
-						$empbankaccountForm->accountnumber->setValue($data['accountno']);
-						$empbankaccountForm->location->setValue($data['address1'] . "," . $data['address2'] . "," . $data['address2']);
-						$empbankaccountForm->bban->setValue($data['BBAN']);
-						$empbankaccountForm->iban->setValue($data['IBAN']);
-						
-						$empbankaccountForm->isdefault->setValue(utlis::getcheckboxvalue($data['isdefault'],'form'));
-						$empbankaccountForm->isactive->setValue(utlis::getcheckboxvalue($data['isactive'],'form'));
-						$empbankaccountForm->description->setValue($data['description']);
-						$this->view->location_id = $data['location_id'];
-					}
-					
-					$this->view->employeedata = $employeeData[0];
-
-					if ($this->getRequest()->getPost()) {
-
-					
-						$this->save($empbankaccountForm);
-						$msgarray = $this->view->msgarray;
-					}
-				}
-			
-				
-	
-			//code...
-		} catch (\Throwable $th) {
-			if ($th->getCode()==45000) {
-				$msgarray['isdefault'] = 'Default account already exists';
-				$this->view->msgarray = $msgarray;
-			
-				
-			}
-		}
-		$this->view->form = $empbankaccountForm;
-		$this->view->msgarray = $msgarray;
-		$this->view->empdata = $empdata;
-	}
-	
-	public function viewpopupAction()
-	{
-
-		Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . "/layouts/scripts/popup/");
-		$auth = Zend_Auth::getInstance();
-		if ($auth->hasIdentity()) {
-			$loginUserId = $auth->getStorage()->read()->id;
-		}
-		$id = $this->getRequest()->getParam('id');
-
-		if ($id == '')
-			$id = $loginUserId;
-		$callval = $this->getRequest()->getParam('call');
-		if ($callval == 'ajaxcall')
-			$this->_helper->layout->disableLayout();
-
-		$empbankaccountForm = new Default_Form_Empbankaccount();
-		$empbankaccount_model = new Default_Model_Empbankaccount();
-
-		$data = $empbankaccount_model->getEmpSingleBankAccount($id);
-
-		// die(json_encode($data));
-		$this->view->data = $data;
-		$this->view->form = $empbankaccountForm;
-	}
-
-	public function viewAction()
-	{
-	
-				$userID = "";
-				$auth = Zend_Auth::getInstance();
-				if ($auth->hasIdentity()) {
-					$loginUserId = $auth->getStorage()->read()->id;
-					$loginUserRole = $auth->getStorage()->read()->emprole;
-					$loginUserGroup = $auth->getStorage()->read()->group_id;
-				}
-				$id = $this->getRequest()->getParam('userid');
-				$conText = '';
-				$call = $this->_getParam('call');
-				if ($call == 'ajaxcall') {
-					$this->_helper->layout->disableLayout();
-					$userID = ($this->_getParam('unitId') != '') ? $this->_getParam('unitId') : $this->_getParam('userid');
-					$conText = ($this->_getParam('context') != '') ? $this->_getParam('context') : $this->getRequest()->getParam('context');
-				}
-				if ($id == '')		$id = $userID;
-				$Uid = $id ?: $userID;
-
-				$employeeModal = new Default_Model_Employee();
-				try {
-					if ($Uid && is_numeric($Uid) && $Uid > 0) {
-						$usersModel = new Default_Model_Users();
-						$empdata = $employeeModal->getActiveEmployeeData($Uid);
-						$employeeData = $usersModel->getUserDetailsByIDandFlag($Uid);
-						if ($empdata == 'norows') {
-							$this->view->rowexist = "norows";
-							$this->view->empdata = "";
-						} else {
-							$this->view->rowexist = "rows";
-							if (!empty($empdata)) {
-								$empbankaccount_model = new Default_Model_Empbankaccount();
-								$view = Zend_Layout::getMvcInstance()->getView();
-								$objname = $this->_getParam('objname');
-								$refresh = $this->_getParam('refresh');
-								$dashboardcall = $this->_getParam('dashboardcall', null);
-								$data = [];
-								$searchQuery = '';
-								$searchArray = [];
-								$tablecontent = '';
-								if ($refresh == 'refresh') {
-									if ($dashboardcall == 'Yes')
-										$perPage = DASHBOARD_PERPAGE;
-									else
-										$perPage = PERPAGE;
-
-									$sort = 'DESC';
-									$by = 'e.modifieddate';
-									$pageNo = 1;
-									$searchData = '';
-									$searchQuery = '';
-									$searchArray = [];
-								} else {
-									$sort = ($this->_getParam('sort') != '') ? $this->_getParam('sort') : 'DESC';
-									$by = ($this->_getParam('by') != '') ? $this->_getParam('by') : 'e.modifieddate';
-									if ($dashboardcall == 'Yes')
-										$perPage = $this->_getParam('per_page', DASHBOARD_PERPAGE);
-									else
-										$perPage = $this->_getParam('per_page', PERPAGE);
-
-									$pageNo = $this->_getParam('page', 1);
-									$searchData = $this->_getParam('searchData');
-									$searchData = rtrim($searchData, ',');
-								}
-								$dataTmp = $empbankaccount_model->getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall, $Uid, $conText);
-
-								array_push($data, $dataTmp);
-								$this->view->dataArray = $data;
-								$this->view->call = $call;
-								$this->view->employeedata = $employeeData[0];
-								$this->view->id = $id;
-								$this->view->messages = $this->_helper->flashMessenger->getMessages();
-							}
-							$this->view->empdata = $empdata;
-						}
-					} else {
-						$this->view->rowexist = "norows";
-					}
-				} catch (Exception $e) {
-					$this->view->rowexist = "norows";
-				}
-			
-	}
-
-	public function save($empbankaccountForm)
-	{
-
-		$auth = Zend_Auth::getInstance();
-		if ($auth->hasIdentity()) {
-			$loginUserId = $auth->getStorage()->read()->id;
-		}
-
-		$user_id = $this->getRequest()->getParam('unitId');
-
-		$id = $this->getRequest()->getParam('id');
-		$empbankaccount_model = new Default_Model_Empbankaccount();
-		if ($empbankaccountForm->isValid($this->getRequest()->getPost())) {
-			$data['bank_id'] = $this->getRequest()->getParam('bankname');
-			$data['emp_id'] = $user_id;
-			$data['accountno'] = $this->getRequest()->getParam('accountnumber');
-			$data['bank_account_type'] = $this->getRequest()->getParam('accountclasstypeid');
-			$data['description'] = $this->getRequest()->getParam('description');
-			$data['BBAN'] = $this->getRequest()->getParam('bban');
-			$data['IBAN'] = $this->getRequest()->getParam('iban');
-			$temp_isDefault = $this->getRequest()->getParam('isdefault');
-			$isDefault = 'N';
-			if ($temp_isDefault == 1) {
-				$isDefault = 'Y';
-			}
-			$data['isdefault'] = $isDefault;
-			$data['location_id'] = 	$_SESSION["location"];
-			$data['isactive'] = 'Y';
-
-			// $empbankaccount_model->SaveorUpdateBankAccount($data, $where);
-
-			$actionflag = '';
-			if ($id != '') {
-				$where = ['empbankaccount_id=?' => $id];
-				$actionflag = 2;
-				$data['modifiedby'] = $loginUserId;
-				$data['modifieddate'] = gmdate("Y-m-d H:i:s");
-				$data['isactive'] = utlis::getcheckboxvalue($this->getRequest()->getParam('isactive'));
-			} else {
-				$data['createdby'] = $loginUserId;
-				$data['createddate'] = gmdate("Y-m-d H:i:s");
-				$data['isactive'] = 'Y';
-				$where = '';
-				$actionflag = 1;
-			}
-
-		
-			$Id = $empbankaccount_model->SaveorUpdateBankAccount($data, $where);
-
-			if ($Id == 'update') {
-				$_SESSION["location"] = "";
-				// $tableid = $id;
-				$this->view->successmessage = 'Employee bank account updated successfully.';
-			} else {
-				$_SESSION["location"] = "";
-				$tableid = $Id;
-				$this->view->successmessage = 'Employee bank account added successfully.';
-			}
-			$menuID = EMPLOYEE;
-			$result = sapp_Global::logManager($menuID, $actionflag, $loginUserId, $user_id);
-			$this->view->controllername = 'empbankaccount';
-			//Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . "/layouts/scripts/popup/");
-		} else {
-			$msgarray = [];
-			$messages = $empbankaccountForm->getMessages();
-			foreach ($messages as $key1 => $value) {
-				foreach ($value as $key2 => $value2) {
-					$msgarray[$key1] = $value2;
-					break;
-				}
-			}
-			$this->view->msgarray = $msgarray;
-		}
-	}
-
-	public function deleteAction(){
-		$empbankaccount_model = new Default_Model_Empbankaccount();
-		$id = $this->getRequest()->getParam('objid');
-		$where = 'empbankaccount_id = ' . $id;
-		// $employeeleavesModel->SaveorUpdateEmpLeaves($data, $where);
-		$empbankaccount_model->deleteEmpBankAccount($where);
-		return $this->_helper->json(['flagtype' => 'process', 'message' => 'Deleted']);
-	}
+    /* -----------------------------------------------------------------------------
+     * ATTRIBUTES (Protected, Alphabetical)
+     * ----------------------------------------------------------------------------- */
+    protected $_loginUserId;
+    protected $_loginuserGroup;
+    protected $_loginuserRole;
+    protected $_model;
+    protected $_options;
+
+    /* =================================================================================
+     * GROUP 1: INITIALIZATION & LIFECYCLE
+     * ================================================================================= */
+
+    /**
+     * Initializes controller dependencies and session auth context.
+     *
+     * @return void
+     */
+    public function init()
+    {
+        $this->_options = $this->getInvokeArg('bootstrap')->getOptions();
+        $this->_model   = new Default_Model_Empbankaccount();
+
+        $auth = Zend_Auth::getInstance();
+        if ($auth->hasIdentity()) {
+            $user = $auth->getStorage()->read();
+            $this->_loginUserId    = $user->id;
+            $this->_loginuserRole  = $user->emprole;
+            $this->_loginuserGroup = $user->group_id;
+
+            $this->view->loginuserRole  = $this->_loginuserRole;
+            $this->view->loginuserGroup = $this->_loginuserGroup;
+        }
+
+        require_once APPLICATION_PATH . '/modules/default/library/utilClasses/Util.php';
+    }
+
+    /**
+     * Enforces session validity and registers AJAX JSON contexts.
+     *
+     * @return void
+     */
+    public function preDispatch()
+    {
+        $session = sapp_Global::_readSession();
+        if (!isset($session)) {
+            if ($this->getRequest()->isXmlHttpRequest()) {
+                die(Zend_Json::encode(['login' => 'failed']));
+            }
+            $this->_redirect('');
+        }
+
+        $ajaxContext = $this->_helper->getHelper('AjaxContext');
+        $ajaxContext->addActionContext('delete', 'json')
+            ->addActionContext('makeactiveinactive', 'json')
+            ->addActionContext('save', 'json')
+            ->initContext();
+    }
+
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL
+     * ================================================================================= */
+
+    /**
+     * Renders the Employee Bank Account DataGrid (global or employee-scoped).
+     *
+     * @return void
+     */
+    public function indexAction()
+    {
+        try {
+            $request = $this->getRequest();
+            $call    = $request->getParam('call');
+            if ($call === 'ajaxcall') {
+                $this->_helper->layout->disableLayout();
+            }
+
+            $empId         = (int)$request->getParam('emp_id', 0);
+            $searchData    = (string)$request->getParam('searchData', '');
+            $refresh       = $request->getParam('refresh');
+            $dashboardcall = $request->getParam('dashboradcall');
+            $page          = (int)$request->getParam('page', 1);
+
+            $sort    = $request->getParam('sort', 'ASC');
+            $by      = $request->getParam('by', 'employee_name');
+            $perPage = ($dashboardcall === 'Yes')
+                ? (int)$request->getParam('per_page', DASHBOARD_PERPAGE)
+                : (int)$request->getParam('per_page', PERPAGE);
+
+            if ($refresh === 'refresh') {
+                $sort       = 'ASC';
+                $by         = 'employee_name';
+                $page       = 1;
+                $searchData = '';
+            }
+
+            $dataTmp = $this->_model->getGrid($sort, $by, $perPage, $page, rtrim($searchData, ','), $call, $dashboardcall, $empId);
+
+            $this->view->dataArray     = [$dataTmp];
+            $this->view->call          = $call;
+            $this->view->empId         = $empId;
+            $this->view->messages      = $this->_helper->flashMessenger->getMessages();
+            $this->view->menu_id       = defined('EMPBANKACCOUNT_MENU_ID') ? EMPBANKACCOUNT_MENU_ID : 430;
+            $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/empbankaccount';
+        } catch (\Throwable $e) {
+            error_log('Empbankaccount Index Error: ' . $e->getMessage());
+            if (APPLICATION_ENV === 'development') {
+                Zend_Debug::dump($e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Displays a read-only Employee Bank Account record.
+     *
+     * @return void
+     */
+    public function viewAction()
+    {
+        $id   = (int)$this->getRequest()->getParam('id');
+        $form = $this->_prepareForm($id, true);
+
+        if (!$id || !$this->_model->getRecordById($id)) {
+            $this->view->nodata = true;
+        }
+
+        $this->view->form           = $form;
+        $this->view->id             = $id;
+        $this->view->controllername = 'empbankaccount';
+        $this->view->menu_id        = defined('EMPBANKACCOUNT_MENU_ID') ? EMPBANKACCOUNT_MENU_ID : 430;
+        $this->view->activeMenuUrl  = rtrim(BASE_URL, '/') . '/empbankaccount';
+    }
+
+    /* =================================================================================
+     * GROUP 3: MODIFICATION & PERSISTENCE
+     * ================================================================================= */
+
+    /**
+     * Displays the form for adding a new Employee Bank Account.
+     *
+     * @return void
+     */
+    public function addAction()
+    {
+        $empId = (int)$this->getRequest()->getParam('emp_id', 0);
+        $this->view->form          = $this->_prepareForm(null, false, $empId);
+        $this->view->empId         = $empId;
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/empbankaccount';
+        $this->render('save');
+    }
+
+    /**
+     * Displays the form for editing an existing Employee Bank Account.
+     *
+     * @return void
+     */
+    public function editAction()
+    {
+        $id = (int)$this->getRequest()->getParam('id');
+        if ($id <= 0) {
+            $this->addAction();
+            return;
+        }
+
+        if (!$id || !$this->_model->getRecordById($id)) {
+            $this->view->nodata = true;
+        }
+
+        $this->view->form          = $this->_prepareForm($id, false);
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/empbankaccount';
+        $this->render('save');
+    }
+
+    /**
+     * Validates and persists Employee Bank Account records via JSON AJAX.
+     *
+     * @return void
+     */
+    public function saveAction()
+    {
+        $form    = new Default_Form_Empbankaccount();
+        $request = $this->getRequest();
+
+        if ($request->isPost()) {
+            $id             = (int)$request->getParam('id');
+            $existingRecord = ($id > 0) ? $this->_model->getRecordById($id) : null;
+            $empIdParam     = (int)$request->getParam('emp_id_context', 0);
+
+            $this->_populateDropdowns($form);
+
+            $employeeId = ($id > 0 && $existingRecord)
+                ? (int)$existingRecord['employee_id']
+                : (($empIdParam > 0) ? $empIdParam : (int)$request->getParam('employee_id'));
+
+            // SSOT V.12: Bypass required validation when employee_id is locked
+            if (($id > 0 && $existingRecord) || $empIdParam > 0) {
+                $form->getElement('employee_id')->setRequired(false)->clearValidators();
+            }
+
+            if ($form->isValid($request->getPost())) {
+                $bankId        = (int)$request->getParam('bank_id');
+                $accountNumber = trim((string)$request->getParam('account_number'));
+
+                if ($this->_model->checkDuplicate('account_number', $accountNumber, $id, $employeeId, $bankId)) {
+                    $form->getElement('account_number')->addError('This account number is already registered for the selected employee and bank.');
+                    $this->_helper->json($form->getMessages());
+                    return;
+                }
+
+                $db = Zend_Db_Table::getDefaultAdapter();
+                $startedTransaction = false;
+                if (!$db->getConnection()->inTransaction()) {
+                    $db->beginTransaction();
+                    $startedTransaction = true;
+                }
+
+                try {
+                    $holderName = trim((string)$request->getParam('account_holder_name'));
+                    $bban       = strtoupper(trim((string)$request->getParam('bban')));
+                    $iban       = strtoupper(preg_replace('/\s+/', '', trim((string)$request->getParam('iban'))));
+
+                    $data = [
+                        'bank_id'              => $bankId,
+                        'bank_account_type_id' => (int)$request->getParam('bank_account_type_id'),
+                        'account_holder_name'  => ($holderName !== '') ? $holderName : null,
+                        'account_number'       => $accountNumber,
+                        'bban'                 => ($bban !== '') ? $bban : null,
+                        'iban'                 => ($iban !== '') ? $iban : null,
+                        'is_default'           => (int)$request->getParam('is_default', 0),
+                        'description'          => trim((string)$request->getParam('description')),
+                        'isactive'             => (int)$request->getParam('isactive', 1)
+                    ];
+
+                    if ($id === 0) {
+                        $data['employee_id'] = $employeeId;
+                    }
+
+                    $actionFlag = ($id > 0) ? 2 : 1;
+                    $savedId    = $this->_model->saveRecord($data, $id > 0 ? $id : null);
+                    $recordId   = ($id > 0) ? $id : $savedId;
+
+                    $menuId = defined('EMPBANKACCOUNT_MENU_ID') ? EMPBANKACCOUNT_MENU_ID : 430;
+                    sapp_Global::logManager($menuId, $actionFlag, $this->_loginUserId, $recordId);
+
+                    if ($startedTransaction) {
+                        $db->commit();
+                    }
+
+                    $msg = ($actionFlag === 1) ? 'added' : 'updated';
+                    $this->_helper->flashMessenger->addMessage(['success' => "Employee Bank Account $msg successfully."]);
+
+                    $this->_helper->json(['result' => 'saved', 'nomessage' => 'yes']);
+                } catch (\Throwable $e) {
+                    if ($startedTransaction) {
+                        $db->rollBack();
+                    }
+                    error_log('Empbankaccount Save Error: ' . $e->getMessage());
+                    $this->_helper->json(['result' => 'exception', 'message' => 'System error occurred while saving the record.']);
+                }
+            } else {
+                $this->_helper->json($form->getMessages());
+            }
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 4: REMOVAL & STATUS
+     * ================================================================================= */
+
+    /**
+     * Soft-deletes an Employee Bank Account record via AJAX.
+     *
+     * @return void
+     */
+    public function deleteAction()
+    {
+        $id = (int)$this->getRequest()->getParam('objid');
+        if ($id) {
+            try {
+                $this->_model->deleteRecord($id);
+
+                $menuId = defined('EMPBANKACCOUNT_MENU_ID') ? EMPBANKACCOUNT_MENU_ID : 430;
+                sapp_Global::logManager($menuId, 3, $this->_loginUserId, $id);
+
+                $this->_helper->json(['msgtype' => 'success', 'message' => 'Employee Bank Account deleted successfully.']);
+            } catch (\Throwable $e) {
+                $this->_helper->json(['msgtype' => 'error', 'message' => $e->getMessage()]);
+            }
+        } else {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid Request.']);
+        }
+    }
+
+    /**
+     * Toggles the active/inactive status of an Employee Bank Account via AJAX.
+     *
+     * @return void
+     */
+    public function makeactiveinactiveAction()
+    {
+        try {
+            $id     = (int)$this->getRequest()->getParam('id');
+            $status = (int)$this->getRequest()->getParam('status');
+
+            $this->_model->toggleStatus($id, $status);
+
+            $menuId = defined('EMPBANKACCOUNT_MENU_ID') ? EMPBANKACCOUNT_MENU_ID : 430;
+            sapp_Global::logManager($menuId, 4, $this->_loginUserId, $id);
+
+            $this->_helper->json(['result' => 'yes']);
+        } catch (\Throwable $e) {
+            error_log('Empbankaccount Status Toggle Error: ' . $e->getMessage());
+            $this->_helper->json(['result' => 'no']);
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 5: INTERNAL HELPERS
+     * ================================================================================= */
+
+    /**
+     * Populates lookup dropdowns from parent models.
+     *
+     * @param Default_Form_Empbankaccount $form
+     * @return void
+     */
+    private function _populateDropdowns(Default_Form_Empbankaccount $form)
+    {
+        $bankModel = new Default_Model_Bank();
+        $typeModel = new Default_Model_Bankaccounttype();
+
+        $form->employee_id->addMultiOptions($this->_model->getEmployeePairs());
+        $form->bank_id->addMultiOptions($bankModel->getPairs(true));
+        $form->bank_account_type_id->addMultiOptions($typeModel->getPairs(true));
+    }
+
+    /**
+     * Prepares and populates the form for Add, Edit, or View mode.
+     *
+     * @param int|null $id
+     * @param bool     $readonly
+     * @param int      $empId
+     * @return Default_Form_Empbankaccount
+     */
+    private function _prepareForm($id = null, $readonly = false, $empId = 0)
+    {
+        $form = new Default_Form_Empbankaccount();
+        $this->_populateDropdowns($form);
+
+        if ($id) {
+            $data = $this->_model->getRecordById($id);
+            if ($data) {
+                $form->populate($data);
+                $form->getElement('submit')->setLabel('Update');
+                if (!$readonly) {
+                    $form->getElement('employee_id')->setAttrib('disabled', 'disabled');
+                }
+            }
+        } elseif ($empId > 0) {
+            $form->employee_id->setValue($empId)->setAttrib('disabled', 'disabled');
+        }
+
+        if ($readonly) {
+            foreach ($form->getElements() as $el) {
+                $el->setAttrib('disabled', 'disabled');
+            }
+            $form->removeElement('submit');
+        }
+
+        return $form;
+    }
 }
