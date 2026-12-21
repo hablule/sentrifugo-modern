@@ -894,3 +894,6 @@ defined('PAYMENTCARDTYPE_MENU_ID') || define('PAYMENTCARDTYPE_MENU_ID', 337);
 defined('PAYMENTCARD_MENU_ID')     || define('PAYMENTCARD_MENU_ID', 339);
 defined('EMPBANKACCOUNT_MENU_ID')  || define('EMPBANKACCOUNT_MENU_ID', 430);
 defined('EMPPAYMENTCARD_MENU_ID')  || define('EMPPAYMENTCARD_MENU_ID', 431);
+
+// Sprint I Batch 1: Title Menu IDs
+defined('TITLE_MENU_ID') || define('TITLE_MENU_ID', 258);
