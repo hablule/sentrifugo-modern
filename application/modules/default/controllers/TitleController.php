@@ -1,707 +1,429 @@
 <?php
 
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2015 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
+ *
  ********************************************************************************/
 
+/**
+ * Title Controller
+ *
+ * Manages CRUD, DataGrid, status toggling, and on-the-fly popup workflows
+ * for employee salutations, prefixes, and suffixes (`main_title`).
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Controllers
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
 class Default_TitleController extends Zend_Controller_Action
 {
-	private $actionadd = 1;
-	private $actionupdate = 2;
-	private $actiondelete = 3;
-	private $options;
-	public function preDispatch() {}
-
-	public function init()
-	{
-		$this->_options = $this->getInvokeArg('bootstrap')->getOptions();
-		require_once 'application/modules/default/library/utilClasses/Util.php';
-	}
-
-	public function indexAction()
-	{
-		$titlemodel = new Default_Model_Title();
-		$call = $this->_getParam('call');
-		if ($call == 'ajaxcall')
-			$this->_helper->layout->disableLayout();
-
-		$view = Zend_Layout::getMvcInstance()->getView();
-		$objname = $this->_getParam('objname');
-		$refresh = $this->_getParam('refresh');
-		$dashboardcall = $this->_getParam('dashboardcall');
-
-		$data = [];
-		$searchQuery = '';
-		$searchArray = [];
-		$tablecontent = '';
-
-		if ($refresh == 'refresh') {
-			if ($dashboardcall == 'Yes')
-				$perPage = DASHBOARD_PERPAGE;
-			else
-				$perPage = PERPAGE;
-			$sort = 'DESC';
-			$by = 'name';
-			$pageNo = 1;
-			$searchData = '';
-			$searchQuery = '';
-			$searchArray = '';
-		} else {
-			$sort = ($this->_getParam('sort') != '') ? $this->_getParam('sort') : 'DESC';
-			$by = ($this->_getParam('by') != '') ? $this->_getParam('by') : 'name';
-			if ($dashboardcall == 'Yes')
-				$perPage = $this->_getParam('per_page', DASHBOARD_PERPAGE);
-			else
-				$perPage = $this->_getParam('per_page', PERPAGE);
-			$pageNo = $this->_getParam('page', 1);
-			/** search from grid - START **/
-			$searchData = $this->_getParam('searchData');
-			$searchData = rtrim($searchData, ',');
-			/** search from grid - END **/
-		}
-
-		$dataTmp = $titlemodel->getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall);
-
-		array_push($data, $dataTmp);
-		$this->view->dataArray = $data;
-		$this->view->call = $call;
-		$this->view->messages = $this->_helper->flashMessenger->getMessages();
-	}
-
-	// public function viewAction()
-	// {
-	// 	$id = $this->getRequest()->getParam('id');
-	// 	$callval = $this->getRequest()->getParam('call');
-	// 	if($callval == 'ajaxcall')
-	// 	$this->_helper->layout->disableLayout();
-	// 	$objName = 'prefix';
-	// 	$prefixform = new Default_Form_prefix();
-	// 	$prefixform->removeElement("submit");
-	// 	$elements = $prefixform->getElements();
-
-	// 	if(count($elements)>0)
-	// 	{
-	// 		foreach($elements as $key=>$element)
-	// 		{
-	// 			if(($key!="Cancel")&&($key!="Edit")&&($key!="Delete")&&($key!="Attachments")){
-	// 				$element->setAttrib("disabled", "disabled");
-	// 			}
-	// 		}
-	// 	}
-	// 	$prefixmodel = new Default_Model_Prefix();
-	// 	try
-	// 	{
-	// 		if($id)
-	// 		{
-	// 			if(is_numeric($id) && $id>0)
-	// 			{
-	// 				$data = $prefixmodel->getsinglePrefixData($id);
-
-	// 				if(!empty($data) && $data != "norows")
-	// 				{
-	// 					$prefixform->populate($data[0]);
-	// 					$this->view->form = $prefixform;
-	// 					$this->view->controllername = $objName;
-	// 					$this->view->data = $data;
-	// 					$this->view->id = $id;
-	// 					$this->view->ermsg = '';
-	// 				}
-	// 				else
-	// 				{
-	// 					$this->view->ermsg = 'nodata';
-	// 				}
-	// 			}else
-	// 			{
-	// 				$this->view->ermsg = 'nodata';
-	// 			}
-	// 		}else
-	// 		{
-	// 			$this->view->ermsg = 'nodata';
-	// 		}
-	// 	}
-	// 	catch(Exception $e)
-	// 	{
-	// 		$this->view->ermsg = 'nodata';
-	// 	}
-
-	// }
-
-
-	// public function editAction()
-	// {
-	// 	$auth = Zend_Auth::getInstance();
-	// 	if($auth->hasIdentity()){
-	// 		$loginUserId = $auth->getStorage()->read()->id;
-	// 	}
-	// 	$id = $this->getRequest()->getParam('id');
-	// 	$callval = $this->getRequest()->getParam('call');
-	// 	if($callval == 'ajaxcall')
-	// 	$this->_helper->layout->disableLayout();
-
-	// 	$prefixform = new Default_Form_prefix();
-	// 	$prefixmodel = new Default_Model_Prefix();
-	// 	try
-	// 	{
-	// 		if($id)
-	// 		{
-	// 			if(is_numeric($id) && $id>0)
-	// 			{
-	// 				$data = $prefixmodel->getsinglePrefixData($id);
-
-	// 				if(!empty($data) && $data != "norows")
-	// 				{
-	// 					$prefixform->populate($data[0]);
-	// 					$prefixform->submit->setLabel('Update');
-	// 					$this->view->data = $data;
-	// 					$this->view->id = $id;
-	// 					$this->view->ermsg = '';
-	// 				}
-	// 				else
-	// 				{
-	// 					$this->view->ermsg = 'nodata';
-	// 				}
-	// 			}else
-	// 			{
-	// 				$this->view->ermsg = 'nodata';
-	// 			}
-	// 		}else
-	// 		{
-	// 			$this->view->ermsg = '';
-	// 		}
-	// 	}
-	// 	catch(Exception $e)
-	// 	{
-	// 		$this->view->ermsg = 'nodata';
-	// 	}
-	// 	$this->view->form = $prefixform;
-	// 	if($this->getRequest()->getPost()){
-	// 		if($prefixform->isValid($this->_request->getPost())){
-	// 			$prefix = $this->_request->getParam('prefix');
-	// 			$description = $this->_request->getParam('description');
-	// 			$date = new Zend_Date();
-	// 			$actionflag = '';
-	// 			$tableid  = '';
-	// 			$data = array('prefix'=>trim($prefix),
-	// 			 				'description'=>trim($description),
-	// 					        'modifiedby'=>$loginUserId,
-	// 							'modifieddate'=>gmdate("Y-m-d H:i:s")
-	// 			);
-	// 			if($id!=''){
-	// 				$where = array('id=?'=>$id);
-	// 				$actionflag = 2;
-	// 			}
-	// 			else
-	// 			{
-	// 				$data['createdby'] = $loginUserId;
-	// 				$data['createddate'] = gmdate("Y-m-d H:i:s");
-	// 				$data['isactive'] = 1;
-	// 				$where = '';
-	// 				$actionflag = 1;
-	// 			}
-	// 			$Id = $prefixmodel->SaveorUpdatePrefixData($data, $where);
-	// 			if($Id == 'update')
-	// 			{
-	// 				$tableid = $id;
-	// 				$this->_helper->getHelper("FlashMessenger")->addMessage(array("success"=>"Prefix updated successfully."));
-	// 			}
-	// 			else
-	// 			{
-	// 				$tableid = $Id;
-	// 				$this->_helper->getHelper("FlashMessenger")->addMessage(array("success"=>"Prefix  added successfully."));
-	// 			}
-	// 			$menuID = PREFIX;
-	// 			$result = sapp_Global::logManager($menuID,$actionflag,$loginUserId,$tableid);
-	// 			$this->_redirect('prefix');
-	// 		}else
-	// 		{
-	// 			$messages = $prefixform->getMessages();
-	// 			foreach ($messages as $key => $val)
-	// 			{
-	// 				foreach($val as $key2 => $val2)
-	// 				{
-	// 					$msgarray[$key] = $val2;
-	//                                             break;
-	// 				}
-	// 			}
-	// 			$this->view->msgarray = $msgarray;
-
-	// 		}
-	// 	}
-	// }
-
-	// public function saveupdateAction()
-	// {
-	// 	$auth = Zend_Auth::getInstance();
-	// 	if($auth->hasIdentity()){
-	// 		$loginUserId = $auth->getStorage()->read()->id;
-	// 	}
-	// 	$id = $this->_request->getParam('id');
-	// 	$gendercode = $this->_request->getParam('gendercode');
-	// 	$gendername = $this->_request->getParam('gendername');
-	// 	$description = $this->_request->getParam('description');
-	// 	$genderform = new Default_Form_gender();
-	// 	$gendermodel = new Default_Model_Gender();
-	// 	$messages = $genderform->getMessages();
-	// 	$actionflag = '';
-	// 	$tableid  = '';
-
-	// 	if($this->getRequest()->getPost()){
-	// 		if($genderform->isValid($this->_request->getPost())){
-	// 			$data = array('gendercode'=>trim($gendercode),
-	// 			           'gendername'=>trim($gendername),
-	// 					  'description'=>trim($description),
-	// 					  'modifiedby'=>$loginUserId,
-	// 					  'modifieddate'=>Zend_Registry::get('currentdate')
-	// 			);
-	// 			if($id!=''){
-	// 				$where = array('id=?'=>$id);
-	// 				$messages['message']='Gender updated successfully.';
-	// 				$actionflag = 2;
-
-	// 			}
-	// 			else
-	// 			{
-	// 				$data['createdby'] = $loginUserId;
-	// 				$data['createddate'] = Zend_Registry::get('currentdate');
-	// 				$data['isactive'] = 1;
-	// 				$where = '';
-	// 				$messages['message']='Gender added successfully.';
-	// 				$actionflag = 1;
-	// 			}
-	// 			$Id = $gendermodel->SaveorUpdateGenderData($data, $where);
-	// 			if($Id == 'update')
-	// 			$tableid = $id;
-	// 			else
-	// 			$tableid = $Id;
-	// 			$menuID = GENDER;
-	// 			$result = sapp_Global::logManager($menuID,$actionflag,$loginUserId,$tableid);
-	// 			$messages['result']='saved';
-	// 			$this->_helper->json($messages);
-
-	// 		}else
-	// 		{
-	// 			$messages = $genderform->getMessages();
-	// 			$messages['result']='error';
-	// 			$this->_helper->json($messages);
-
-	// 		}
-	// 	}
-	// }
-
-
-	// public function deleteAction()
-	// {
-	// 	$auth = Zend_Auth::getInstance();
-	// 	if($auth->hasIdentity()){
-	// 		$loginUserId = $auth->getStorage()->read()->id;
-	// 	}
-	// 	$id = $this->_request->getParam('objid');
-	// 	$deleteflag= $this->_request->getParam('deleteflag');
-	// 	$messages['message'] = '';
-	// 	$messages['msgtype'] = '';
-	// 	$actionflag = 3;
-	// 	if($id)
-	// 	{
-	// 		$prefixmodel = new Default_Model_Prefix();
-	// 		$prefixdata = $prefixmodel->getsinglePrefixData($id);
-
-	// 		$data = array('isactive'=>0,'modifieddate'=>gmdate("Y-m-d H:i:s"));
-	// 		$where = array('id=?'=>$id);
-	// 		$Id = $prefixmodel->SaveorUpdatePrefixData($data, $where);
-	// 		if($Id == 'update')
-	// 		{
-	// 			$menuID = PREFIX;
-	// 			$result = sapp_Global::logManager($menuID,$actionflag,$loginUserId,$id);
-	// 			$configmail = sapp_Global::send_configuration_mail('Prefix',$prefixdata[0]['prefix']);
-
-	// 			$messages['message'] = 'Prefix deleted successfully.';
-	// 			$messages['msgtype'] = 'success';
-	// 		}
-	// 		else
-	// 		{
-	// 			$messages['message'] = 'Prefix cannot be deleted.';
-	// 			$messages['msgtype'] = 'error';
-	// 		}
-	// 	}
-	// 	else
-	// 	{
-	// 		$messages['message'] = 'Prefix cannot be deleted.';
-	// 		$messages['msgtype'] = 'error';
-	// 	}
-	// 	if($deleteflag==1)
-	// 	{
-	// 		if(	$messages['msgtype'] == 'error')
-	// 		{
-	// 			$this->_helper->getHelper("FlashMessenger")->addMessage(array("error"=>$messages['message'],"msgtype"=>$messages['msgtype'] ,'deleteflag'=>$deleteflag));
-	// 		}
-	// 		if(	$messages['msgtype'] == 'success')
-	// 		{
-	// 			$this->_helper->getHelper("FlashMessenger")->addMessage(array("success"=>$messages['message'],"msgtype"=>$messages['msgtype'],'deleteflag'=>$deleteflag));
-	// 		}
-
-	// 	}
-	// 	$this->_helper->json($messages);
-
-	// }
-	public function addAction()
-	{
-		$auth = Zend_Auth::getInstance();
-		if ($auth->hasIdentity()) {
-			$loginUserId = $auth->getStorage()->read()->id;
-		}
-
-		$msgarray = [];
-		$controllername = 'title';
-		$form = new Default_Form_title();
-		$model = new Default_Model_Title();
-		$form->setAction(BASE_URL . 'title/add');
-		if ($this->getRequest()->getPost()) {
-			if ($form->isValid($this->_request->getPost())) {
-				$code = $this->_request->getParam('code');
-				$description = $this->_request->getParam('description');
-				$name = $this->_request->getParam('name');
-				$isprefix = utlis::getcheckboxvalue($this->_request->getParam('isprefix'), 'database');
-				$issuffix = utlis::getcheckboxvalue($this->_request->getParam('issuffix'), 'database');
-				$date = new Zend_Date();
-				$actionflag = '';
-				$tableid  = '';
-
-				$data = [
-					'code' => $code,
-					'description' => $description,
-					'name' => $name,
-					'isprefix' => $isprefix,
-					'issuffix' => $issuffix,
-					'createdby' => $loginUserId,
-					'createddate' => gmdate("Y-m-d H:i:s")
-				];
-
-				$where = '';
-				$menuID = TITLE;
-				//die(json_encode($data));
-				$Id = $model->SaveorUpdatetitleData($data, $where);
-				$tableid = $Id;
-				$this->_helper->getHelper("FlashMessenger")->addMessage(["success" => "Title  added successfully."]);
-				sapp_Global::logManager($menuID, $this->actionadd, $loginUserId, $tableid);
-
-
-				$this->_redirect('title');
-			} else {
-				$messages = $form->getMessages();
-				foreach ($messages as $key => $val) {
-					foreach ($val as $key2 => $val2) {
-						$msgarray[$key] = $val2;
-						break;
-					}
-				}
-				$this->view->msgarray = $msgarray;
-			}
-		}
-		$this->view->controllername = $controllername;
-		$this->view->form = $form;
-		$this->view->ermsg = '';
-	}
-
-
-
-	public function viewAction()
-	{
-		$id = $this->getRequest()->getParam('id');
-
-		$callval = $this->getRequest()->getParam('call');
-		if ($callval == 'ajaxcall')
-			$this->_helper->layout->disableLayout();
-		$objName = 'location';
-
-		$form = new Default_Form_title();
-
-		$form->removeElement("submit");
-
-
-		$model = new Default_Model_Title();
-		try {
-			if ($id) {
-				if (is_numeric($id) && $id > 0) {
-					$data = $model->getsingletitleDataview($id);
-
-					if (!empty($data) && $data != "norows") {
-						$form->populate($data[0]);
-						$this->view->form = $form;
-						$this->view->controllername = $objName;
-						$this->view->data = $data;
-						$this->view->id = $id;
-						$this->view->ermsg = '';
-					} else {
-						$this->view->ermsg = 'nodata';
-					}
-				} else {
-					$this->view->ermsg = 'nodata';
-				}
-			} else {
-				$this->view->ermsg = 'nodata';
-			}
-			$this->view->controllername = 'title';
-		} catch (Exception $e) {
-			$this->view->ermsg = 'nodata';
-		}
-	}
-	public function deleteAction()
-	{
-		$auth = Zend_Auth::getInstance();
-		if ($auth->hasIdentity()) {
-			$loginUserId = $auth->getStorage()->read()->id;
-		}
-
-		$id = $this->_request->getParam('objid');
-		$deleteflag = $this->_request->getParam('deleteflag');
-		$messages['message'] = '';
-		$messages['msgtype'] = "";
-		$actionflag = 3;
-		if ($id) {
-			//$model = new Default_Model_Title();
-			$model = new Schedule_Model_Timeschedule();
-			$data = [
-				'isactive' => 'N',
-				'modifiedby' => $loginUserId,
-				'modifieddate' => gmdate("Y-m-d H:i:s"),
-			];
-			$where = ['id=?' => $id];
-			$Id = $model->deleteData($where, 'main_title', 'id');
-			//$Id = $model->SaveorUpdatetitleData($data, $where);
-			if ($Id > 0) {
-				$messages['message'] = 'Title deleted successfully.';
-				$messages['msgtype'] = 'success';
-			} else {
-				$messages['message'] = 'Title cannot be deleted.';
-				$messages['msgtype'] = 'error';
-			}
-		} else {
-			$messages['message'] = 'Title cannot be deleted.';
-			$messages['msgtype'] = 'error';
-		}
-		if ($deleteflag == 1) {
-			if ($messages['msgtype'] == 'error') {
-				$this->_helper->getHelper("FlashMessenger")->addMessage(["error" => $messages['message'], "msgtype" => $messages['msgtype'], 'deleteflag' => $deleteflag]);
-			}
-			if ($messages['msgtype'] == 'success') {
-				$this->_helper->getHelper("FlashMessenger")->addMessage(["success" => $messages['message'], "msgtype" => $messages['msgtype'], 'deleteflag' => $deleteflag]);
-			}
-		}
-		$this->_helper->json($messages);
-	} // end of delete action
-
-	// public function deleteAction()
-	// {
-	//     $Model = new Default_Model_Title();
-	//     $deleteflag=$this->_request->getParam('deleteflag');
-	//     $messages['message'] = 'title deleted successfully.';
-	//     $messages['msgtype'] = 'success';
-	// 	$id = $this->_request->getParam('objid');
-	// 	$where = 'id =' . (int)$id;
-	// 	$data = array(
-	// 		'isactive' => 'N'
-	// 	);
-	// 	//die(json_encode($where));
-	//     $res=$Model->SaveorUpdatetitleData($data, $where);
-
-
-	//     if($deleteflag==1)
-	//         {
-
-	//             if(	$messages['msgtype'] == 'error')
-	//             {
-	//                 $this->_helper->getHelper("FlashMessenger")->addMessage(array("error"=>$messages['message'],"msgtype"=>$messages['msgtype'] ,'deleteflag'=>$deleteflag));
-	//             }
-	//             if(	$messages['msgtype'] == 'success')
-	//             {
-	//                 $this->_helper->getHelper("FlashMessenger")->addMessage(array("success"=>$messages['message'],"msgtype"=>$messages['msgtype'],'deleteflag'=>$deleteflag));
-	//             }
-
-	//             //$this->_helper->getHelper("FlashMessenger")->addMessage(array("success"=>"Job title deleted successfully.",'deleteflag'=>$deleteflag)); 
-	//         }
-	//         if ($res > 0)
-	//         $this->_helper->json($messages);
-
-	// }
-	public function addpopupAction()
-	{
-		Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . "/layouts/scripts/popup/");
-		$auth = Zend_Auth::getInstance();
-		if ($auth->hasIdentity()) {
-			$loginUserId = $auth->getStorage()->read()->id;
-		}
-		$id = $this->getRequest()->getParam('id');
-
-		$msgarray = [];
-		$controllername = 'title';
-		$form = new Default_Form_title();
-		$model = new Default_Model_Title();
-		$form->setAction(BASE_URL . 'title/addpopup');
-		if ($this->getRequest()->getPost()) {
-			if ($form->isValid($this->_request->getPost())) {
-				$id = $this->_request->getParam('id');
-				$code = $this->_request->getParam('code');
-				$description = $this->_request->getParam('description');
-				$name = $this->_request->getParam('name');
-				$isprefix = utlis::getcheckboxvalue($this->_request->getParam('isprefix'), 'database');
-				$issuffix = utlis::getcheckboxvalue($this->_request->getParam('issuffix'), 'database');
-
-				$date = new Zend_Date();
-				$actionflag = '';
-				$data = [
-					'code' => $code,
-					'description' => trim($description),
-					'name' => $name,
-					'isprefix' => $isprefix,
-					'issuffix' => $issuffix,
-					'createdby' => $loginUserId,
-					'createddate' => gmdate("Y-m-d H:i:s")
-				];
-
-
-				if ($id != '') {
-					$where = ['id=?' => $id];
-					$actionflag = 2;
-				} else {
-
-					$where = '';
-					$actionflag = 1;
-				}
-				$Id = $model->SaveorUpdatetitleData($data, $where);
-				$tableid = $Id;
-				$titleData = $model->fetchAll("isactive = 'Y' ", "name")->toArray();
-				$opt = '';
-				foreach ($titleData as $record) {
-					$opt .= sapp_Global::selectOptionBuilder($record['id'], $record['name']);
-				}
-				$this->view->titleData = $opt;
-				$this->view->eventact = 'added';
-				$close = 'close';
-				$this->view->popup = $close;
-			} else {
-				$messages = $form->getMessages();
-				foreach ($messages as $key => $val) {
-					foreach ($val as $key2 => $val2) {
-						$msgarray[$key] = $val2;
-						break;
-					}
-				}
-				$this->view->msgarray = $msgarray;
-			}
-		}
-		$this->view->controllername = $controllername;
-		$this->view->form = $form;
-		$this->view->ermsg = '';
-	}
-
-	public function editAction()
-	{
-
-		$auth = Zend_Auth::getInstance();
-		if ($auth->hasIdentity()) {
-			$loginUserId = $auth->getStorage()->read()->id;
-		}
-		$id = (int)$this->getRequest()->getParam('id');
-		$callval = $this->getRequest()->getParam('call');
-
-		if ($callval == 'ajaxcall')
-			$this->_helper->layout->disableLayout();
-		$form = new Default_Form_title();
-		$form->code->removeValidator('Db_NoRecordExists');
-		$form->name->removeValidator('Db_NoRecordExists');
-		$model = new Default_Model_Title();
-		$form->setAttrib('action', BASE_URL + 'title/edit/id/' . $id . '');
-		try {
-
-			if ($id) {
-				if (is_numeric($id) && $id > 0) {
-					$data = $model->getsingletitleData($id);
-					if (!empty($data) && $data != "norows") {
-						$form->populate($data[0]);
-						$form->submit->setLabel('Update');
-						$this->view->data = $data;
-						$this->view->ermsg = '';
-					} else {
-						$this->view->ermsg = 'nodata';
-					}
-				} else {
-					$this->view->ermsg = 'nodata';
-				}
-			} else {
-				$this->view->ermsg = '';
-			}
-		} catch (Exception $e) {
-			$this->view->ermsg = 'nodata';
-		}
-
-		$this->view->form = $form;
-		if ($this->getRequest()->getPost()) {
-
-			if ($form->isValid($this->_request->getPost())) {
-
-				$code = $this->_request->getParam('code');
-				$description = $this->_request->getParam('description');
-				$name = $this->_request->getParam('name');
-				$isprefix = utlis::getcheckboxvalue($this->_request->getParam('isprefix'), 'database');
-				$issuffix = utlis::getcheckboxvalue($this->_request->getParam('issuffix'), 'database');
-				$isactive = utlis::getcheckboxvalue($this->_request->getParam('isactive'), 'database');
-
-				$date = new Zend_Date();
-				$actionflag = '';
-				$tableid  = '';
-				$data = [
-					'code' => $code,
-					'description' => trim($description),
-					'name' => $name,
-					'isprefix' => $isprefix,
-					'issuffix' => $issuffix,
-					'isactive' => $isactive,
-					'modifiedby' => $loginUserId,
-					'modifieddate' => gmdate("Y-m-d H:i:s"),
-
-				];
-
-
-				$where = 'id=' . $id;
-				//die($where)	;
-				$menuID = TITLE;
-				$Id = $model->SaveorUpdatetitleData($data, $where);
-				if ($Id == 'update') {
-					$tableid = $id;
-					$this->_helper->getHelper("FlashMessenger")->addMessage(["success" => "Title updated successfully."]);
-				} else {
-					$tableid = $Id;
-					$this->_helper->getHelper("FlashMessenger")->addMessage(["success" => "Title  added successfully."]);
-				}
-				sapp_Global::logManager($menuID, $this->actionupdate, $loginUserId, $tableid);
-
-				$this->_redirect('title');
-			} else {
-				$messages = $form->getMessages();
-				foreach ($messages as $key => $val) {
-					foreach ($val as $key2 => $val2) {
-						$msgarray[$key] = $val2;
-						break;
-					}
-				}
-				$this->view->msgarray = $msgarray;
-			}
-		}
-	}
+    /* -----------------------------------------------------------------------------
+     * ATTRIBUTES (Protected, Alphabetical)
+     * ----------------------------------------------------------------------------- */
+    protected $_loginUserId;
+    protected $_loginuserGroup;
+    protected $_loginuserRole;
+    protected $_model;
+    protected $_options;
+
+    /* =================================================================================
+     * GROUP 1: INITIALIZATION & LIFECYCLE (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Initialize controller state, model, and authenticated user ACL context.
+     *
+     * @return void
+     */
+    public function init()
+    {
+        $this->_options = $this->getInvokeArg('bootstrap')->getOptions();
+        $this->_model   = new Default_Model_Title();
+
+        $auth = Zend_Auth::getInstance();
+        if ($auth->hasIdentity()) {
+            $user = $auth->getStorage()->read();
+            $this->_loginUserId    = (int)$user->id;
+            $this->_loginuserRole  = $user->emprole;
+            $this->_loginuserGroup = $user->group_id;
+
+            $this->view->loginuserRole  = $this->_loginuserRole;
+            $this->view->loginuserGroup = $this->_loginuserGroup;
+        }
+    }
+
+    /**
+     * Enforce active session and configure AJAX JSON contexts.
+     *
+     * @return void
+     */
+    public function preDispatch()
+    {
+        $session = sapp_Global::_readSession();
+        if (!isset($session)) {
+            if ($this->getRequest()->isXmlHttpRequest()) {
+                die(Zend_Json::encode(['login' => 'failed']));
+            }
+            $this->_redirect('');
+        }
+
+        $ajaxContext = $this->_helper->getHelper('AjaxContext');
+        $ajaxContext->addActionContext('save', 'json')
+            ->addActionContext('delete', 'json')
+            ->addActionContext('makeactiveinactive', 'json')
+            ->initContext();
+    }
+
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Render the Title DataGrid and handle AJAX grid refreshes.
+     *
+     * @return void
+     */
+    public function indexAction()
+    {
+        try {
+            $request = $this->getRequest();
+            $call    = (string)$request->getParam('call', '');
+            if ($call === 'ajaxcall') {
+                $this->_helper->layout->disableLayout();
+            }
+
+            $searchData    = (string)$request->getParam('searchData', '');
+            $refresh       = (string)$request->getParam('refresh', '');
+            $dashboardcall = $request->getParam('dashboardcall');
+            $page          = (int)$request->getParam('page', 1);
+
+            $sort    = (string)$request->getParam('sort', 'ASC');
+            $by      = (string)$request->getParam('by', 'name');
+            $perPage = ($dashboardcall === 'Yes')
+                ? (int)$request->getParam('per_page', DASHBOARD_PERPAGE)
+                : (int)$request->getParam('per_page', PERPAGE);
+
+            if ($refresh === 'refresh') {
+                $sort       = 'ASC';
+                $by         = 'name';
+                $page       = 1;
+                $searchData = '';
+            }
+
+            $dataTmp = $this->_model->getGrid($sort, $by, $perPage, $page, rtrim($searchData, ','), $call, $dashboardcall);
+
+            $this->view->dataArray     = [$dataTmp];
+            $this->view->call          = $call;
+            $this->view->messages      = $this->_helper->flashMessenger->getMessages();
+            $this->view->menu_id       = $this->_getMenuId();
+            $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/title';
+        } catch (\Throwable $e) {
+            error_log('Title Index Error: ' . $e->getMessage());
+            if (APPLICATION_ENV === 'development') {
+                Zend_Debug::dump($e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Display a read-only Title record.
+     *
+     * @return void
+     */
+    public function viewAction()
+    {
+        $id = (int)$this->getRequest()->getParam('id', 0);
+        $this->view->form           = $this->_prepareForm($id, true);
+        $this->view->id             = $id;
+        $this->view->controllername = 'title';
+        $this->view->menu_id        = $this->_getMenuId();
+        $this->view->activeMenuUrl  = rtrim(BASE_URL, '/') . '/title';
+    }
+
+    /* =================================================================================
+     * GROUP 3: MODIFICATION & PERSISTENCE (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Render the Create Title form.
+     *
+     * @return void
+     */
+    public function addAction()
+    {
+        $this->view->form          = $this->_prepareForm();
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/title';
+        $this->render('save');
+    }
+
+    /**
+     * Handle the "On-The-Fly" modal iframe popup creation for Titles.
+     *
+     * @return void
+     */
+    public function addpopupAction()
+    {
+        Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . '/layouts/scripts/popup/');
+
+        $form = new Default_Form_Title();
+        $form->setAction(BASE_URL . 'title/addpopup');
+        $form->getElement('submit')->setAttrib('onclick', null);
+
+        $request = $this->getRequest();
+        $msgarray = [];
+        $this->view->popup = '';
+
+        if ($request->isPost()) {
+            if ($form->isValid($request->getPost())) {
+                $isPrefix = (int)$request->getParam('is_prefix', 0);
+                $isSuffix = (int)$request->getParam('is_suffix', 0);
+
+                if ($isPrefix === 0 && $isSuffix === 0) {
+                    $msgarray['is_prefix'] = 'Please select at least Prefix or Suffix.';
+                } else {
+                    $db = Zend_Db_Table::getDefaultAdapter();
+                    $startedTx = false;
+                    if (!$db->getConnection()->inTransaction()) {
+                        $db->beginTransaction();
+                        $startedTx = true;
+                    }
+
+                    try {
+                        $data = [
+                            'code'        => strtoupper(trim((string)$request->getParam('code', ''))),
+                            'name'        => trim((string)$request->getParam('name', '')),
+                            'is_prefix'   => $isPrefix,
+                            'is_suffix'   => $isSuffix,
+                            'description' => trim((string)$request->getParam('description', '')),
+                            'isactive'    => (int)$request->getParam('isactive', 1),
+                        ];
+
+                        $newId = (int)$this->_model->saveRecord($data);
+
+                        sapp_Global::logManager($this->_getMenuId(), 1, $this->_loginUserId, $newId);
+
+                        if ($startedTx) {
+                            $db->commit();
+                        }
+
+                        $activeRecords = $this->_model->getPairs(true);
+                        $optionsHtml = '';
+                        foreach ($activeRecords as $valId => $valName) {
+                            $optionsHtml .= sapp_Global::selectOptionBuilder($valId, $valName, $newId);
+                        }
+
+                        $this->view->optionsHtml   = $optionsHtml;
+                        $this->view->newInsertedId = $newId;
+                        $this->view->eventact      = 'added';
+                        $this->view->popup         = 'close';
+                    } catch (\Throwable $dbError) {
+                        if ($startedTx) {
+                            $db->rollBack();
+                        }
+                        error_log('Title AddPopup Error: ' . $dbError->getMessage());
+                        $msgarray['error'] = 'System error occurred while saving the record.';
+                    }
+                }
+            } else {
+                foreach ($form->getMessages() as $field => $errors) {
+                    $msgarray[$field] = current($errors);
+                }
+            }
+        }
+
+        $this->view->controllername = 'title';
+        $this->view->msgarray       = $msgarray;
+        $this->view->form           = $form;
+    }
+
+    /**
+     * Render the Edit Title form.
+     *
+     * @return void
+     */
+    public function editAction()
+    {
+        $id = (int)$this->getRequest()->getParam('id', 0);
+        $this->view->form          = $this->_prepareForm($id, false);
+        $this->view->id            = $id;
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/title';
+        $this->render('save');
+    }
+
+    /**
+     * Persist Title creation or update via strict JSON contract.
+     *
+     * @return void
+     */
+    public function saveAction()
+    {
+        $form    = new Default_Form_Title();
+        $request = $this->getRequest();
+
+        if ($request->isPost()) {
+            if ($form->isValid($request->getPost())) {
+                $id       = (int)$request->getParam('id', 0);
+                $isPrefix = (int)$request->getParam('is_prefix', 0);
+                $isSuffix = (int)$request->getParam('is_suffix', 0);
+
+                if ($isPrefix === 0 && $isSuffix === 0) {
+                    $this->_helper->json(['is_prefix' => ['notSelected' => 'Please select at least Prefix or Suffix.']]);
+                    return;
+                }
+
+                $db = Zend_Db_Table::getDefaultAdapter();
+                $startedTx = false;
+                if (!$db->getConnection()->inTransaction()) {
+                    $db->beginTransaction();
+                    $startedTx = true;
+                }
+
+                try {
+                    $data = [
+                        'code'        => strtoupper(trim((string)$request->getParam('code', ''))),
+                        'name'        => trim((string)$request->getParam('name', '')),
+                        'is_prefix'   => $isPrefix,
+                        'is_suffix'   => $isSuffix,
+                        'description' => trim((string)$request->getParam('description', '')),
+                        'isactive'    => (int)$request->getParam('isactive', 1),
+                    ];
+
+                    $actionFlag = ($id > 0) ? 2 : 1;
+                    $savedId    = $this->_model->saveRecord($data, $id);
+                    $recordId   = ($id > 0) ? $id : (int)$savedId;
+
+                    sapp_Global::logManager($this->_getMenuId(), $actionFlag, $this->_loginUserId, $recordId);
+
+                    if ($startedTx) {
+                        $db->commit();
+                    }
+
+                    $msg = ($actionFlag === 1) ? 'added' : 'updated';
+                    $this->_helper->flashMessenger->addMessage(['success' => "Title $msg successfully."]);
+                    $this->_helper->json(['result' => 'saved', 'nomessage' => 'yes']);
+                } catch (\Throwable $e) {
+                    if ($startedTx) {
+                        $db->rollBack();
+                    }
+                    error_log('Title Save Error: ' . $e->getMessage());
+                    $this->_helper->json(['result' => 'exception', 'message' => 'System error occurred while saving the record.']);
+                }
+            } else {
+                $this->_helper->json($form->getMessages());
+            }
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 4: REMOVAL & STATUS (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Soft delete a Title record after verifying no employees reference it.
+     *
+     * @return void
+     */
+    public function deleteAction()
+    {
+        $id = (int)$this->getRequest()->getParam('objid', 0);
+        if ($id > 0) {
+            try {
+                $this->_model->deleteRecord($id);
+                sapp_Global::logManager($this->_getMenuId(), 3, $this->_loginUserId, $id);
+                $this->_helper->json(['msgtype' => 'success', 'message' => 'Title deleted successfully.']);
+            } catch (\Throwable $e) {
+                $this->_helper->json(['msgtype' => 'error', 'message' => $e->getMessage()]);
+            }
+        } else {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid Request.']);
+        }
+    }
+
+    /**
+     * Toggle active/inactive status of a Title record.
+     *
+     * @return void
+     */
+    public function makeactiveinactiveAction()
+    {
+        try {
+            $id     = (int)$this->getRequest()->getParam('id', 0);
+            $status = (int)$this->getRequest()->getParam('status', 0);
+
+            $this->_model->toggleStatus($id, $status);
+            sapp_Global::logManager($this->_getMenuId(), 4, $this->_loginUserId, $id);
+
+            $this->_helper->json(['result' => 'yes']);
+        } catch (\Throwable $e) {
+            error_log('Title Toggle Status Error: ' . $e->getMessage());
+            $this->_helper->json(['result' => 'no']);
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 5: INTERNAL HELPERS (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Resolve the authoritative Menu ID constant for the Title module.
+     *
+     * @return int
+     */
+    private function _getMenuId()
+    {
+        if (defined('TITLE_MENU_ID')) {
+            return (int)TITLE_MENU_ID;
+        }
+        return defined('TITLE') ? (int)TITLE : 258;
+    }
+
+    /**
+     * Prepare and populate the Title form for add, edit, or view modes.
+     *
+     * @param int|null $id
+     * @param bool     $readonly
+     * @return Default_Form_Title
+     */
+    private function _prepareForm($id = null, $readonly = false)
+    {
+        $form = new Default_Form_Title();
+
+        if (!empty($id)) {
+            $data = $this->_model->getRecordById((int)$id);
+            if ($data) {
+                $form->populate($data);
+                $form->getElement('submit')->setLabel('Update');
+            } else {
+                $this->view->nodata = true;
+            }
+        }
+
+        if ($readonly) {
+            foreach ($form->getElements() as $el) {
+                $el->setAttrib('disabled', 'disabled');
+            }
+            $form->removeElement('submit');
+        }
+
+        return $form;
+    }
 }
