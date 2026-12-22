@@ -808,8 +808,6 @@ defined('EMP_ASSIGNMENT_MENU_ID') || define('EMP_ASSIGNMENT_MENU_ID', 414);
 defined('REQUISITION_MENU_ID') || define('REQUISITION_MENU_ID', 54);
 defined('REQ_STATUS_REASON_MENU_ID')  || define('REQ_STATUS_REASON_MENU_ID', 415);
 
-define('EMPLOYEE_MENU_ID', 14);
-
 defined('PAYFREQUENCY_MENU_ID')      || define('PAYFREQUENCY_MENU_ID', 117);
 defined('REMUNERATIONBASIS_MENU_ID') || define('REMUNERATIONBASIS_MENU_ID', 118);
 defined('ENTRYMODE_MENU_ID')         || define('ENTRYMODE_MENU_ID', 303);
@@ -897,3 +895,7 @@ defined('EMPPAYMENTCARD_MENU_ID')  || define('EMPPAYMENTCARD_MENU_ID', 431);
 
 // Sprint I Batch 1: Title Menu IDs
 defined('TITLE_MENU_ID') || define('TITLE_MENU_ID', 258);
+
+// Sprint I Batch 2: Employee Menu IDs
+defined('EMPLOYEE_MENU_ID') || define('EMPLOYEE_MENU_ID', 14);
+defined('SECURE_AVATAR_PATH') || define('SECURE_AVATAR_PATH', DATA_PATH . '/uploads/profile');

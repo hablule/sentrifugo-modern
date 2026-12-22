@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-12-15 06:17:00 GMT
+ * Generated on: 2026-12-22 11:27:12 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -754,8 +754,7 @@ return array (
       'employee' => 
       array (
         'addaction' => true,
-        'addemppopupaction' => true,
-        'changeorgheadaction' => true,
+        'avataraction' => true,
         'changereportingmanageraction' => true,
         'deleteaction' => true,
         'editaction' => true,
@@ -768,6 +767,7 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'uploadexcelaction' => true,
         'viewaction' => true,
       ),
@@ -1991,6 +1991,8 @@ return array (
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'user' => 
@@ -2845,8 +2847,7 @@ return array (
       'employee' => 
       array (
         'addaction' => true,
-        'addemppopupaction' => true,
-        'changeorgheadaction' => true,
+        'avataraction' => true,
         'changereportingmanageraction' => true,
         'deleteaction' => true,
         'editaction' => true,
@@ -2859,6 +2860,7 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'employeeleavetypes' => 
@@ -3618,6 +3620,8 @@ return array (
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'user' => 
@@ -4020,8 +4024,7 @@ return array (
       'employee' => 
       array (
         'addaction' => true,
-        'addemppopupaction' => true,
-        'changeorgheadaction' => true,
+        'avataraction' => true,
         'changereportingmanageraction' => true,
         'deleteaction' => true,
         'editaction' => true,
@@ -4034,6 +4037,7 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'feedforwardemployee' => 
@@ -4706,8 +4710,7 @@ return array (
       'employee' => 
       array (
         'addaction' => true,
-        'addemppopupaction' => true,
-        'changeorgheadaction' => true,
+        'avataraction' => true,
         'changereportingmanageraction' => true,
         'deleteaction' => true,
         'editaction' => true,
@@ -4720,6 +4723,7 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'employeeleavetypes' => 
@@ -5052,6 +5056,8 @@ return array (
         'addpopupaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'user' => 
@@ -5300,8 +5306,7 @@ return array (
       'employee' => 
       array (
         'addaction' => true,
-        'addemppopupaction' => true,
-        'changeorgheadaction' => true,
+        'avataraction' => true,
         'changereportingmanageraction' => true,
         'deleteaction' => true,
         'editaction' => true,
@@ -5314,6 +5319,7 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'index' => 
@@ -5766,8 +5772,7 @@ return array (
       'employee' => 
       array (
         'addaction' => true,
-        'addemppopupaction' => true,
-        'changeorgheadaction' => true,
+        'avataraction' => true,
         'changereportingmanageraction' => true,
         'deleteaction' => true,
         'editaction' => true,
@@ -5780,6 +5785,7 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'uploadexcelaction' => true,
         'viewaction' => true,
       ),
