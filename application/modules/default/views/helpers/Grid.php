@@ -1006,42 +1006,6 @@ class Zend_View_Helper_Grid extends Zend_View_Helper_Abstract
 										</div>'];
 				}
 			}
-
-			if ($dataArray['objectname'] == 'employee' and  $dataArray['objectId'] == 'employee') {
-
-				$auth = Zend_Auth::getInstance();
-				if ($auth->hasIdentity()) {
-					$loginUserId = $auth->getStorage()->read()->id;
-					$loginuserGroup = $auth->getStorage()->read()->group_id;
-					$loginuserRole = $auth->getStorage()->read()->emprole;
-				}
-				$edit_str = '<a  id="edit{{id}}" href= "' . BASE_URL . 'employee/edit/id/{{id}}" name="{{id}}" class="sprite edit"  title=\'Edit\'></a>';
-				$view_str = '<a  id="view{{id}}" href= "' . BASE_URL . 'employee/view/id/{{id}}" class="sprite view"  title=\'View\'></a>';
-
-				$extra['action'] = ['name' => 'edit', 'value' => '<div class="grid-action-align">
-								' . ((in_array('view', $actions_arr) ? $view_str : '')) . '
-								' . ((in_array('edit', $actions_arr) ? $edit_str : '')) . '
-
-							</div>'];
-			}
-			if ($dataArray['objectname'] == 'title') {
-				$auth = Zend_Auth::getInstance();
-				if ($auth->hasIdentity()) {
-					$loginUserId = $auth->getStorage()->read()->id;
-					$loginuserGroup = $auth->getStorage()->read()->group_id;
-					$loginuserRole = $auth->getStorage()->read()->emprole;
-				}
-				// Zend_Debug::dump($dataArray);
-				$edit_str = '<a href= "' . BASE_URL . 'title/edit/id/{{id}}" name="{{id}}" class="sprite edit"  title=\'Edit\'></a>';
-				$view_str = '<a href= "' . BASE_URL . 'title/view/id/{{id}}" class="sprite view"  title=\'View\'></a>';
-				// $delete_str = '<a id="del{{id}}" name="{{id}}" onclick= changestatus(\'' . $dataArray['objectname'] . '\',\'{{id}}\',\'' . $msgdta . '\')	href= javascript:void(0) title=\'Delete\' class="sprite delete" ></a>';
-
-				$extra['action'] = ['name' => 'edit', 'value' => '<div class="grid-action-align">
-								' . ((in_array('view', $actions_arr) ? $view_str : '')) . '
-								' . ((in_array('edit', $actions_arr) ? $edit_str : '')) . '
-
-							</div>'];
-			}
 			if ($dataArray['objectname'] == 'doctype') {
 				$actions_arr = $controllers_arr[$actionsobjname . "controller.php"]['actions'];
 				$edit_str = '<a id="edit{{doctype_id}}" href= "' . BASE_URL . $dataArray['objectname'] . '/edit/id/{{doctype_id}}" name="{{doctype_id}}" class="sprite edit"  title=\'Edit\'></a>';
@@ -1084,22 +1048,6 @@ class Zend_View_Helper_Grid extends Zend_View_Helper_Abstract
 				}
 				// Zend_Debug::dump($dataArray);
 				$checkbox = '<a><input type="checkbox" value="{{id}}"  class="check1"  id="emp{{id}}"/></a>';
-
-				$extra['action'] = ['name' => 'edit', 'value' => '<div class="grid-action-align">
-							
-								' . ((in_array('view', $actions_arr) ? $checkbox : '')) . '
-
-							</div>'];
-			}
-			if ($dataArray['objectname'] == 'employee' and  $dataArray['objectId'] == 'emp') {
-				$auth = Zend_Auth::getInstance();
-				if ($auth->hasIdentity()) {
-					$loginUserId = $auth->getStorage()->read()->id;
-					$loginuserGroup = $auth->getStorage()->read()->group_id;
-					$loginuserRole = $auth->getStorage()->read()->emprole;
-				}
-				// Zend_Debug::dump($dataArray);
-				$checkbox = '<a><input type="checkbox" value="{{id}}"  class="check1"  /></a>';
 
 				$extra['action'] = ['name' => 'edit', 'value' => '<div class="grid-action-align">
 							
@@ -1492,30 +1440,7 @@ class Zend_View_Helper_Grid extends Zend_View_Helper_Abstract
 				$output .= "<a href='" . BASE_URL . 'exit' . '/' . $name . '/' . $action . "'><input type='button' title = 'Add' value='Add Record' class='sprite addrecord' /></a>";
 			}
 
-			/* elseif ($name == 'timetable') {
-				$output .= "<a href='" . BASE_URL . 'exit' . '/' . $name . '/' . $action . "'><input type='button' title = 'Add' value='Add Record' class='sprite addrecord' /></a>";
-			} */ elseif ($objectId == 'emp') {
-				$output .= "";
-			} elseif ($objectId == 'employee') {
-				$output .= "";
-			}
-
-
-			// elseif($name == 'doctype'){
-			// 	$output .= "<a href='" . BASE_URL . $name . '/add' . "'><input type='button' title = 'Add' value='Add Record' class='sprite addrecord' /></a>";
-			// } 
-			// elseif($name == 'location'){
-			// 	$output .= "<a href='" . BASE_URL . $name . '/add' . "'><input type='button' title = 'Add' value='Add Record' class='sprite addrecord' /></a>";
-			// }
-			// elseif ($objectId == 'report') {
-			// 	$output ='';
-			// } 
-
-
-
-
-
-
+			
 			elseif ($name == 'addperk') {
 				$output .= "<a href='" . BASE_URL . 'addperk/perk' . "'><input type='button' title = 'Add' value='Add Record' class='sprite addrecord' /></a>";
 			} elseif ($name == 'allexitproc') {

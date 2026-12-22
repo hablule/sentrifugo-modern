@@ -21,7 +21,7 @@
 
 class Default_Model_Myemployees extends Zend_Db_Table_Abstract
 {
-	protected $_name = 'main_employees';
+	protected $_name = 'main_employee';
     protected $_primary = 'id';
 	
 	public function getEmployeesData($sort, $by, $pageNo, $perPage,$searchQuery)
@@ -33,9 +33,9 @@ class Default_Model_Myemployees extends Zend_Db_Table_Abstract
 		
 		$employeesData = $this->select()
     					   ->setIntegrityCheck(false)	 
-						   ->from(['e' => 'main_employees'],['id'=>'e.user_id'])
-						   ->joinInner(['u'=>'main_employees'],'e.reporting_manager=u.id',['reportingmanager'=>'u.userfullname'])
-						   ->joinInner(['mu'=>'main_employees'],'e.user_id=mu.id',['empId'=>'mu.employeeId','empname'=>'mu.userfullname','empemail'=>'mu.emailaddress'])
+						   ->from(['e' => 'main_employee'],['id'=>'e.user_id'])
+						   ->joinInner(['u'=>'main_employee'],'e.reporting_manager=u.id',['reportingmanager'=>'u.userfullname'])
+						   ->joinInner(['mu'=>'main_employee'],'e.user_id=mu.id',['empId'=>'mu.employeeId','empname'=>'mu.userfullname','empemail'=>'mu.emailaddress'])
 						   ->joinInner(['b'=>'main_businessunits'],'e.businessunit_id=b.id',['businessunit'=>'b.unitname'])
 						   ->joinInner(['d'=>'main_departments'],'e.department_id=d.id',['department'=>'d.deptname'])
 						   ->joinLeft(['j'=>'main_jobtitles'],'e.jobtitle_id=j.id',['jobtitle'=>'j.jobtitlename'])
@@ -63,7 +63,7 @@ class Default_Model_Myemployees extends Zend_Db_Table_Abstract
 			return 'update';
 		} else {
 			$this->insert($data);
-			$id=$this->getAdapter()->lastInsertId('main_employees');
+			$id=$this->getAdapter()->lastInsertId('main_employee');
 			return $id;
 		}
 		

@@ -168,7 +168,7 @@ class Default_Model_Shortlistedcandidates extends Zend_Db_Table_Abstract
 		$db = Zend_Db_Table::getDefaultAdapter();	
 		
 		$intervwData = $db->query("select *,u.userfullname as interviewer,ct.city,s.state,c.country from main_interviewrounddetails i 
-									left join main_employees u on u.id = i.interviewer_id
+									left join main_employee u on u.id = i.interviewer_id
 									left join main_countries c on c.country_id_org = i.int_country
 									left join main_states s on s.state_id_org = i.int_state
 									left join main_cities ct on ct.city_org_id = i.int_city

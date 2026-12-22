@@ -36,7 +36,7 @@ class Default_Model_Trainingandcertificationdetails extends Zend_Db_Table_Abstra
 		->setIntegrityCheck(false)
 		->from(['ec' => 'main_empcertification'], ['id'=>'ec.empcertification_id','trainingname'=>'ec.trainingname','offeredby'=>'ec.offeredby','summaryofcourse'=>'ec.summaryofcourse','description'=>'ec.description','emp_id' => 'ec.emp_id', 'issueddate'=> 'DATE_FORMAT(ec.issueddate,"'.DATEFORMAT_MYSQL.'")', 'expirydate'=> 'DATE_FORMAT(ec.expirydate,"'.DATEFORMAT_MYSQL.'")','isactive'=>'if(ec.isactive="N","No","Yes")'])
 		->joinLeft(['mc' => 'main_certificate'], "ec.certificate_id =mc.certificate_id ", ['cert_name' => 'mc.name'])
-		->joinLeft(['e' => 'main_employees'], "ec.emp_id = e.id ", ['userfullname' => 'e.userfullname'])
+		->joinLeft(['e' => 'main_employee'], "ec.emp_id = e.id ", ['userfullname' => 'e.userfullname'])
 		->joinLeft(['cp' => 'main_certprovider'], "ec.certprovider_id = cp.certprovider_id ", ['provider' => 'cp.name'])
 		->where($where)
 		->order("$by $sort")
@@ -126,7 +126,7 @@ class Default_Model_Trainingandcertificationdetails extends Zend_Db_Table_Abstra
 		->setIntegrityCheck(false)
 		->from(['ec' => 'main_empcertification'], ['id'=>'ec.empcertification_id','trainingname'=>'ec.trainingname','offeredby'=>'ec.offeredby','summaryofcourse'=>'ec.summaryofcourse','description'=>'ec.description','emp_id' => 'ec.emp_id', 'issueddate'=> 'DATE_FORMAT(ec.issueddate,"'.DATEFORMAT_MYSQL.'")', 'expirydate'=> 'DATE_FORMAT(ec.expirydate,"'.DATEFORMAT_MYSQL.'")','isactive'=>'if(ec.isactive="N","No","Yes")'])
 		->joinLeft(['mc' => 'main_certificate'], "ec.certificate_id =mc.certificate_id ", ['cert_name' => 'mc.name'])
-		->joinLeft(['e' => 'main_employees'], "ec.emp_id = e.id ", ['userfullname' => 'e.userfullname'])
+		->joinLeft(['e' => 'main_employee'], "ec.emp_id = e.id ", ['userfullname' => 'e.userfullname'])
 		->joinLeft(['cp' => 'main_certprovider'], "ec.certprovider_id = cp.certprovider_id ", ['provider' => 'cp.name'])
 		->where('ec.empcertification_id='.$id);
 		return $this->fetchAll($select)->toArray();

@@ -113,7 +113,7 @@ class Expenses_Model_Categories extends Zend_Db_Table_Abstract
 		->from(['c' => 'expense_categories'],['c.*','created_date'=>'DATE_FORMAT(created_date,"'.DATEFORMAT_MYSQL.'")','expense_category_name'=>'c.expense_category_name'])
 	    ->joinInner(['u'=>'main_users'], "u.id = c.createdby and
 	    u.isactive = 1",['id'=>'c.id'])
-		->joinInner(['e'=>'main_employees'],'u.empid = e.id',['userfullname'=>
+		->joinInner(['e'=>'main_employee'],'u.empid = e.id',['userfullname'=>
 	    'e.userfullname'])
 		->where($where)
 		->order("$by $sort")

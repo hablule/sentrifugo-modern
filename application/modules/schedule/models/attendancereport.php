@@ -20,8 +20,8 @@ class Schedule_Model_Attendancereport extends Zend_Db_Table_Abstract
             ->joinLeft(['tm' => 'main_time_table'], 'tm.time_id=att.shift_id')
             ->joinLeft(['lv' => 'main_leaverequest'], 'lv.id = att.leave_id')
             ->joinLeft(['lt' => 'main_employeeleavetypes'], 'lv.leavetypeid = lt.id')
-            ->joinInner(['em' => 'main_employees'], 'att.emp_id = em.id')
-            // ->joinInner(array('usr' => 'main_employees'), 'em.id = usr.id')
+            ->joinInner(['em' => 'main_employee'], 'att.emp_id = em.id')
+            // ->joinInner(array('usr' => 'main_employee'), 'em.id = usr.id')
             ->where($where)
             ->order("$by $sort ")
             ->limitPage($pageNo, $perPage);
@@ -147,8 +147,8 @@ class Schedule_Model_Attendancereport extends Zend_Db_Table_Abstract
                 'Shift' => 'tt.name', 'Emp_ID' => 'emp.id', 'Employee Name' => 'usr.userfullname', 'Department' => 'COALESCE(d.name,"------------")','Businessunit'=>'COALESCE(bu.name,"------------")',
                 'Branch' => 'b.branch', 'Start' => 'DATE_FORMAT(att.user_start,"%h:%i %p")', 'End' => 'DATE_FORMAT(att.user_end,"%h:%i %p")'
             ])
-            ->joinInner(['emp' => 'main_employees'], 'att.emp_id = emp.id', '')
-            ->joinInner(['usr' => 'main_employees'], 'usr.id = emp.id', '')
+            ->joinInner(['emp' => 'main_employee'], 'att.emp_id = emp.id', '')
+            ->joinInner(['usr' => 'main_employee'], 'usr.id = emp.id', '')
 
             ->joinInner(['ep' => 'main_empposition'], 'ep.employee_id = emp.id', '')
             ->joinLeft(['d' => 'main_department'], 'ep.department_id = d.department_id', '')
@@ -208,14 +208,14 @@ class Schedule_Model_Attendancereport extends Zend_Db_Table_Abstract
 
         $getdata = $this->select()
             ->setIntegrityCheck(false)
-            ->from(['emp' => 'main_employees'], [
+            ->from(['emp' => 'main_employee'], [
                 'Date' => 'att.datetime', 'Schedule' => 'sch.schedule_name','Division'=>'COALESCE(div.name,"------------")','Section'=>'COALESCE(sec.name,"------------")','Project'=>'COALESCE(pro.name,"------------")','Team'=>'COALESCE(tm.name,"------------")',
                 'Shift' => 'tt.name', 'Emp_ID' => 'emp.id', 'Employee Name' => 'usr.userfullname',
                 'Department' => 'COALESCE(d.name,"------------")', 'Branch' => 'b.branch','Businessunit'=>'COALESCE(bu.name,"------------")',
                 'Start' => 'if(att.start_status="Dayoff","",att.start_status)', 'End' => 'if(att.end_status="Dayoff","",att.end_status)'
             ])
             ->joinInner(['att' => 'main_attendance'], 'att.emp_id = emp.id', '')
-            ->joinInner(['usr' => 'main_employees'], 'usr.id = emp.id', '')
+            ->joinInner(['usr' => 'main_employee'], 'usr.id = emp.id', '')
 
             ->joinInner(['ep' => 'main_empposition'], 'ep.employee_id = emp.id', '')
             ->joinLeft(['d' => 'main_department'], 'ep.department_id = d.department_id', '')
@@ -279,8 +279,8 @@ class Schedule_Model_Attendancereport extends Zend_Db_Table_Abstract
                 'Date' => 'att.datetime', 'Schedule' => 'sch.schedule_name','Businessunit'=>'COALESCE(bu.name,"------------")','Division'=>'COALESCE(div.name,"------------")','Section'=>'COALESCE(sec.name,"------------")','Project'=>'COALESCE(pro.name,"------------")','Team'=>'COALESCE(tm.name,"------------")',
                 'Shift' => 'tt.name', 'Emp_ID' => 'emp.id', 'Employee Name' => 'usr.userfullname', 'Branch' => 'b.branch','Department' => 'COALESCE(d.name,"------------")', 'Start' => 'att.start_status', 'End' => 'att.end_status'
             ])
-            ->joinInner(['emp' => 'main_employees'], 'att.emp_id = emp.id', '')
-            ->joinInner(['usr' => 'main_employees'], 'usr.id = emp.id', '')
+            ->joinInner(['emp' => 'main_employee'], 'att.emp_id = emp.id', '')
+            ->joinInner(['usr' => 'main_employee'], 'usr.id = emp.id', '')
 
 
             ->joinInner(['ep' => 'main_empposition'], 'ep.employee_id = emp.id', '')
@@ -345,8 +345,8 @@ class Schedule_Model_Attendancereport extends Zend_Db_Table_Abstract
                 'Branch' => 'b.branch', 'Start' => 'if(att.start_status="Late",DATE_FORMAT(TIMEDIFF(att.shift_start,att.user_start),"%H:%i"),"")',
                 'End' => 'if(att.end_status="Left Early",DATE_FORMAT(TIMEDIFF(att.user_end,att.shift_end),"%H:%i"),"")'
             ])
-            ->joinInner(['emp' => 'main_employees'], 'att.emp_id = emp.id', '')
-            ->joinInner(['usr' => 'main_employees'], 'usr.id = emp.id', '')
+            ->joinInner(['emp' => 'main_employee'], 'att.emp_id = emp.id', '')
+            ->joinInner(['usr' => 'main_employee'], 'usr.id = emp.id', '')
 
             ->joinInner(['ep' => 'main_empposition'], 'ep.employee_id = emp.id', '')
             ->joinLeft(['d' => 'main_department'], 'ep.department_id = d.department_id', '')

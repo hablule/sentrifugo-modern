@@ -22,7 +22,7 @@
 
 class Default_Model_Employeeh extends Zend_Db_Table_Abstract
 {
-    protected $_name = 'main_employees';
+    protected $_name = 'main_employee';
     protected $_primary = 'id';
 
     public function getEmpData($sort2, $by2, $perPage2, $pageNo2, $searchData2, $call2, $dashboardcall2,$a='', $b='',$c='',$d='',$managerid='',$loginUserId = null,$limit = null,$offset = null,$search_val = null,$search_str = null,$role_id = null,$empids = null,$perm = null,$searchQuery2 = null)
@@ -57,7 +57,7 @@ class Default_Model_Employeeh extends Zend_Db_Table_Abstract
 
         $EmpData = $this->select()
             ->setIntegrityCheck(false)
-            ->from(['e' => 'main_employees'], ['e.*','date_of_joining' => 'DATE_FORMAT(e.date_of_joining,"'.DATEFORMAT_MYSQL.'")'])
+            ->from(['e' => 'main_employee'], ['e.*','date_of_joining' => 'DATE_FORMAT(e.date_of_joining,"'.DATEFORMAT_MYSQL.'")'])
             ->joinLeft(['u' => 'main_users'], 'e.id=u.empid', ['user_id' => 'u.id'])
             ->joinLeft(['ur' => 'main_userrole'], 'u.id=ur.user_id', ['userrole_id' => 'ur.userrole_id'])
             ->joinLeft(['r' => 'main_role'], 'ur.role_id=r.id', ['role' => 'GROUP_CONCAT(r.name)'])

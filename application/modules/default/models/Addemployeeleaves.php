@@ -118,7 +118,7 @@ class Default_Model_Addemployeeleaves extends Zend_Db_Table_Abstract
     //         {
     //             $select = $this->select()
     //                         ->setIntegrityCheck(false)
-    //                         ->from(array('e' => 'main_employees'),array('e.id',,'e.userfullname','e.firstname','e.lastname','e.employeeId','e.department_id'))
+    //                         ->from(array('e' => 'main_employee'),array('e.id',,'e.userfullname','e.firstname','e.lastname','e.employeeId','e.department_id'))
     //                         ->joinLeft(array('r'=>ROLE_ARRAY['tablename']), 'e.emprole=r.'.ROLE_ARRAY['colid'].'')
     //                         ->joinLeft(array('el'=>'main_employeeleaves'), 'el.user_id=e.id',array('el.emp_leave_limit','el.used_leaves','el.alloted_year','el.createddate','el.isleavetrasnferset'))
     //                         ->where('e.isactive = 1 and e.department_id in ('.$dept_id.') and e.id!='.$loginUserId.' and r.'.ROLE_ARRAY['colgroupid'].' NOT IN ('.MANAGEMENT_GROUP.','.USERS_GROUP.')')

@@ -60,13 +60,13 @@ class Default_Model_Heirarchy extends Zend_Db_Table_Abstract
 		// $where .= " AND ur.role_id IN(".$roles.")";	
 		$ert = "SELECT e.id,e.profileimg,
 							   concat(e.userfullname,GROUP_CONCAT(p.name)) as name
-							   FROM main_employees e
+							   FROM main_employee e
         left JOIN main_users u ON u.empid = e.id
         left JOIN main_userrole ur ON ur.user_id = u.id
         left JOIN main_role r ON r.id = ur.role_id
         left JOIN main_title t ON e.title_id = t.id
         left join main_empposition ep on ep.employee_id=e.id
-        Left join main_employees el on ep.reportto_id=el.id
+        Left join main_employee el on ep.reportto_id=el.id
         left JOIN main_position p ON p.id=ep.position_id
         left JOIN main_jobtitle jt ON jt.id=ep.jobtitle_id
 		
@@ -89,13 +89,13 @@ class Default_Model_Heirarchy extends Zend_Db_Table_Abstract
 			$where .= " AND ur.role_id IN(" . $roles . ")";
 		$empData = $db->query("SELECT e.id,e.profileimg,
 		concat(e.userfullname,GROUP_CONCAT(p.name)) as name
-		FROM main_employees e
+		FROM main_employee e
 				left JOIN main_users u ON u.empid = e.id
 				left JOIN main_userrole ur ON ur.user_id = u.id
 				left JOIN main_role r ON r.id = ur.role_id
 				left JOIN main_title t ON e.title_id = t.id
 				left join main_empposition ep on ep.employee_id=e.id
-				Left join main_employees el on ep.reportto_id=el.id
+				Left join main_employee el on ep.reportto_id=el.id
 				left JOIN main_position p ON p.id=ep.position_id
 				left JOIN main_jobtitle jt ON jt.id=ep.jobtitle_id
 											WHERE " . $where . "    Group BY e.id ORDER BY name ASC");

@@ -51,7 +51,7 @@ class Exit_Model_Exitproc extends Zend_Db_Table_Abstract
 			$res = $this->select()
 				->setIntegrityCheck(false)
 				->from(['ep' => $this->_name],'ep.*')
-				->joinInner(['u' => 'main_employees'],'u.id = ep.employee_id',['e.*'])
+				->joinInner(['u' => 'main_employee'],'u.id = ep.employee_id',['e.*'])
 				->joinInner(['et' => 'main_exit_types'],'et.id = ep.exit_type_id',['et.exit_type'])
 				->joinInner(['econfig' => 'main_exit_settings'],'econfig.businessunit_id = u.businessunit_id AND econfig.department_id = u.department_id'.$join,['econfig.id as econfigId','econfig.businessunit_id','econfig.department_id','econfig.l2_manager','econfig.hr_manager','econfig.sys_admin','econfig.general_admin','econfig.finance_manager'])
 				->where('ep.employee_id ='.$userId.' AND u.isactive = 1'.$cond);
@@ -222,7 +222,7 @@ class Exit_Model_Exitproc extends Zend_Db_Table_Abstract
 			$res = $this->select()
 				->setIntegrityCheck(false)
 				->from(['e' => $this->_name],['e.id','date(e.createddate) as initiateddate',$columns])
-				->joinInner(['emp'=> 'main_employees'],'e.employee_id = emp.id',['emp.*']);
+				->joinInner(['emp'=> 'main_employee'],'e.employee_id = emp.id',['emp.*']);
 			if(!empty($configWhere))
 				$res = $res->joinInner(['econfig' => 'main_exit_types'],'econfig.id = e.exit_type_id',['econfig.createddate as created_date','econfig.exit_type as exit_type']);
 

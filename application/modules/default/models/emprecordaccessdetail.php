@@ -23,8 +23,8 @@ class Default_Model_emprecordaccessdetail extends Zend_Db_Table_Abstract{
             ->setIntegrityCheck(false)
             ->from(['ad' => 'main_emprecordacessdetail'],['ad.emprecordaccess_id as emprecordaccess_id','ad.description as description','if(ad.isactive="Y","Yes","No") as isactive','ad.emprecordacessdetail_id as id'])
 			->joinInner(['ra'=>'main_emprecordaccess'], 'ra.emprecordaccess_id=ad.emprecordaccess_id',['ra.emprecordaccess_id','recordname'=>'ra.description'])
-			// ->joinInner(array('e'=>'main_employees'), 'e.id=ad.emp_id',array('e.emp_id'=>'e.id','userfullname'=>'e.userfullname'))
-			->joinInner(['u'=>'main_employees'], 'u.id=ad.emp_id',['emp_id'=>'u.id','userfullname'=>'u.userfullname'])
+			// ->joinInner(array('e'=>'main_employee'), 'e.id=ad.emp_id',array('e.emp_id'=>'e.id','userfullname'=>'e.userfullname'))
+			->joinInner(['u'=>'main_employee'], 'u.id=ad.emp_id',['emp_id'=>'u.id','userfullname'=>'u.userfullname'])
             ->order("$by $sort")
             ->where($where)
             ->limitPage($pageNo, $perPage);
@@ -139,7 +139,7 @@ class Default_Model_emprecordaccessdetail extends Zend_Db_Table_Abstract{
             ->setIntegrityCheck(false)
             ->from(['ad' => 'main_emprecordacessdetail'],['ad.emprecordaccess_id as emprecordaccess_id','ad.description as description','if(ad.isactive="Y","Yes","No") as isactive','ad.emprecordacessdetail_id as id'])
 			->joinInner(['ra'=>'main_emprecordaccess'], 'ra.emprecordaccess_id=ad.emprecordaccess_id',['ra.emprecordaccess_id','recordname'=>'ra.description'])
-			 ->joinInner(['e'=>'main_employees'], 'e.id=ad.emp_id',['e.emp_id'=>'e.id','userfullname'=>'e.userfullname'])
+			 ->joinInner(['e'=>'main_employee'], 'e.id=ad.emp_id',['e.emp_id'=>'e.id','userfullname'=>'e.userfullname'])
             ->where("emprecordacessdetail_id=".$id);
             return $this->fetchRow($bank)->toArray();
         }

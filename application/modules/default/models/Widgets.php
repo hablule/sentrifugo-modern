@@ -117,7 +117,7 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 			if ($isOrganizationHead != 1) {
 			}
 			$whereStr .= " and e.isactive = 1";
-			$qryStr = "select * from main_users where id in (Select p.emp_id from main_emppersonaldetails p inner join main_employees e on p.emp_id = e.id  where day(now()) = day(p.dob) and month(now()) = month(p.dob) " . $whereStr . ")";
+			$qryStr = "select * from main_users where id in (Select p.emp_id from main_emppersonaldetails p inner join main_employee e on p.emp_id = e.id  where day(now()) = day(p.dob) and month(now()) = month(p.dob) " . $whereStr . ")";
 			$qry = $db->query($qryStr);
 			$res = $qry->fetchAll();
 			return $res;
@@ -516,13 +516,13 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 			} else if ($id == 43) {
 				$queryStr = "   select holidayname param2,DATE_FORMAT(h.holidaydate,'" . DATEFORMAT_MYSQL . "') as param1 from main_holidaydates as h
 								LEFT JOIN main_holidaygroups AS hg ON hg.id=h.groupid ";
-				$where = " WHERE (h.isactive = 1 AND hg.isactive=1 AND h.groupid in (SELECT holiday_group FROM main_employees AS e WHERE (isactive = 1 AND user_id =$loginUserId)) AND h.holidayyear = year(now()))	ORDER BY h.holidaydate DESC ";
+				$where = " WHERE (h.isactive = 1 AND hg.isactive=1 AND h.groupid in (SELECT holiday_group FROM main_employee AS e WHERE (isactive = 1 AND user_id =$loginUserId)) AND h.holidayyear = year(now()))	ORDER BY h.holidaydate DESC ";
 				$queryStr .= $where . $limit;
 				$res_array = $db->query($queryStr)->fetchAll();
 
 				$countQuery = " select count(holidayname) count from main_holidaydates as h
 								LEFT JOIN main_holidaygroups AS hg ON hg.id=h.groupid ";
-				//$where =" WHERE (h.isactive = 1 AND hg.isactive=1 AND h.groupid in (SELECT holiday_group FROM main_employees AS e WHERE (isactive = 1 AND user_id =$loginUserId)) AND h.holidayyear = year(now()))	";
+				//$where =" WHERE (h.isactive = 1 AND hg.isactive=1 AND h.groupid in (SELECT holiday_group FROM main_employee AS e WHERE (isactive = 1 AND user_id =$loginUserId)) AND h.holidayyear = year(now()))	";
 				//$where =" WHERE (h.isactive = 1 AND hg.isactive=1 )";
 				$countQuery .= $where;
 				$res_array["count"] = $db->query($countQuery)->fetch();
@@ -868,7 +868,7 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 		$loginGroupid = $session->group_id;
 		$db = Zend_Db_Table::getDefaultAdapter();
 		if ($loginUserId != 1) {
-			$join = " LEFT JOIN main_employees AS e ON e.businessunit_id = l.businessunit_id ";
+			$join = " LEFT JOIN main_employee AS e ON e.businessunit_id = l.businessunit_id ";
 			$con = " AND e.id = " . $loginUserId;
 		} else {
 			$con = '';
@@ -898,7 +898,7 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 		$db = Zend_Db_Table::getDefaultAdapter();
 
 		$qryStr = 'SELECT u.employeeId,u.emailaddress,j.jobtitlename,
-			if(u.contactnumber is null," ",u.contactnumber) as contact,u.profileimg,concat(if(p.prefix is null," ",p.prefix)," ",u.userfullname) as empname FROM main_employees e 
+			if(u.contactnumber is null," ",u.contactnumber) as contact,u.profileimg,concat(if(p.prefix is null," ",p.prefix)," ",u.userfullname) as empname FROM main_employee e 
 			INNER JOIN main_users u ON e.user_id = u.id 
 			left JOIN main_prefix p ON e.prefix_id = p.id left JOIN main_jobtitles j ON j.id = u.jobtitle_id
 			WHERE e.user_id = "' . $loginUserId . '" AND u.isactive IN (1,2,3,4,0) AND u.userstatus ="old";';

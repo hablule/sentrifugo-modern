@@ -342,7 +342,7 @@ class Default_Model_Reports extends Zend_Db_Table_Abstract
 		$db = Zend_Db_Table::getDefaultAdapter();
 		$query = "SELECT count(*) AS count
 					FROM main_department d
-					LEFT JOIN main_employees e ON d.representative_id = e.id			
+					LEFT JOIN main_employee e ON d.representative_id = e.id			
 					".$where." GROUP BY d.department_id";	
 		$result = $db->query($query)->fetchAll();
 		return count($result);
@@ -604,7 +604,7 @@ count(case when req_status = 'On hold' then (id) end) as onhold_req, count(case 
 	{
             $db = Zend_Db_Table::getDefaultAdapter();
             
-            $query = "SELECT count(`id`) as cnt ,YEAR(`date_of_leaving`) as yeear from main_employees where YEAR( `date_of_leaving`) >= YEAR(DATE_SUB(CURDATE(), INTERVAL 4 YEAR))
+            $query = "SELECT count(`id`) as cnt ,YEAR(`date_of_leaving`) as yeear from main_employee where YEAR( `date_of_leaving`) >= YEAR(DATE_SUB(CURDATE(), INTERVAL 4 YEAR))
  GROUP BY YEAR( `date_of_leaving`) ORDER BY YEAR( `date_of_leaving`) DESC;";
             $result = $db->query($query);
             $rows = $result->fetchAll();
@@ -637,7 +637,7 @@ count(case when req_status = 'On hold' then (id) end) as onhold_req, count(case 
 		$query = "select g.holidaycategory_id,g.name,count(distinct h.holiday_id) as datecount,count(distinct e.id) as empcount
 		          from main_holidaycategory as g 
                   left join main_holidaydates as h on h.holidaycategory_id = g.holidaycategory_id and h.isactive=1
-                  left join main_employees as e on e.holiday_group = g.holidaycategory_id and e.isactive=1
+                  left join main_employee as e on e.holiday_group = g.holidaycategory_id and e.isactive=1
                   where g.isactive =1 and h.holidayyear = year(now()) group by g.holidaycategory_id ORDER BY ".$sortby." ".$by." LIMIT ".$limitpage.", ".$perPage;
 				#die($query);
 		$result = $db->query($query);
@@ -655,7 +655,7 @@ count(case when req_status = 'On hold' then (id) end) as onhold_req, count(case 
 		$query = "select count(*) as count
 		          from main_holidaycategory as g 
                   left join main_holidaydates as h on h.holidaycategory_id = g.holidaycategory_id and h.isactive=1
-                  left join main_employees as e on e.holiday_group = g.holidaycategory_id and e.isactive=1
+                  left join main_employee as e on e.holiday_group = g.holidaycategory_id and e.isactive=1
                   where g.isactive = 1 and h.holidayyear = year(now()) group by g.holidaycategory_id ";
 		
 		$result = $db->query($query);

@@ -22,7 +22,7 @@ class Default_Model_emprole extends Zend_Db_Table_Abstract{
         $bank = $this->select()
             ->setIntegrityCheck(false)
             ->from(['er' => 'main_userrole'],['er.userrole_id as id','er.role_id','er.description','if(er.isactive="Y","Yes","No") as isactive'])
-            ->joinLeft(['e' => 'main_employees'], "er.user_id =e.id", ['emp_id' => 'e.id','userfullname'=>'e.userfullname'])
+            ->joinLeft(['e' => 'main_employee'], "er.user_id =e.id", ['emp_id' => 'e.id','userfullname'=>'e.userfullname'])
             ->joinLeft(['r' => 'main_role'], "er.role_id =r.id", ['role_id' => 'r.id','rolename'=>'r.name'])
             
             ->order("$by $sort")
@@ -186,7 +186,7 @@ class Default_Model_emprole extends Zend_Db_Table_Abstract{
         $bank = $this->select()
             ->setIntegrityCheck(false)
             ->from(['er' => 'main_userrole'],['er.userrole_id as id','er.role_id','er.description','if(er.isactive="Y","Yes","No") as isactive','er.*'])                       
-            ->joinLeft(['e' => 'main_employees'], "er.user_id =e.id", ['emp_id' => 'e.id','userfullname'=>'e.userfullname'])
+            ->joinLeft(['e' => 'main_employee'], "er.user_id =e.id", ['emp_id' => 'e.id','userfullname'=>'e.userfullname'])
             ->joinLeft(['r' => 'main_role'], "er.role_id =r.id", ['role_id' => 'r.id','rolename'=>'r.name'])
             ->where('er.userrole_id= '.$id);
             return $this->fetchRow($bank)->toArray();

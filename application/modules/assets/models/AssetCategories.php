@@ -306,7 +306,7 @@ class Assets_Model_AssetCategories extends Zend_Db_Table_Abstract
 	  $select = $this->select()
             ->setIntegrityCheck(false)
 		    ->from(['ac'=>'assets'],[])
-		    ->joinLeft(['mu'=>'main_employees']," mu.id=ac.allocated_to",['mu.userfullname','ac.created','ac.name'])
+		    ->joinLeft(['mu'=>'main_employee']," mu.id=ac.allocated_to",['mu.userfullname','ac.created','ac.name'])
 		    ->where('mu.isactive = 1  AND ac.isactive = 1 AND  mu.id ='.$userid.'');
 	
 		return $this->fetchAll($select)->toArray();

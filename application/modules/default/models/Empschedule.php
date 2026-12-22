@@ -107,7 +107,7 @@ class Default_Model_Empschedule extends Zend_Db_Table_Abstract
         ->setIntegrityCheck(false)
         ->from(['a' => 'main_schedule'], ['sch_id'=>'a.schedule_id','name' => 'a.name', 'startdate' => 'DATE_FORMAT(l.start_date,"'.DATEFORMAT_MYSQL.'")', 'enddate' => 'DATE_FORMAT(l.end_date,"'.DATEFORMAT_MYSQL.'")'])
         ->joinInner(['l' => 'main_empschedule'], "l.schedule_id = a.schedule_id ", ['id' => 'l.empschedule_id','isactive'=>'if(l.isactive="Y","Yes","No")'])
-        ->joinInner(['u'=>'main_employees'],'l.emp_id = u.id',['eid'=>'u.id'])
+        ->joinInner(['u'=>'main_employee'],'l.emp_id = u.id',['eid'=>'u.id'])
         ->order("$by $sort")
         ->where($where)
         ->limitPage($pageNo, $perPage);

@@ -39,7 +39,7 @@ class Default_Model_User extends Zend_Db_Table_Abstract
                 ['u' => $this->_name]
             )
             ->joinLeft(
-                ['e' => 'main_employees'],
+                ['e' => 'main_employee'],
                 'u.empid = e.id',
                 ['employee_id' => 'id', 'userfullname', 'profileimg' => 'e.profileimg']
             )->where('u.id = ?', (int)$id);
@@ -153,7 +153,7 @@ class Default_Model_User extends Zend_Db_Table_Abstract
                 ]
             )
             ->joinLeft(
-                ['e' => 'main_employees'],
+                ['e' => 'main_employee'],
                 'u.empid = e.id',
                 ['userfullname', 'profileimg' => 'e.profileimg']
             )
@@ -194,7 +194,7 @@ class Default_Model_User extends Zend_Db_Table_Abstract
                 ]
             )
             ->joinLeft(
-                ['e' => 'main_employees'],
+                ['e' => 'main_employee'],
                 'u.empid = e.id',
                 ['userfullname', 'profileimg' => 'e.profileimg']
             )

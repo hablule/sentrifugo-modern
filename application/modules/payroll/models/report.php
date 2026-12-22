@@ -117,13 +117,13 @@ class Payroll_Model_report extends Zend_Db_Table
     public function getemp()
     {
         $config = [
-            'name'=>'main_employees',
+            'name'=>'main_employee',
             'primary'=>'id'
         ];
         $table = new Zend_Db_Table($config);
         $emp = $table->select()
                      ->setIntegrityCheck(false)
-                     ->from('main_employees',['id','userfullname'])
+                     ->from('main_employee',['id','userfullname'])
                      ->where('isactive = 1 AND id!=0 AND id!=1');
                   
         return $table->fetchAll($emp)->toArray();

@@ -1195,7 +1195,7 @@ $bmeventemp = $attendance_model->getBmdataemp($values,$currentdate);
     att.user_start,
     att.user_end
 FROM
-    main_employees AS em
+    main_employee AS em
 INNER JOIN employees_summary AS emps
 ON
     emps.user_id = em.user_id

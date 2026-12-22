@@ -146,7 +146,7 @@ class Default_Model_Employeeleaves extends Zend_Db_Table_Abstract
 			->setIntegrityCheck(false)
 			->from(['ls' => 'main_leavesetting'], ['id' => 'ls.leave_setting_id', 'alloteddays' => 'ls.alloteddays', 'isactive' => 'if(ls.isactive="N","No","Yes")'])
 			->joinInner(['ml' => 'main_leave'], "ls.leave_id = ml.leave_id", ['leave_id' => 'ml.leave_id', 'leavecategory' => 'ml.leavecategory_id', 'name' => 'ml.name', 'isact' => 'ml.isactive', 'duarationtype' => 'ml.durationtype', 'paytype' => 'ml.paytype', 'description' => 'ml.description', 'baseperiod' => 'ml.baseperiod', 'approvedrequired' => 'if(ml.approvedrequired="N","No","Yes")', 'ispreset' => 'if(ml.ispreset="N","No","Yes")', 'isactivecheck' => 'ml.isactive', 'alloteddays' => 'ml.alloteddays', 'classPath' => 'ml.classPath', 'classfun' => 'ml.method', 'parameters' => 'ml.parameters'])
-			->joinInner(['u' => 'main_employees'], 'ls.emp_id=u.id', ['userfullname' => 'u.userfullname', 'useremail' => 'u.emailaddress'])
+			->joinInner(['u' => 'main_employee'], 'ls.emp_id=u.id', ['userfullname' => 'u.userfullname', 'useremail' => 'u.emailaddress'])
 			->joinLeft(['y' => 'main_fiscalyear'], 'y.year_id=ls.year_id', ['yearname' => 'y.name'])
 			->joinLeft(['p' => 'main_period'], 'p.period_id=ls.period_id', ['periodname' => 'p.name'])
 			->where('ls.leave_setting_id=' . $id . ' AND ls.isactive = "Y"');
@@ -158,7 +158,7 @@ class Default_Model_Employeeleaves extends Zend_Db_Table_Abstract
 			->setIntegrityCheck(false)
 			->from(['ls' => 'main_leavesetting'], ['id' => 'ls.leave_setting_id', 'alloteddays' => 'ls.alloteddays', 'isactive' => 'if(ls.isactive="N","No","Yes")'])
 			->joinInner(['ml' => 'main_leave'], "ls.leave_id = ml.leave_id", ['leave_id' => 'ml.leave_id', 'leavecategory' => 'ml.leavecategory_id', 'name' => 'ml.name', 'isact' => 'ml.isactive', 'duarationtype' => 'ml.durationtype', 'paytype' => 'ml.paytype', 'description' => 'ml.description', 'baseperiod' => 'ml.baseperiod', 'approvedrequired' => 'if(ml.approvedrequired="N","No","Yes")', 'ispreset' => 'if(ml.ispreset="N","No","Yes")', 'isactivecheck' => 'ml.isactive', 'classPath' => 'ml.classPath', 'classfun' => 'ml.method', 'parameters' => 'ml.parameters'])
-			->joinInner(['u' => 'main_employees'], 'ls.emp_id=u.id', ['userfullname' => 'u.userfullname', 'useremail' => 'u.emailaddress'])
+			->joinInner(['u' => 'main_employee'], 'ls.emp_id=u.id', ['userfullname' => 'u.userfullname', 'useremail' => 'u.emailaddress'])
 			->joinLeft(['y' => 'main_fiscalyear'], 'y.year_id=ls.year_id', ['yearname' => 'y.name'])
 			->joinLeft(['p' => 'main_period'], 'p.period_id=ls.period_id', ['periodname' => 'p.name'])
 			->where('ls.leave_setting_id=' . $id . ' AND ls.isactive = "Y"');
@@ -170,7 +170,7 @@ class Default_Model_Employeeleaves extends Zend_Db_Table_Abstract
 			->setIntegrityCheck(false)
 			->from(['ls' => 'main_leavesetting'], ['id' => 'ls.leave_setting_id', 'alloteddays' => 'ls.alloteddays', 'isactive' => 'if(ls.isactive="N","No","Yes")'])
 			->joinInner(['ml' => 'main_leave'], "ls.leave_id = ml.leave_id", ['leave_id' => 'ml.leave_id', 'leavecategory' => 'ml.leavecategory_id', 'name' => 'ml.name', 'isact' => 'ml.isactive', 'duarationtype' => 'ml.durationtype', 'paytype' => 'ml.paytype', 'description' => 'ml.description', 'baseperiod' => 'ml.baseperiod', 'approvedrequired' => 'if(ml.approvedrequired="N","No","Yes")', 'ispreset' => 'if(ml.ispreset="N","No","Yes")', 'isactivecheck' => 'ml.isactive', 'alloteddays' => 'ml.alloteddays', 'classPath' => 'ml.classPath', 'classfun' => 'ml.method', 'parameters' => 'ml.parameters'])
-			->joinInner(['u' => 'main_employees'], 'ls.emp_id=u.id', ['userfullname' => 'u.userfullname', 'useremail' => 'u.emailaddress'])
+			->joinInner(['u' => 'main_employee'], 'ls.emp_id=u.id', ['userfullname' => 'u.userfullname', 'useremail' => 'u.emailaddress'])
 			->joinLeft(['y' => 'main_fiscalyear'], 'y.year_id=ls.year_id', ['yearname' => 'y.name'])
 			->joinLeft(['p' => 'main_period'], 'p.period_id=ls.period_id', ['periodname' => 'p.name'])
 			->where('ls.emp_id=' . $user_id . ' AND ls.isactive = "Y" AND ml.isactive="Y"');

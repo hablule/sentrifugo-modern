@@ -208,7 +208,7 @@ class Assets_Model_Assets extends Zend_Db_Table_Abstract
 		$select = $this->select()
 		->setIntegrityCheck(false)
 		->from(['c'=>'assets_history'],['c.*'])
-		->joinLeft(['mc'=>'main_employees'],"mc.id = c.createdby ",['userfullname'=>'mc.userfullname'])
+		->joinLeft(['mc'=>'main_employee'],"mc.id = c.createdby ",['userfullname'=>'mc.userfullname'])
 		->where('c.isactive = 1 and asset_id = '.$id);
 		return $this->fetchAll($select)->toArray();
 	}

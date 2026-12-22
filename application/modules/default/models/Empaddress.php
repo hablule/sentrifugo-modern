@@ -139,7 +139,7 @@ class Default_Model_Empaddress extends Zend_Db_Table_Abstract{
 						->from(['a' => 'main_address'], ['address_id' => 'a.address_id', 'name' => 'a.name','typeid'=>'a.address_type_id','locationid'=>'a.location_id','iscurrent'=>'if(a.iscurrent="N",0,1)','isactive'=>'if(a.isactive="N",0,1)','isactivename'=>'if(a.isactive="N","No","Yes")'])
 						->joinInner(['l' => 'main_location'], "l.location_id = a.location_id ", ['location' => 'CONCAT(l.address1,",",l.address2,",",l.address3,",",l.address4)'])
 						->joinInner(['at' => 'main_address_type'], "at.address_type_id = a.address_type_id ", ['typename' => 'at.name'])
-                        ->joinLeft(['e' => 'main_employees'], "a.emp_id=e.id", ['emp_id' => 'e.id','userfullname'=>'e.userfullname'])
+                        ->joinLeft(['e' => 'main_employee'], "a.emp_id=e.id", ['emp_id' => 'e.id','userfullname'=>'e.userfullname'])
                         ->joinLeft(['comp' => 'main_company'], "a.company_id =comp.company_id", ['comp_id' => 'comp.company_id','comp_name'=>'comp.name'])
                         ->joinLeft(['bu' => 'main_sbunit'], "bu.sbunit_id =a.sbunit_id", ['sbunit_id' => 'bu.sbunit_id','sbunit_name'=>'bu.name'])
                         ->joinLeft(['di' => 'main_division'], "di.division_id =a.division_id", ['division_id' => 'di.division_id','div_name'=>'di.name'])

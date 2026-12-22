@@ -111,7 +111,7 @@ class Default_Model_Organisationinfo extends Zend_Db_Table_Abstract
 	public function getorghead_details()
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$query1 = "select id from main_employees where is_orghead = 1";
+		$query1 = "select id from main_employee where is_orghead = 1";
 		$result1 = $db->query($query1);
 		$row1 = $result1->fetch();
 		$head_id = $row1['id'];
@@ -138,7 +138,7 @@ class Default_Model_Organisationinfo extends Zend_Db_Table_Abstract
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
 		$query = "SELECT COUNT(*) as 'number'
-		FROM main_employees e
+		FROM main_employee e
 					where e.isactive=1;";
 		$result = $db->query($query)->fetchAll();
 		return $result;
@@ -238,16 +238,16 @@ class Default_Model_Organisationinfo extends Zend_Db_Table_Abstract
 		$empmodel = new Default_Model_Employee();
 		$oldRMData = $empmodel->getsingleEmployeeData($oldhead);
 		try {
-			$empQuery1 = "UPDATE main_employees SET reporting_manager = " . $newhead . ", modifieddate = '" . gmdate("Y-m-d H:i:s") . "', modifiedby = " . $loginUserId . " WHERE reporting_manager=" . $oldhead . " and isactive = 1 AND user_id <> " . $newhead . ";";
+			$empQuery1 = "UPDATE main_employee SET reporting_manager = " . $newhead . ", modifieddate = '" . gmdate("Y-m-d H:i:s") . "', modifiedby = " . $loginUserId . " WHERE reporting_manager=" . $oldhead . " and isactive = 1 AND user_id <> " . $newhead . ";";
 
 
 
 			if ($oldheadRM != '') {
-				$orgQuery1 = "UPDATE main_employees SET is_orghead = 0, reporting_manager= " . $oldheadRM . ", modifieddate = '" . gmdate("Y-m-d H:i:s") . "', modifiedby = " . $loginUserId . " WHERE user_id=" . $oldhead . " ;";
+				$orgQuery1 = "UPDATE main_employee SET is_orghead = 0, reporting_manager= " . $oldheadRM . ", modifieddate = '" . gmdate("Y-m-d H:i:s") . "', modifiedby = " . $loginUserId . " WHERE user_id=" . $oldhead . " ;";
 				$db->query($orgQuery1);
 			}
 
-			$orgQuery2 = "UPDATE main_employees SET is_orghead = 1,reporting_manager= 0, modifieddate = '" . gmdate("Y-m-d H:i:s") . "', modifiedby = " . $loginUserId . " WHERE user_id=" . $newhead . " ;";
+			$orgQuery2 = "UPDATE main_employee SET is_orghead = 1,reporting_manager= 0, modifieddate = '" . gmdate("Y-m-d H:i:s") . "', modifiedby = " . $loginUserId . " WHERE user_id=" . $newhead . " ;";
 
 			$db->query($orgQuery2);
 

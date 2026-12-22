@@ -35,7 +35,7 @@ class Default_Model_Empdeductive extends Zend_Db_Table_Abstract
         ->setIntegrityCheck(false)
         ->from(['el' => 'main_employeeload'], ['id'=>'el.employeeload_id','emp_id' => 'el.emp_id','empamount' => 'el.amount', 'load_id'=>'el.load_id','approved'=>'if(el.approved="N","No","Yes")','isactive'=>'if(el.isactive="Y","Yes","No")'])
             ->joinInner(['ml' => 'main_load'], "ml.load_id =el.load_id ", ['name' => 'ml.name','type' => 'ml.type','start' =>  'DATE_FORMAT(ml.start,"'.DATEFORMAT_MYSQL.'")','end' => 'DATE_FORMAT(ml.end,"'.DATEFORMAT_MYSQL.'")','amount' => 'ml.amount'])
-            ->joinLeft(['e' => 'main_employees'], "e.id = el.emp_id ", ['userfullname' => 'e.userfullname'])
+            ->joinLeft(['e' => 'main_employee'], "e.id = el.emp_id ", ['userfullname' => 'e.userfullname'])
             ->joinInner(['lc' => 'main_loadcategory'], "lc.load_category_id = ml.load_category_id ", ['c_name' => 'lc.name','c_description' => 'lc.description'])
             ->where($where)
             ->order("$by $sort")

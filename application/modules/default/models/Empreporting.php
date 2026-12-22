@@ -34,7 +34,7 @@ class Default_Model_Empreporting extends Zend_Db_Table_Abstract
     {
         $db = Zend_Db_Table::getDefaultAdapter();
         $query = " select distinct er.reporting_manager_id id,e.emp_name name 
-                   from main_emp_reporting er inner join main_employees e 
+                   from main_emp_reporting er inner join main_employee e 
                    on e.id = er.reporting_manager_id and e.isactive = 1
                    where er.isactive = 1";
         $result = $db->query($query);

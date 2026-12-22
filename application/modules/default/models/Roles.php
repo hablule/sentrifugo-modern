@@ -77,7 +77,7 @@ class Default_Model_Roles extends Zend_Db_Table_Abstract
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
 		$query = "select u.id,u.userfullname,u.emailaddress,r." . ROLE_ARRAY['colname'] . "
-                  from main_employees u 
+                  from main_employee u 
 				  inner join  main_users ue on  ue.empid=u.id
 				  inner join  main_userrole ur on  ur.user_id=ue.id
 				  inner join " . ROLE_ARRAY['tablename'] . " r on r." . ROLE_ARRAY['colid'] . " = ur.role_id 
@@ -87,7 +87,7 @@ class Default_Model_Roles extends Zend_Db_Table_Abstract
                   where u.isactive = 1 group by u.id 
                   union 
                   select u.id,u.userfullname,u.emailaddress,r." . ROLE_ARRAY['colname'] . " 
-                  from main_employees u 
+                  from main_employee u 
 				  inner join  main_users ue on  ue.empid=u.id
 				  inner join  main_userrole ur on  ur.user_id=ue.id
 				  inner join " . ROLE_ARRAY['tablename'] . " r on r." . ROLE_ARRAY['colid'] . " = ur.role_id and r." . ROLE_ARRAY['colisactive'] . " = 'Y' 

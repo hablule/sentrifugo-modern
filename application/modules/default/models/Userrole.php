@@ -115,7 +115,7 @@ class Default_Model_Userrole extends Zend_Db_Table_Abstract
                 []
             )
             ->joinLeft(
-                ['e' => 'main_employees'],
+                ['e' => 'main_employee'],
                 'u.empid = e.id',
                 [
                     'profileimg' => 'e.profileimg',
@@ -268,7 +268,7 @@ class Default_Model_Userrole extends Zend_Db_Table_Abstract
                 []
             )
             ->joinLeft(
-                ['e' => 'main_employees'],
+                ['e' => 'main_employee'],
                 'u.empid = e.id',
                 [
                     'profileimg' => 'e.profileimg',

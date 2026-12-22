@@ -35,7 +35,7 @@ class Schedule_Model_Overtimerequest extends Zend_Db_Table_Abstract
             ->setIntegrityCheck(false)
             ->from(['oa' => 'main_overtime_approval'], ['id' => 'oa.OT_approval_id', 'OT_id' => 'oa.OT_id', 'processed' => 'if(oa.processed="N","No","Yes")', 'start_time' => 'DATE_FORMAT(oa.start_time,"' . DATEFORMAT_MYSQL . '")', 'end_time' => 'DATE_FORMAT(oa.end_time,"' . DATEFORMAT_MYSQL . '")', 'earned_time' => 'oa.earned_time', 'amount_due' => 'oa.amount_due', 'approved' => 'if(oa.approved="N","Rejected",if(approved="Y","Approved","Pending"))'])
             ->joinInner(['mo' => 'main_overtime'], "mo.overtime_id = oa.OT_id ", ['name' => 'mo.name', 'base' => 'mo.base'])
-            ->joinInner(['e' => 'main_employees'], "e.id = oa.emp_id ", ['emp_id' => 'e.id', 'userfullname' => 'e.userfullname', 'profileimg' => 'e.profileimg'])
+            ->joinInner(['e' => 'main_employee'], "e.id = oa.emp_id ", ['emp_id' => 'e.id', 'userfullname' => 'e.userfullname', 'profileimg' => 'e.profileimg'])
             ->joinInner(['oc' => 'main_overtime_category'], "mo.OT_category_id = oc.OT_category_id ", ['c_name' => 'oc.name', 'c_description' => 'oc.description'])
             ->where($where)
             ->order("$by $sort")
@@ -204,7 +204,7 @@ class Schedule_Model_Overtimerequest extends Zend_Db_Table_Abstract
             ->setIntegrityCheck(false)
             ->from(['oa' => 'main_overtime_approval'], ['OT_id' => 'oa.OT_id', 'processed' => 'oa.processed', 'emp_idb' => 'oa.emp_id', 'start_time' => 'oa.start_time', 'end_time' => 'oa.end_time', 'earned_time' => 'oa.earned_time', 'amount_due' => 'oa.amount_due', 'approved' => 'oa.approved', 'status' => 'if(oa.approved="N","No","Yes")', 'approved_amount' => 'oa.approved_amount'])
             ->joinInner(['mo' => 'main_overtime'], "mo.overtime_id = oa.OT_id ", ['name' => 'mo.name', 'base' => 'mo.base'])
-            ->joinInner(['e' => 'main_employees'], "e.id = oa.emp_id ", ['emp_id' => 'e.id', 'userfullname' => 'e.userfullname'])
+            ->joinInner(['e' => 'main_employee'], "e.id = oa.emp_id ", ['emp_id' => 'e.id', 'userfullname' => 'e.userfullname'])
             ->joinInner(['oc' => 'main_overtime_category'], "mo.OT_category_id = oc.OT_category_id ", ['c_name' => 'oc.name', 'c_description' => 'oc.description'])
             ->where('oa.OT_approval_id=' . $id);
         return $this->fetchAll($result)->toArray();

@@ -37,7 +37,7 @@ class Default_Model_Empbenefits extends Zend_Db_Table_Abstract
         ->setIntegrityCheck(false)
         ->from(['ep' => 'main_employeeperk'], ['id'=>'ep.employeeperk_id','emp_id' => 'ep.emp_id', 'perk_id'=>'ep.perk_id','empamount'=>'ep.amount','approved'=>'if(ep.approved="N","No","Yes")','isactive'=>'if(ep.isactive="N","No","Yes")'])
             ->joinInner(['mp' => 'main_perk'], "mp.perk_id =ep.perk_id ", ['name' => 'mp.name','type' => 'mp.type','start' =>  'DATE_FORMAT(mp.start,"'.DATEFORMAT_MYSQL.'")','end' =>  'DATE_FORMAT(mp.end,"'.DATEFORMAT_MYSQL.'")','amount' => 'mp.amount'])
-            ->joinInner(['e' => 'main_employees'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname'])
+            ->joinInner(['e' => 'main_employee'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname'])
             ->joinInner(['pc' => 'main_perkcategory'], "pc.perkcategory_id = mp.category ", ['c_name' => 'pc.name','c_description' => 'pc.description'])
             ->where($where)
             ->order("$by $sort")

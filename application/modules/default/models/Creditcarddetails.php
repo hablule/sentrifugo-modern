@@ -37,7 +37,7 @@ class Default_Model_Creditcarddetails extends Zend_Db_Table_Abstract
 		->setIntegrityCheck(false)
 		->from(['epc' => 'main_emppaymentcard'], ['id'=>'epc.emppaymentcard_id','paymentcard_id'=>'epc.paymentcard_id','nameoncard'=>'epc.nameoncard','cardnumber'=>'epc.cardnumber','verficationcode'=>'epc.verficationcode','description'=>'epc.description','emp_id' => 'epc.emp_id', 'issueddate'=> 'DATE_FORMAT(epc.issueddate,"'.DATEFORMAT_MYSQL.'")', 'expirydate'=> 'DATE_FORMAT(epc.expirydate,"'.DATEFORMAT_MYSQL.'")','isactive'=>'if(epc.isactive="N","No","Yes")'])
 		->joinLeft(['mpc' => 'main_paymentcard'], "epc.paymentcard_id =mpc.paymentcard_id ", ['paymentcard_name' => 'mpc.name'])
-		->joinLeft(['e' => 'main_employees'], "epc.emp_id = e.id ", ['userfullname' => 'e.userfullname'])
+		->joinLeft(['e' => 'main_employee'], "epc.emp_id = e.id ", ['userfullname' => 'e.userfullname'])
 		->where($where)
 		->order("$by $sort")
 		->limitPage($pageNo, $perPage);		
@@ -135,7 +135,7 @@ class Default_Model_Creditcarddetails extends Zend_Db_Table_Abstract
 		->setIntegrityCheck(false)
 		->from(['epc' => 'main_emppaymentcard'], ['id'=>'epc.emppaymentcard_id','paymentcard_id'=>'epc.paymentcard_id','nameoncard'=>'epc.nameoncard','cardnumber'=>'epc.cardnumber','verficationcode'=>'epc.verficationcode','description'=>'epc.description','emp_id' => 'epc.emp_id', 'issueddate'=> 'DATE_FORMAT(epc.issueddate,"'.DATEFORMAT_MYSQL.'")', 'expirydate'=> 'DATE_FORMAT(epc.expirydate,"'.DATEFORMAT_MYSQL.'")','isactive'=>'if(epc.isactive="N","No","Yes")'])
 		->joinLeft(['mpc' => 'main_paymentcard'], "epc.paymentcard_id =mpc.paymentcard_id ", ['paymentcard_name' => 'mpc.name'])
-		->joinLeft(['e' => 'main_employees'], "epc.emp_id = e.id ", ['userfullname' => 'e.userfullname'])
+		->joinLeft(['e' => 'main_employee'], "epc.emp_id = e.id ", ['userfullname' => 'e.userfullname'])
 		->where('epc.emppaymentcard_id='.$id);
 		return $this->fetchAll($select)->toArray();
 	}

@@ -155,7 +155,7 @@ class Expenses_Model_Myemployeeexpenses extends Zend_Db_Table_Abstract
 	   cat.isactive = 1",['expense_category_name'=>'cat.expense_category_name']) 
 	   ->joinInner(['cur'=>'main_currency'], "cur.id = ex.expense_currency_id and
 	   cur.isactive = 1",['currencyname'=>'cur.currencyname'])
-	   ->joinInner(['e'=>'main_employees'],'e.id = u.empid',['userfullname'=>'e.userfullname']) 
+	   ->joinInner(['e'=>'main_employee'],'e.id = u.empid',['userfullname'=>'e.userfullname']) 
 	   ->joinLeft(['t'=>'expense_trips'], "t.id = ex.trip_id and
 	   t.isactive = 1 ",['trip_name'=>
 	   't.trip_name'])

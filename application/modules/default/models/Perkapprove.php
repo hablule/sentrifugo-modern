@@ -14,7 +14,7 @@ class Default_Model_Perkapprove extends Zend_Db_Table_Abstract
             ->setIntegrityCheck(false)
             ->from(['ep' => 'main_employeeperk'], ['id'=>'ep.employeeperk_id','emp_id' => 'ep.emp_id', 'perk_id'=>'ep.perk_id','approved'=>'if(ep.approved="N","No","Yes")'])
             ->joinInner(['mp' => 'main_perk'], "mp.perk_id =ep.perk_id ", ['name' => 'mp.name','type' => 'mp.type','start' =>  'DATE_FORMAT(mp.start,"'.DATEFORMAT_MYSQL.'")','end' =>  'DATE_FORMAT(mp.end,"'.DATEFORMAT_MYSQL.'")','amount' => 'mp.amount'])
-            ->joinInner(['e' => 'main_employees'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname','profileimg'=>'e.profileimg'])
+            ->joinInner(['e' => 'main_employee'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname','profileimg'=>'e.profileimg'])
             ->joinInner(['pc' => 'main_perkcategory'], "pc.perkcategory_id = mp.category ", ['c_name' => 'pc.name','c_description' => 'pc.description'])
             ->where($where)
             ->order("$by $sort")
@@ -118,7 +118,7 @@ class Default_Model_Perkapprove extends Zend_Db_Table_Abstract
         ->setIntegrityCheck(false)
         ->from(['ep' => 'main_employeeperk'], ['employeeperk_id'=>'ep.employeeperk_id','emp_id' => 'ep.emp_id', 'perk_id'=>'ep.perk_id','approved'=>'ep.approved','modifiedby'=>'ep.modifiedby'])
         ->joinInner(['mp' => 'main_perk'], "mp.perk_id =ep.perk_id ", ['name' => 'mp.name','type' => 'mp.type','start' => 'mp.start','end' => 'mp.end','amount' => 'mp.amount'])
-        ->joinInner(['e' => 'main_employees'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname'])
+        ->joinInner(['e' => 'main_employee'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname'])
         ->joinInner(['pc' => 'main_perkcategory'], "pc.perkcategory_id = mp.category ", ['c_name' => 'pc.name','c_description' => 'pc.description'])
         ->where('ep.employeeperk_id='.$id);
 
@@ -130,7 +130,7 @@ class Default_Model_Perkapprove extends Zend_Db_Table_Abstract
             ->setIntegrityCheck(false)
             ->from(['ep' => 'main_employeeperk'], ['employeeperk_id'=>'ep.employeeperk_id','emp_id' => 'ep.emp_id', 'perk_id'=>'ep.perk_id','approved'=>'ep.approved','amount' => 'ep.amount','modifiedby'=>'ep.modifiedby','isactive'=>'ep.isactive'])
             ->joinInner(['mp' => 'main_perk'], "mp.perk_id =ep.perk_id ", ['perk_id'=>'mp.perk_id','name' => 'mp.name','type' => 'mp.type','start' => 'mp.start','end' => 'mp.end'])
-            ->joinInner(['e' => 'main_employees'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname'])
+            ->joinInner(['e' => 'main_employee'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname'])
             ->joinInner(['pc' => 'main_perkcategory'], "pc.perkcategory_id = mp.category ", ['c_name' => 'pc.name','c_description' => 'pc.description'])
             ->where('ep.employeeperk_id='.$id);
                 return $this->fetchAll($result)->toArray();
@@ -162,7 +162,7 @@ class Default_Model_Perkapprove extends Zend_Db_Table_Abstract
                 ->setIntegrityCheck(false)
                 ->from(['ep' => 'main_employeeperk'], ['employeeperk_id'=>'ep.employeeperk_id','emp_id' => 'ep.emp_id', 'perk_id'=>'ep.perk_id','amount' => 'ep.amount','approved' => 'ep.approved','modifiedby' => 'ep.modifiedby','modifieddate' => 'ep.modifieddate','amount_approved' => 'ep.amount_approved'])
                 ->joinInner(['mp' => 'main_perk'], "mp.perk_id =ep.perk_id ", ['name' => 'mp.name','type' => 'mp.type','start' => 'mp.start','end' => 'mp.end'])
-                ->joinInner(['e' => 'main_employees'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname'])
+                ->joinInner(['e' => 'main_employee'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname'])
                 ->joinInner(['pc' => 'main_perkcategory'], "pc.perkcategory_id = mp.category ", ['c_name' => 'pc.name','c_description' => 'pc.description'])
                 ->where("ep.approved='Y' and ep.isactive='Y'");
                 //die($AdditionData);

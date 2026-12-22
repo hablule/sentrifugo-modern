@@ -177,13 +177,13 @@ class Exit_Model_Allexitprocs extends Zend_Db_Table_Abstract
 							when econfig.sys_admin='.$this->loggedInUser.' then e.sys_admin_status
 							when econfig.finance_manager='.$this->loggedInUser.' then e.fin_admin_status
 							when econfig.general_admin='.$this->loggedInUser.' then e.gen_admin_status else "--" end')])
-				->joinInner(['emp'=> 'main_employees'],'e.employee_id = emp.id',['emp.*'])
+				->joinInner(['emp'=> 'main_employee'],'e.employee_id = emp.id',['emp.*'])
 				->joinInner(['et'=> 'main_exit_types'],'et.id = e.exit_type_id',['et.exit_type']);
 			}else{
 				$res = $this->select()
 				->setIntegrityCheck(false)
 				->from(['e' => $this->_name],['e.id','date(e.createddate) as initiateddate',$columns])
-				->joinInner(['emp'=> 'main_employees'],'e.employee_id = emp.id',['emp.*'])
+				->joinInner(['emp'=> 'main_employee'],'e.employee_id = emp.id',['emp.*'])
 				->joinInner(['et'=> 'main_exit_types'],'et.id = e.exit_type_id',['et.exit_type']);
 			}
 			
@@ -255,7 +255,7 @@ class Exit_Model_Allexitprocs extends Zend_Db_Table_Abstract
 			$res = $this->select()
 				->setIntegrityCheck(false)
 				->from(['ep' => $this->_name],'ep.*')
-				->joinInner(['u' => 'main_employees'],'u.id = ep.employee_id',['u.*'])
+				->joinInner(['u' => 'main_employee'],'u.id = ep.employee_id',['u.*'])
 				->joinInner(['econfig' => 'main_exit_settings'],'econfig.businessunit_id = u.businessunit_id AND econfig.department_id = u.department_id',['econfig.id as econfigId','econfig.businessunit_id','econfig.department_id','econfig.l2_manager','econfig.hr_manager','econfig.sys_admin','econfig.general_admin','econfig.finance_manager'])
 				->joinInner(['etypes' => 'main_exit_types'],'etypes.id = ep.exit_type_id',['etypes.exit_type'])
 				->where('ep.id = '.$exitProcId);

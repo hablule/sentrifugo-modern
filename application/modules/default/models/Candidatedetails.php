@@ -68,7 +68,7 @@ class Default_Model_Candidatedetails extends Zend_Db_Table_Abstract
                         	)
 
 
-                        	->joinLeft(['y'=>'main_employees'], "y.id = c.createdby and y.isactive = 1",
+                        	->joinLeft(['y'=>'main_employee'], "y.id = c.createdby and y.isactive = 1",
                         			[
                         					'userfullname' => 'y.userfullname',
                                             'profileimg' => 'y.profileimg'

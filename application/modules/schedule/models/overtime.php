@@ -238,7 +238,7 @@ class Schedule_Model_Overtime extends Zend_Db_Table_Abstract
     public function getEmpIDPerOT($id)
     {
         //     $config = array(
-        //         'name' => 'main_employees',
+        //         'name' => 'main_employee',
         //         'primary' => 'id'
         //     );
         //     $this->table = new Zend_Db_Table($config);

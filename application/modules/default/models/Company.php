@@ -156,7 +156,7 @@ class Default_Model_Company extends Zend_Db_Table_Abstract
 
     /**
      * Returns the raw Zend_Db_Select object for the Grid.
-     * Joins to main_employees to fetch the representative's name.
+     * Joins to main_employee to fetch the representative's name.
      * 
      * @param string $sort
      * @param string $by
@@ -186,7 +186,7 @@ class Default_Model_Company extends Zend_Db_Table_Abstract
                 ]
             )
             ->joinLeft( // Left join because representative_id is nullable in schema
-                ['e' => 'main_employees'],
+                ['e' => 'main_employee'],
                 'c.representative_id = e.id',
                 ['representative_name' => 'e.userfullname']
             )

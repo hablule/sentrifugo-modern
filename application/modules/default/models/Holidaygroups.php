@@ -137,7 +137,7 @@ class Default_Model_Holidaygroups extends Zend_Db_Table_Abstract
 		$limitpage = 0;
 		
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$query = "select e.user_id,u.userfullname,h.name from main_employees e 
+		$query = "select e.user_id,u.userfullname,h.name from main_employee e 
 		          left join main_holidaycategory h on h.holidaycategory_id=e.holiday_group
 				  left join main_users u on u.id=e.user_id 
 				  where e.isactive=1 and u.userstatus = 'old' 
@@ -153,7 +153,7 @@ class Default_Model_Holidaygroups extends Zend_Db_Table_Abstract
 		$query = "select count(distinct e.id) as empcount
 		          from main_holidaycategory as g 
 				  left join main_holidaydates as h on h.groupid = g.holidaycategory_id and h.isactive=1
-                  left join main_employees as e on e.holiday_group = g.holidaycategory_id and e.isactive=1
+                  left join main_employee as e on e.holiday_group = g.holidaycategory_id and e.isactive=1
                   where g.isactive ='Y' and h.holidayyear = year(now()) and g.holidaycategory_id= ".$groupid." group by g.holidaycategory_id ";
 		
 		$result = $db->query($query)->fetchAll();

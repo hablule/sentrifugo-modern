@@ -72,7 +72,7 @@ class Schedule_Model_attendance extends Zend_Db_Table_Abstract
     public function getempids()
     {
         $config = [
-            'name' => 'main_employees',
+            'name' => 'main_employee',
             'primary' => 'id'
         ];
         $emptable = new Zend_Db_Table($config);

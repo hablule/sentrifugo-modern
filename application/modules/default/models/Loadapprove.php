@@ -14,7 +14,7 @@ class Default_Model_Loadapprove extends Zend_Db_Table_Abstract
             ->setIntegrityCheck(false)
             ->from(['el' => 'main_employeeload'], ['id'=>'el.employeeload_id','emp_id' => 'el.emp_id', 'load_id'=>'el.load_id','approved'=>'if(el.approved="N","No","Yes")'])
             ->joinInner(['ml' => 'main_load'], "ml.load_id =el.load_id ", ['name' => 'ml.name','type' => 'ml.type','start' =>  'DATE_FORMAT(ml.start,"'.DATEFORMAT_MYSQL.'")','end' => 'DATE_FORMAT(ml.end,"'.DATEFORMAT_MYSQL.'")','amount' => 'ml.amount'])
-            ->joinLeft(['e' => 'main_employees'], "e.id = el.emp_id ", ['userfullname' => 'e.userfullname','profileimg'=>'e.profileimg'])
+            ->joinLeft(['e' => 'main_employee'], "e.id = el.emp_id ", ['userfullname' => 'e.userfullname','profileimg'=>'e.profileimg'])
             ->joinInner(['lc' => 'main_loadcategory'], "lc.load_category_id = ml.load_category_id ", ['c_name' => 'lc.name','c_description' => 'lc.description'])
             ->where($where)
             ->order("$by $sort")
@@ -115,7 +115,7 @@ class Default_Model_Loadapprove extends Zend_Db_Table_Abstract
         ->setIntegrityCheck(false)
         ->from(['el' => 'main_employeeload'], ['employeeload_id'=>'el.employeeload_id','emp_id' => 'el.emp_id', 'load_id'=>'el.load_id','approved'=>'el.approved'])
             ->joinInner(['ml' => 'main_load'], "ml.load_id =el.load_id ", ['name' => 'ml.name','type' => 'ml.type','start' => 'ml.start','end' => 'ml.end','amount' => 'ml.amount'])
-            ->joinInner(['e' => 'main_employees'], "e.id = el.emp_id ", ['userfullname' => 'e.userfullname'])
+            ->joinInner(['e' => 'main_employee'], "e.id = el.emp_id ", ['userfullname' => 'e.userfullname'])
             ->joinInner(['lc' => 'main_loadcategory'], "lc.load_category_id = ml.load_category_id ", ['c_name' => 'lc.name','c_description' => 'lc.description'])
         ->where('el.employeeload_id='.$id);
             return $this->fetchAll($result)->toArray();
@@ -130,7 +130,7 @@ class Default_Model_Loadapprove extends Zend_Db_Table_Abstract
             ->setIntegrityCheck(false)
             ->from(['el' => 'main_employeeload'], ['employeeload_id'=>'el.employeeload_id','emp_id' => 'el.emp_id', 'load_id'=>'el.load_id','approved' =>'el.approved','modifiedby' => 'el.modifiedby','modifieddate' => 'el.modifieddate','amount_approved' => 'el.amount_approved'])
             ->joinInner(['ml' => 'main_load'], "ml.load_id =el.load_id ", ['name' => 'ml.name','type' => 'ml.type','start' =>  'DATE_FORMAT(ml.start,"'.DATEFORMAT_MYSQL.'")','end' =>  'DATE_FORMAT(ml.end,"'.DATEFORMAT_MYSQL.'")','amount' => 'ml.amount'])
-            ->joinInner(['e' => 'main_employees'], "e.id = el.emp_id ", ['userfullname' => 'e.userfullname'])
+            ->joinInner(['e' => 'main_employee'], "e.id = el.emp_id ", ['userfullname' => 'e.userfullname'])
             ->joinInner(['lc' => 'main_loadcategory'], "lc.load_category_id = ml.load_category_id ", ['c_name' => 'lc.name','c_description' => 'lc.description'])
             ->where("el.approved='Y' and e.isactive='Y'");
            // die($AdditionData);
@@ -151,7 +151,7 @@ class Default_Model_Loadapprove extends Zend_Db_Table_Abstract
                     ->setIntegrityCheck(false)
                     ->from(['el' => 'main_employeeload'], ['employeeload_id'=>'el.employeeload_id','emp_id' => 'el.emp_id', 'load_id'=>'el.load_id','approved'=>'el.approved','amount' => 'el.amount','modifiedby'=>'el.modifiedby','isactive'=>'el.isactive'])
                     ->joinInner(['ml' => 'main_load'], "ml.load_id =el.load_id ", ['load_id'=>'ml.load_id','name' => 'ml.name','type' => 'ml.type','start' => 'ml.start','end' => 'ml.end'])
-                    ->joinInner(['e' => 'main_employees'], "e.id = el.emp_id ", ['userfullname' => 'e.userfullname'])
+                    ->joinInner(['e' => 'main_employee'], "e.id = el.emp_id ", ['userfullname' => 'e.userfullname'])
                     ->joinInner(['lc' => 'main_loadcategory'], "lc.load_category_id = ml.load_category_id ", ['c_name' => 'lc.name','c_description' => 'lc.description'])
                     ->where('el.employeeload_id='.$id);
             

@@ -73,7 +73,7 @@ class Expenses_Model_Advances extends Zend_Db_Table_Abstract
 	    adv.project_id IS NOT NULL")
 		->joinInner(['c'=>'main_currency'], "c.id = adv.currency_id",['currencycode'=>'c.currencycode'])
 		->joinInner(['mc'=>'main_users'], "mc.id = adv.createdby")
-		->joinInner(['e'=>'main_employees'],'e.id = mc.empid',['userfullname'=>'e.userfullname'])
+		->joinInner(['e'=>'main_employee'],'e.id = mc.empid',['userfullname'=>'e.userfullname'])
 		->where($where.' and adv.isactive = 1 and adv.type = "advance" and adv.to_id = '.$emp_id)
 		->order("adv.id DESC")
 		->limit($limit,$offset); 
@@ -101,7 +101,7 @@ class Expenses_Model_Advances extends Zend_Db_Table_Abstract
 	    adv.project_id IS NOT NULL")
 		->joinInner(['c'=>'main_currency'], "c.id = adv.currency_id",['currencycode'=>'c.currencycode'])
 		->joinInner(['mc'=>'main_users'], "mc.id = adv.createdby")
-		->joinInner(['e'=>'main_employees'],'mc.empid = e.id',['userfullname'=>'e.userfullname'])
+		->joinInner(['e'=>'main_employee'],'mc.empid = e.id',['userfullname'=>'e.userfullname'])
 		->where($where.' and adv.isactive = 1 and adv.type = "advance" and  adv.to_id = '.$emp_id);
 		$advance_count = $this->fetchAll($myadvance)->toArray();
 		return count($advance_count);

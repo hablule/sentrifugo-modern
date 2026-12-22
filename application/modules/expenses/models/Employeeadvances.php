@@ -125,7 +125,7 @@ class Expenses_Model_Employeeadvances extends Zend_Db_Table_Abstract
 	   u.isactive = 1") 
 	    ->joinInner(['mes'=>'employees_summary'], "mes.id = u.id and
 	   mes.isactive = 1 ")
-	   ->joinInner(['e'=>'main_employees'],'e.id = u.empid',['userfullname'=>'e.userfullname']) 
+	   ->joinInner(['e'=>'main_employee'],'e.id = u.empid',['userfullname'=>'e.userfullname']) 
 	   ->where($where)
 		->order("$by $sort")
 		->limitPage($pageNo, $perPage); 

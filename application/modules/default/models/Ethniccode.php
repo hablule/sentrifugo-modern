@@ -267,7 +267,7 @@ class Default_Model_Ethniccode extends Zend_Db_Table_Abstract
     {
         $db = $this->getAdapter();
         $select = $db->select()
-            ->from('main_employees', 'id')
+            ->from('main_employee', 'id')
             ->where('ethniccode_id = ?', (int)$id) // Updated column name
             ->where('isactive != 5') // Only care if active/inactive employees are using it
             ->limit(1);

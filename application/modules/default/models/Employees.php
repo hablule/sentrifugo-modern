@@ -21,14 +21,14 @@
 
 class Default_Model_Employees extends Zend_Db_Table_Abstract
 {
-    protected $_name = 'main_employees';
+    protected $_name = 'main_employee';
     protected $_primary = 'id';
 	
 	public function getRepMangerID($empid)
 	{
 		$select = $this->select()
 								->setIntegrityCheck(false)
-								->from(['e'=>'main_employees'], ['repmangerid'=>'e.reporting_manager'])
+								->from(['e'=>'main_employee'], ['repmangerid'=>'e.reporting_manager'])
 								->where('e.id="'.$empid.'" AND e.isactive = 1 ');
 			 
 		return $this->fetchAll($select)->toArray();
@@ -39,7 +39,7 @@ class Default_Model_Employees extends Zend_Db_Table_Abstract
 	{
 	    $result =  $this->select()
     				->setIntegrityCheck(false) 	
-    				->from(['e'=>'main_employees'],['e.*'])
+    				->from(['e'=>'main_employee'],['e.*'])
 					->joinInner(['u'=>'main_users'],'u.empid=e.id')
  	  				->where("u.isactive = 1 AND u.id =".$userid." ");
 		
@@ -93,7 +93,7 @@ class Default_Model_Employees extends Zend_Db_Table_Abstract
 		$select = $this->select()
     					   ->setIntegrityCheck(false)	
                            ->from(['ep'=>'main_empposition'],['count'=>'count("ep.*")'])
-						   ->joinInner(['e' => 'main_employees'], "e.id = ep.reportto_id ", [])
+						   ->joinInner(['e' => 'main_employee'], "e.id = ep.reportto_id ", [])
 						   ->joinInner(['u' => 'main_users'], "u.empid = e.id ", [])
 
                            ->where("ep.isactive = 'Y' AND u.id = $loginUserId");

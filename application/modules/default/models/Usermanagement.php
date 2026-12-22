@@ -127,7 +127,7 @@ class Default_Model_Usermanagement extends Zend_Db_Table_Abstract
         $page_cnt = ceil($count / $per_page);
         $query = "select e.userfullname,e.emailaddress,u.code as user,u.empid,date(max(logindatetime)) lastlog,
                   if(u.isactive = 1,1,0) isactive,date(u.createddate) createdate
-                   from main_employees e
+                   from main_employee e
                    left join main_users u on e.id = u.empid
                   left join main_userloginlog l  on u.id = l.userid 
                   left join main_userrole ur on  u.id=ur.user_id
@@ -209,7 +209,7 @@ class Default_Model_Usermanagement extends Zend_Db_Table_Abstract
     {
         $db = Zend_Db_Table::getDefaultAdapter();
         $query = "select u.id,ifnull(u.userfullname,c.candidate_name) cname 
-                  from main_employees u 
+                  from main_employee u 
                   left join main_candidatedetails c on c.id = u.candidatereferredby and c.isactive = 1
                   ";
         //  where u.isactive = 1 and  u.userstatus = 'old'
@@ -383,7 +383,7 @@ class Default_Model_Usermanagement extends Zend_Db_Table_Abstract
                                 ")
                 ])
                 ->joinLeft(
-                    ['e' => 'main_employees'],
+                    ['e' => 'main_employee'],
                     'u.empid = e.id',
                     []
                 )

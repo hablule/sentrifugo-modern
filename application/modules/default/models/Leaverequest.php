@@ -102,8 +102,8 @@ class Default_Model_Leaverequest extends Zend_Db_Table_Abstract
     				->setIntegrityCheck(false) 	
     				->from(['l'=>'main_leave_request'],['l.*'])
 					->joinInner(['ml'=>'main_leave'], 'ml.leave_id=l.leave_id',['leavename'=>'ml.name'])
-					->joinLeft(['u'=>'main_employees'], 'l.emp_id=u.id',['userfullname'=>'u.userfullname','useremail'=>'u.emailaddress'])
-					->joinLeft(['mu'=>'main_employees'], 'l.approvedby=mu.id',['approvedname'=>'mu.userfullname'])
+					->joinLeft(['u'=>'main_employee'], 'l.emp_id=u.id',['userfullname'=>'u.userfullname','useremail'=>'u.emailaddress'])
+					->joinLeft(['mu'=>'main_employee'], 'l.approvedby=mu.id',['approvedname'=>'mu.userfullname'])
  	  				->where(" l.leaverequest_id = ".$id);
     	return $this->fetchAll($result)->toArray();
 	}
@@ -113,8 +113,8 @@ class Default_Model_Leaverequest extends Zend_Db_Table_Abstract
     				->setIntegrityCheck(false) 	
     				->from(['l'=>'main_leave_request'],['l.*'])
 					->joinInner(['ml'=>'main_leave'], 'ml.leave_id=l.leave_id',['leavename'=>'ml.name'])
-					->joinLeft(['u'=>'main_employees'], 'l.emp_id=u.id',['userfullname'=>'u.userfullname','useremail'=>'u.emailaddress'])
-					->joinLeft(['mu'=>'main_employees'], 'l.approvedby=mu.id',['approvedname'=>'mu.userfullname'])
+					->joinLeft(['u'=>'main_employee'], 'l.emp_id=u.id',['userfullname'=>'u.userfullname','useremail'=>'u.emailaddress'])
+					->joinLeft(['mu'=>'main_employee'], 'l.approvedby=mu.id',['approvedname'=>'mu.userfullname'])
  	  				->where(" l.emp_id = ".$id);
     	return $this->fetchAll($result)->toArray();
 	}
@@ -247,8 +247,8 @@ class Default_Model_Leaverequest extends Zend_Db_Table_Abstract
 		// 						       ))
 		// 							   ->joinLeft(array('ml'=>'main_leave'), 'ml.leave_id=l.leave_id',array('leavename'=>'ml.name'))
 
-        //                    ->joinLeft(array('u'=>'main_employees'), 'u.id=l.approvedby',array('approvedname'=>'u.userfullname'))
-        //                    ->joinLeft(array('mu'=>'main_employees'), 'mu.id=l.emp_id',array('employeename'=>'mu.userfullname'))						                 			   						   
+        //                    ->joinLeft(array('u'=>'main_employee'), 'u.id=l.approvedby',array('approvedname'=>'u.userfullname'))
+        //                    ->joinLeft(array('mu'=>'main_employee'), 'mu.id=l.emp_id',array('employeename'=>'mu.userfullname'))						                 			   						   
 		// 				   ->where($where)
     	// 				   ->order("$by $sort") 
     	// 				   ->limitPage($pageNo, $perPage);
@@ -285,8 +285,8 @@ class Default_Model_Leaverequest extends Zend_Db_Table_Abstract
 
 				   ])
 				   ->joinLeft(['ml'=>'main_leave'], 'ml.leave_id=l.leave_id',['leavename'=>'ml.name'])
-	   ->joinLeft(['u'=>'main_employees'], 'u.id=l.approvedby',['approvedname'=>'u.userfullname'])
-	   ->joinLeft(['mu'=>'main_employees'], 'mu.id=l.emp_id',['userfullname'=>'mu.userfullname','profileimg'=>'mu.profileimg'])						                 			   						   
+	   ->joinLeft(['u'=>'main_employee'], 'u.id=l.approvedby',['approvedname'=>'u.userfullname'])
+	   ->joinLeft(['mu'=>'main_employee'], 'mu.id=l.emp_id',['userfullname'=>'mu.userfullname','profileimg'=>'mu.profileimg'])						                 			   						   
 	   ->where($where)
 	   ->order("$by $sort") 
 	   ->limitPage($pageNo, $perPage);			 
@@ -331,8 +331,8 @@ class Default_Model_Leaverequest extends Zend_Db_Table_Abstract
     	// 			->setIntegrityCheck(false) 	
     	// 			->from(array('l'=>'main_leave_request'),array('l.*'))
 		// 			->joinInner(array('ml'=>'main_leave'), 'ml.leave_id=l.leave_id',array('leavename'=>'ml.name'))
-		// 			->joinLeft(array('u'=>'main_employees'), 'l.emp_id=u.id',array('userfullname'=>'u.userfullname','useremail'=>'u.emailaddress'))
-		// 			->joinLeft(array('mu'=>'main_employees'), 'l.approvedby=mu.id',array('approvedname'=>'mu.userfullname'))
+		// 			->joinLeft(array('u'=>'main_employee'), 'l.emp_id=u.id',array('userfullname'=>'u.userfullname','useremail'=>'u.emailaddress'))
+		// 			->joinLeft(array('mu'=>'main_employee'), 'l.approvedby=mu.id',array('approvedname'=>'mu.userfullname'))
  	  	// 			->where(" l.leaverequest_id = ".$id);
     	// return $this->fetchAll($result)->toArray();
     }
@@ -675,8 +675,8 @@ public function getLeaveDetails($id)
     				->setIntegrityCheck(false) 	
     				->from(['l'=>'main_leave_request'],['l.*','emp_idb'=>'l.emp_id'])
 					->joinInner(['ml'=>'main_leave'], 'ml.leave_id=l.leave_id',['leavename'=>'ml.name'])
-					->joinLeft(['u'=>'main_employees'], 'l.emp_id=u.id',['userfullname'=>'u.userfullname','useremail'=>'u.emailaddress'])
-					->joinLeft(['mu'=>'main_employees'], 'l.approvedby=mu.id',['approvedname'=>'mu.userfullname'])
+					->joinLeft(['u'=>'main_employee'], 'l.emp_id=u.id',['userfullname'=>'u.userfullname','useremail'=>'u.emailaddress'])
+					->joinLeft(['mu'=>'main_employee'], 'l.approvedby=mu.id',['approvedname'=>'mu.userfullname'])
  	  				->where(" l.leaverequest_id = ".$id);
     	return $this->fetchAll($result)->toArray();
 	}

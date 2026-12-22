@@ -275,7 +275,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 								wd.company_website as companywebsite, wd.emp_designation as designation,DATE_FORMAT(wd.emp_fromdate,'".DATEFORMAT_MYSQL."') as fromdate,
 								DATE_FORMAT(wd.emp_todate,'".DATEFORMAT_MYSQL."') as todate,
 								e.emp_location as location, ct.city as ccity,st.state as cstate,cn.country as ccountry 
-								FROM main_employees e
+								FROM main_employee e
 								LEFT JOIN main_users mu on e.reporting_manager=mu.id
 								LEFT JOIN main_empworkdetails wd on e.id=wd.emp_id
 								LEFT JOIN main_cities ct on e.city=ct.id
@@ -374,7 +374,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 				LEFT JOIN main_users tb ON tb.id = bg.specimen_id 
 				INNER JOIN main_bgchecktype ct ON ct.id = bg.bgcheck_type 
 				INNER JOIN main_bgagencylist ag ON ag.id = bg.bgagency_id 
-				LEFT JOIN main_employees me on tb.id = me.id
+				LEFT JOIN main_employee me on tb.id = me.id
 				LEFT JOIN main_jobtitles j ON j.id = me.jobtitle_id
 				LEFT JOIN main_users mu ON mu.id =me.reporting_manager 
 				WHERE bg.isactive = 1 AND bg.specimen_id =".$specimenId." AND bg.flag=1 AND bg.explanation IS NULL;");
@@ -446,7 +446,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 								mus.emailaddress as rmanager_email,mus.userfullname as reporting_manager,r.".ROLE_ARRAY['colgroupid']."
 								FROM main_users u
 								LEFT JOIN ".ROLE_ARRAY['tablename']." on r.".ROLE_ARRAY['colid']." = u.emprole
-								LEFT JOIN main_employees me on me.id=u.id
+								LEFT JOIN main_employee me on me.id=u.id
 								LEFT JOIN main_jobtitles j ON j.id = me.jobtitle_id
 								LEFT JOIN main_users mus on me.reporting_manager=mus.id
 								where u.id=".$id.";");	

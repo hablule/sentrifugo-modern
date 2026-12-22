@@ -160,13 +160,13 @@ class Default_Model_Adddeductive extends Zend_Db_Table_Abstract
     public function getEmpId($id)
     {
         //     $config = array(
-        //         'name' => 'main_employees',
+        //         'name' => 'main_employee',
         //         'primary' => 'id'
         //     );
         //     $this->table = new Zend_Db_Table($config);
         $query = $this->select()
             ->setIntegrityCheck(false)
-            ->from(['e' => 'main_employees'], 'e.user_id')
+            ->from(['e' => 'main_employee'], 'e.user_id')
             ->where('e.id =' . $id);
         return $this->fetchAll($query)->toArray();
     }
@@ -174,7 +174,7 @@ class Default_Model_Adddeductive extends Zend_Db_Table_Abstract
     public function getEmpIddeductive($id)
     {
         //     $config = array(
-        //         'name' => 'main_employees',
+        //         'name' => 'main_employee',
         //         'primary' => 'id'
         //     );
         //     $this->table = new Zend_Db_Table($config);

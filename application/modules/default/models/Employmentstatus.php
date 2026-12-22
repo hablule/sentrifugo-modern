@@ -139,7 +139,7 @@ class Default_Model_Employmentstatus extends Zend_Db_Table_Abstract
 		{
 		 $select = $this->select()
 						->setIntegrityCheck(false)
-						->from(['e'=>'main_employees'],['e.user_id'])
+						->from(['e'=>'main_employee'],['e.user_id'])
 					    ->where('e.isactive = 1 AND e.emp_status_id ='.$id.' ');
 		  return $this->fetchAll($select)->toArray();
 		}

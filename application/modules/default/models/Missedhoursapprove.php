@@ -14,7 +14,7 @@ class Default_Model_Missedhoursapprove extends Zend_Db_Table_Abstract
             ->setIntegrityCheck(false)
             ->from(['mh' => 'main_missed_hours'], ['id' => 'mh.missed_hours_id', 'amount_lost' => 'mh.amount_lost', 'submitted_date' => 'DATE_FORMAT(mh.submitted_date,"' . DATEFORMAT_MYSQL . '")', 'approved' => 'if(mh.approved="N","No","Yes")', 'processed' => 'if(mh.processed="N","No","Yes")'])
             ->joinInner(['ms' => 'main_schedule'], "ms.schedule_id = mh.sch_id ", ['schedule_name' => 'ms.name'])
-            ->joinInner(['e' => 'main_employees'], "e.id = mh.emp_id ", ['emp_id' => 'e.id', 'userfullname' => 'e.userfullname', 'profileimg' => 'e.profileimg'])
+            ->joinInner(['e' => 'main_employee'], "e.id = mh.emp_id ", ['emp_id' => 'e.id', 'userfullname' => 'e.userfullname', 'profileimg' => 'e.profileimg'])
             ->joinInner(['tt' => 'main_time_table'], "tt.time_id = mh.shift_id ", ['name' => 'tt.name'])
             ->where($where)
             ->order("$by $sort")
@@ -112,7 +112,7 @@ class Default_Model_Missedhoursapprove extends Zend_Db_Table_Abstract
             ->setIntegrityCheck(false)
             ->from(['mh' => 'main_missed_hours'], ['missed_hours_id' => 'mh.missed_hours_id', 'amount_lost' => 'mh.amount_lost', 'emp_id' => 'mh.emp_id', 'submitted_date' => 'DATE_FORMAT(mh.submitted_date,"' . DATEFORMAT_MYSQL . '")'])
             ->joinInner(['ms' => 'main_schedule'], "ms.sch_id =mh.sch_id ", ['schedule_name' => 'ms.schedule_name'])
-            ->joinLeft(['e' => 'main_employees'], "e.id = mh.emp_id ", ['userfullname' => 'e.userfullname'])
+            ->joinLeft(['e' => 'main_employee'], "e.id = mh.emp_id ", ['userfullname' => 'e.userfullname'])
             ->joinInner(['tt' => 'main_time_table'], "tt.time_id = mh.shift_id ", ['name' => 'tt.name'])
             ->where('mh.missed_hours_id=' . $id);
         //die($result."dddddd");

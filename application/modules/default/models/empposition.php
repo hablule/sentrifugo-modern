@@ -31,7 +31,7 @@ class Default_Model_empposition extends Zend_Db_Table_Abstract{
             ->joinLeft(['s' => 'main_section'], "s.section_id =ep.section_id", ['section_id' => 's.section_id','sec_name'=>'COALESCE(s.name,"--")'])  
             ->joinLeft(['t' => 'main_team'], "t.team_id =ep.team_id", ['team_id' => 't.team_id','team_name'=>'COALESCE(t.name,"--")'])  
             ->joinLeft(['jt' => 'main_jobtitle'], "jt.id =ep.jobtitle_id", ['jobtitle_id' => 'jt.id','job_name'=>'COALESCE(jt.name,"--")'])  
-            ->joinLeft(['e' => 'main_employees'], "ep.employee_id =e.id", ['emp_id' => 'e.id','userfullname'=>'e.userfullname'])
+            ->joinLeft(['e' => 'main_employee'], "ep.employee_id =e.id", ['emp_id' => 'e.id','userfullname'=>'e.userfullname'])
             ->joinLeft(['jp' => 'main_position'], "ep.position_id =jp.id", ['jobposition_id' => 'jp.id','positionname'=>'jp.name'])
             
             ->order("$by $sort")
@@ -207,7 +207,7 @@ class Default_Model_empposition extends Zend_Db_Table_Abstract{
             ->joinLeft(['s' => 'main_section'], "s.section_id =ep.section_id", ['section_id' => 's.section_id','sec_name'=>'s.name'])  
             ->joinLeft(['t' => 'main_team'], "t.team_id =ep.team_id", ['team_id' => 't.team_id','team_name'=>'t.name'])  
             ->joinLeft(['jt' => 'main_jobtitle'], "jt.id =ep.jobtitle_id", ['jobtitle_id' => 'jt.id','job_name'=>'jt.name'])  
-            ->joinLeft(['e' => 'main_employees'], "ep.employee_id =e.id", ['emp_id' => 'e.id','userfullname'=>'e.userfullname'])
+            ->joinLeft(['e' => 'main_employee'], "ep.employee_id =e.id", ['emp_id' => 'e.id','userfullname'=>'e.userfullname'])
             ->joinLeft(['jp' => 'main_position'], "ep.position_id =jp.id", ['jobposition_id' => 'jp.id','positionname'=>'jp.name'])
             ->where('ep.id= '.$id);
             return $this->fetchRow($bank)->toArray();
@@ -231,7 +231,7 @@ class Default_Model_empposition extends Zend_Db_Table_Abstract{
         $select = $this->select()
                        ->setIntegrityCheck(false)
                        ->from(['p'=>'main_empposition'],'p.reportto_id')
-                       ->join(['e'=>'main_employees'],'e.id=p.reportto_id',['e.userfullname','e.emailaddress'])
+                       ->join(['e'=>'main_employee'],'e.id=p.reportto_id',['e.userfullname','e.emailaddress'])
                        ->where('p.employee_id='.$empId);
         return $this->fetchAll($select)->toArray();
 
