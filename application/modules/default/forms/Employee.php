@@ -1,488 +1,352 @@
- <?php
-    /********************************************************************************* 
-     *  This file is part of Sentrifugo.
-     *  Copyright (C) 2014 Sapplica
-     *   
-     *  Sentrifugo is free software: you can redistribute it and/or modify
-     *  it under the terms of the GNU General Public License as published by
-     *  the Free Software Foundation, either version 3 of the License, or
-     *  (at your option) any later version.
-     *
-     *  Sentrifugo is distributed in the hope that it will be useful,
-     *  but WITHOUT ANY WARRANTY; without even the implied warranty of
-     *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-     *  GNU General Public License for more details.
-     *
-     *  You should have received a copy of the GNU General Public License
-     *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
-     *
-     *  Sentrifugo Support <support@sentrifugo.com>
-     ********************************************************************************/
+<?php
 
-    class Default_Form_employee extends Zend_Form
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Employee Form
+ *
+ * Defines canonical Core Operational Identity elements (`main_employee`),
+ * strict regex/length validation, read-only cached field handling, and
+ * secure avatar file upload element.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Forms
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+class Default_Form_Employee extends Zend_Form
+{
+    /* =================================================================================
+     * GROUP 1: INITIALIZATION & LIFECYCLE
+     * ================================================================================= */
+
+    /**
+     * Initialize Employee form elements, validators, and decorators.
+     *
+     * @return void
+     */
+    public function init()
     {
-        public function init()
-        {
-            $this->setMethod('post');
-            $this->setAttrib('action', BASE_URL . 'employee/add');
-            $this->setAttrib('id', 'formid');
-            $this->setAttrib('name', 'employee');
-            $controller_name = Zend_Controller_Front::getInstance()->getRequest()->getControllerName();
-            $id = new Zend_Form_Element_Hidden('id');
-            $id_val = Zend_Controller_Front::getInstance()->getRequest()->getParam('id', null);
-            $userid = new Zend_Form_Element_Hidden('user_id');
-            $final_emp_id = new Zend_Form_Element_Hidden('final_emp_id');
+        $this->setMethod('post');
+        $this->setAttrib('id', 'formid');
+        $this->setAttrib('name', 'employee');
+        $this->setAttrib('enctype', 'multipart/form-data');
 
-            $reportingmanager = new Zend_Form_Element_Select('reporting_manager');
-            $reportingmanager->addMultiOption('', 'Select Reporting Manager');
-            $reportingmanager->setRegisterInArrayValidator(false);
-            if ($controller_name != 'organisationinfo') {
-                // $reportingmanager->setRequired(true);
-                $reportingmanager->addValidator('NotEmpty', false, ['messages' => 'Please select reporting manager.']);
-            }
-            $reportingmanager->addValidator(new Zend_Validate_Db_RecordExists(
-                [
-                    'table' => 'main_users',
-                    'field' => 'id',
-                    'exclude' => 'isactive = 1',
-                ]
-            ));
-            $reportingmanager->getValidator('Db_RecordExists')->setMessage('Selected reporting manager is inactivated.');
+        $request = Zend_Controller_Front::getInstance()->getRequest();
+        $idVal   = (int)$request->getParam('id', 0);
 
-            $emproleStr = Zend_Controller_Front::getInstance()->getRequest()->getParam('emprole', null);
+        $excludeClause = ($idVal > 0) ? "id != $idVal AND isactive != 5" : 'isactive != 5';
 
-            $empstatus = new Zend_Form_Element_Select('emp_status_id');
-            $empstatus->setAttrib('onchange', 'displayempstatusmessage()');
-            $empstatus->setRegisterInArrayValidator(false);
-            if ($controller_name != 'organisationinfo') {
-                // $empstatus->setRequired(true);
-                $empstatus->addValidator('NotEmpty', false, ['messages' => 'Please select employment status.']);
-            }
-            $empstatus->addValidator(new Zend_Validate_Db_RecordExists(
-                [
-                    'table' => 'main_employmentstatus',
-                    'field' => 'workcodename',
-                    'exclude' => 'isactive = 1',
-                ]
-            ));
-            $empstatus->getValidator('Db_RecordExists')->setMessage('Selected employment status is deleted.');
+        /* --------------------------------------------------------------
+         * STANDARD REGEX VALIDATORS (SSOT VI.4)
+         * -------------------------------------------------------------- */
 
-            $businessunit = new Zend_Form_Element_Select('businessunit_id');
-            $businessunit->setAttrib('onchange', 'displayEmployeeDepartments(this,"department_id","")');
-            /* $businessunit->addValidator(new Zend_Validate_Db_RecordExists(
-										array('table' => 'main_businessunits',
-                                        		'field' => 'id',
-                                                'exclude'=>'isactive = 1',
-										)));
-		$businessunit->getValidator('Db_RecordExists')->setMessage('Selected business unit is deleted.'); */
-
-            $department = new Zend_Form_Element_Select('department_id');
-            $department->addMultiOption('', 'Select Department');
-            /* $department->setRegisterInArrayValidator(false); */
-            $roleArr = [];
-            if ($controller_name != 'organisationinfo') {
-                //For management 'department is not manditory'......
-                if ($emproleStr != "") {
-                    $roleArr = explode('_', $emproleStr);
-                    if (!empty($roleArr)) {
-                        if (isset($roleArr[1]) && $roleArr[1] != MANAGEMENT_GROUP) {
-                            // $department->setRequired(true);
-
-                        }
-                    }
-                } else {
-                    // $department->setRequired(true);
-
-
-                }
-            }
-
-            $department->setAttrib("onchange", "displayReportingmanagers_emp('department_id','reporting_manager','emprole','id')");
-            /* $department->addValidator(new Zend_Validate_Db_RecordExists(
-										array('table' => 'main_departments',
-                                        		'field' => 'id',
-                                                'exclude'=>'isactive = 1',
-										)));
-		$department->getValidator('Db_RecordExists')->setMessage('Selected department is deleted.'); */
-
-            $jobtitle = new Zend_Form_Element_Select('jobtitle_id');
-            $jobtitle->setLabel("Job Title");
-            $jobtitle->addMultiOption('', 'Select Job Title');
-            $jobtitle->setAttrib('onchange', 'displayPositions(this,"position_id","")');
-                /* $jobtitle->setRegisterInArrayValidator(false); */
-                /* $jobtitle->addValidator(new Zend_Validate_Db_RecordExists(
-										array('table' => 'main_jobtitles',
-                                        		'field' => 'id',
-                                                'exclude'=>'isactive = 1',
-										)));
-		$jobtitle->getValidator('Db_RecordExists')->setMessage('Selected job title is deleted.') */;
-
-            $position = new Zend_Form_Element_Select('position_id');
-            $position->setLabel("Position");
-            $position->addMultiOption('', 'Select Position');
-            /* $position->setRegisterInArrayValidator(false);
-		$position->addValidator(new Zend_Validate_Db_RecordExists(
-										array('table' => 'main_positions',
-                                        		'field' => 'id',
-                                                'exclude'=>'isactive = 1',
-										)));
-		$position->getValidator('Db_RecordExists')->setMessage('Selected position is deleted.');	 */
-
-            $branch_id = new Zend_Form_Element_Select('branch_id');
-            $branch_id->addMultiOption('', 'Select Location');
-            $branch_id->setLabel("Office Location");
-            $branch_id->setRegisterInArrayValidator(false);
-            // $branch_id->setRequired(true);
-
-            $title_id = new Zend_Form_Element_Select('title_id');
-            $title_id->addMultiOption('', 'Select title');
-            $title_id->setLabel("Title");
-            $title_id->setRegisterInArrayValidator(false);
-            // $title_id->setRequired(true);
-            // $location_id->addValidator(new Zend_Validate_Db_RecordExists(
-            // 								array('table' => 'main_emp_location',
-            //                                 		'field' => 'emp_location_id',
-            //                                         'exclude'=>'isactive = 1',
-            // 								)));
-            // $location_id->getValidator('Db_RecordExists')->setMessage('Selected Location is deleted.');
-
-            $ethniccode_id = new Zend_Form_Element_Select('ethniccode_id');
-            $ethniccode_id->addMultiOption('', 'Select Ethnic Code');
-            $ethniccode_id->setLabel("Ethnic Code");
-            $ethniccode_id->setRegisterInArrayValidator(false);
-
-            $extension_number = new Zend_Form_Element_Text('extension_number');
-            $extension_number->setAttrib('maxLength', 4);
-            $extension_number->setLabel("Extension");
-            $extension_number->addFilter(new Zend_Filter_StringTrim());
-            $extension_number->addValidator("regex", true, [
-                'pattern' => '/^[0-9]+$/',
+        $codeRegexValidator = [
+            'Regex',
+            true,
+            [
+                'pattern'  => '/^(?=.*[a-zA-Z0-9])[a-zA-Z0-9_\-]+$/',
                 'messages' => [
-                    'regexNotMatch' => 'Please enter only numbers.'
-                ]
-            ]);
+                    Zend_Validate_Regex::NOT_MATCH => 'Employee code may only contain letters, numbers, underscores, or hyphens (no spaces).',
+                ],
+            ],
+        ];
 
-            $office_number = new Zend_Form_Element_Text('office_number');
-            $office_number->setAttrib('maxLength', 10);
-
-            $office_number->setLabel("Work Telephone Number");
-            $office_number->addFilter(new Zend_Filter_StringTrim());
-            $office_number->addValidator("regex", true, [
-                'pattern' => '/^(?!0{10})[0-9\+\-\)\(]+$/',
-
+        $personNameRegexValidator = [
+            'Regex',
+            true,
+            [
+                'pattern'  => "/^(?=.*[a-zA-Z])([^ ][a-zA-Z .'\-]*)$/",
                 'messages' => [
-                    'regexNotMatch' => 'Please enter valid phone number.'
-                ]
-            ]);
+                    Zend_Validate_Regex::NOT_MATCH => 'Name must contain letters, cannot start with a space, and may only use letters, spaces, dots, hyphens, or apostrophes.',
+                ],
+            ],
+        ];
 
-            $office_faxnumber = new Zend_Form_Element_Text('office_faxnumber');
-            $office_faxnumber->setAttrib('maxLength', 15);
-            $office_faxnumber->setLabel("Fax");
-            $office_faxnumber->addFilter(new Zend_Filter_StringTrim());
-            $office_faxnumber->addValidator("regex", true, [
-                'pattern' => '/^[0-9\+\-\)\(]+$/',
+        $emailRegexValidator = [
+            'Regex',
+            true,
+            [
+                'pattern'  => '/^(?!.*\.{2})[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/',
                 'messages' => [
-                    'regexNotMatch' => 'Please enter valid fax number.'
-                ]
-            ]);
+                    Zend_Validate_Regex::NOT_MATCH => 'Please enter a valid work email address.',
+                ],
+            ],
+        ];
 
-            $yearsofexp = new Zend_Form_Element_Text('years_exp');
-            $yearsofexp->setAttrib('maxLength', 2);
-            $yearsofexp->addFilter(new Zend_Filter_StringTrim());
-            $yearsofexp->addValidator("regex", true, [
-                'pattern' => '/^[0-9]\d{0,1}(\.\d*)?$/',
+        $dateRegexValidator = [
+            'Regex',
+            true,
+            [
+                'pattern'  => '/^\d{4}-\d{2}-\d{2}$/',
                 'messages' => [
-                    'regexNotMatch' => 'Please enter only numbers.'
-                ]
-            ]);
+                    Zend_Validate_Regex::NOT_MATCH => 'Date must follow YYYY-MM-DD format.',
+                ],
+            ],
+        ];
 
-            $date_of_joining = new ZendX_JQuery_Form_Element_DatePicker('date_of_joining');
-            $date_of_joining->setLabel("Date of Joining");
-            $date_of_joining->setOptions(['class' => 'brdr_none']);
-            $date_of_joining->setAttrib('onchange', 'validatejoiningdate(this)');
-            // $date_of_joining->setRequired(true);
-            $date_of_joining->setAttrib('readonly', 'true');
-            $date_of_joining->setAttrib('onfocus', 'this.blur()');
-            $date_of_joining->addValidator('NotEmpty', false, ['messages' => 'Please select date of joining.']);
+        $yearsExpRegexValidator = [
+            'Regex',
+            true,
+            [
+                'pattern'  => '/^\d{1,2}(\.\d{1,2})?$/',
+                'messages' => [
+                    Zend_Validate_Regex::NOT_MATCH => 'Years of experience must be a valid number (e.g., 5 or 3.5).',
+                ],
+            ],
+        ];
 
-            $date_of_leaving = new ZendX_JQuery_Form_Element_DatePicker('date_of_leaving');
-            $date_of_leaving->setOptions(['class' => 'brdr_none']);
-            $date_of_leaving->setAttrib('onchange', 'validateleavingdate(this)');
-            $date_of_leaving->setAttrib('readonly', 'true');
-            $date_of_leaving->setAttrib('onfocus', 'this.blur()');
+        /* --------------------------------------------------------------
+         * TYPE: HIDDEN (Alphabetical)
+         * -------------------------------------------------------------- */
 
-            $submit = new Zend_Form_Element_Submit('submit');
-            $submit->setAttrib('id', 'submitbutton');
-            $submit->setAttrib('onclick', 'saveEmployee()');
-            $submit->setLabel('Save');
+        $idElement = new Zend_Form_Element_Hidden('id');
+        $idElement->setValue($idVal);
 
-            //fields from user management
-            //for emp code
-            $employeeId = new Zend_Form_Element_Text("employeeId");
-            // $employeeId->setRequired("true");
-            $employeeId->setLabel("Employee Code");
-            $employeeId->setAttrib("class", "formDataElement");
-            $employeeId->setAttrib("readonly", "readonly");
-            $employeeId->setAttrib('onfocus', 'this.blur()');
-            // $employeeId->addValidator('NotEmpty', false, array('messages' => 'Identity codes are not configured yet.'));
+        /* --------------------------------------------------------------
+         * TYPE: SELECT (Alphabetical)
+         * -------------------------------------------------------------- */
 
-            //for emp id
-            $location = new Zend_Form_Element_Text("location");
-            // $location->setRequired("true");
-            $location->setLabel("Employee Location");
-            $location->setAttrib("class", "formDataElement");
-            $location->addValidator('NotEmpty', false, ['messages' => 'Please Insert Employee Location.']);
+        $backgroundchk_status = new Zend_Form_Element_Select('backgroundchk_status');
+        $backgroundchk_status->setLabel('Background Check Status')
+            ->setAttrib('class', 'formDataElement')
+            ->setRequired(false)
+            ->addMultiOptions([
+                'Yet to start'   => 'Yet to start',
+                'In Process'     => 'In Process',
+                'Completed'      => 'Completed',
+                'On hold'        => 'On hold',
+                'Not Applicable' => 'Not Applicable',
+            ])
+            ->setValue('Yet to start');
 
-            $code = new Zend_Form_Element_Text("code");
-            // $employeeNumId->setRequired("true");
-            $code->setLabel("Employee Code");
-            $code->setAttrib('maxLength', 60);
-            $code->setAttrib("class", "formDataElement");
-            $code->addValidator('NotEmpty', false, ['messages' => 'Please enter the Employee Code.']);
+        $candidatereferredby = new Zend_Form_Element_Select('candidatereferredby');
+        $candidatereferredby->setLabel('Referred By')
+            ->setAttrib('class', 'formDataElement')
+            ->setRequired(false);
 
-            $code->addValidator(
-                new Zend_Validate_Db_NoRecordExists(
-                    [
-                        'table' => 'main_employees',
-                        'field' => 'code',
-                        'exclude' => 'id!="' . Zend_Controller_Front::getInstance()->getRequest()->getParam('id') . '"',
-                    ]
-                )
-            );
-            /*                
-                $final_emp_id->addValidator(new Zend_Validate_Db_NoRecordExists(
-                                                                array('table' => 'main_users',
-                                                                'field' => 'employeeId',
-                                                                'exclude'=>'id!="'.Zend_Controller_Front::getInstance()->getRequest()->getParam('user_id',0).'" ',
-                                                                )));
-                $final_emp_id->getValidator('Db_NoRecordExists')->setMessage('Employee ID already exists. Please try again11.');*/
+        $current_position_id = new Zend_Form_Element_Select('current_position_id');
+        $current_position_id->setLabel('Current Position')
+            ->setAttrib('class', 'formDataElement')
+            ->setRequired(false);
 
-            /*$userfullname = new Zend_Form_Element_Text("userfullname");
-                $userfullname->setLabel("Full Name");	
-                $userfullname->setAttrib("class", "formDataElement");
-                $userfullname->setAttrib('maxlength', 50);*/
+        $employment_type_id = new Zend_Form_Element_Select('employment_type_id');
+        $employment_type_id->setLabel('Employment Type')
+            ->setAttrib('class', 'formDataElement')
+            ->setRequired(true)
+            ->addValidator('NotEmpty', true, ['messages' => 'Please select an employment type.']);
 
-            $first_name = new Zend_Form_Element_Text("firstname");
-            $first_name->setLabel("First Name");
-            $first_name->setAttrib("class", "formDataElement");
-            $first_name->setAttrib('maxlength', 50);
-            $middle_name = new Zend_Form_Element_Text('middlename');
-            $middle_name->setLabel('Middle Name');
-            $middle_name->setAttrib('class', 'formDataElement');
-            $middle_name->setAttrib('maxlength', 50);
-            $last_name = new Zend_Form_Element_Text("lastname");
-            $last_name->setLabel("Last Name");
-            $last_name->setAttrib("class", "formDataElement");
-            $last_name->setAttrib('maxlength', 50);
+        $modeofentry = new Zend_Form_Element_Select('modeofentry');
+        $modeofentry->setLabel('Entry Mode')
+            ->setAttrib('class', 'formDataElement')
+            ->setRequired(false);
 
-            $gender = new Zend_Form_Element_Select('gender');
-            $gender->setLabel("Gender");
-            $gender->addMultiOption('', 'Select Gender');
-            $gender->addMultiOption('Male', 'Male');
-            $gender->addMultiOption('Female', 'Female');
-            $gender->setRegisterInArrayValidator(false);
-            $gender->setRequired(true);
-            $gender->addValidator('NotEmpty', false, ['messages' => 'Please select gender.']);
+        $reporting_manager_id = new Zend_Form_Element_Select('reporting_manager_id');
+        $reporting_manager_id->setLabel('Reporting Manager')
+            ->setAttrib('class', 'formDataElement')
+            ->setRequired(false);
 
-            $other_modeofentry = new Zend_Form_Element_Text("other_modeofentry");
-            $other_modeofentry->setLabel("Mode of Employment(Other)");
-            $other_modeofentry->setAttrib("class", "formDataElement");
-            $other_modeofentry->setAttrib('maxlength', 50);
+        $title_id = new Zend_Form_Element_Select('title_id');
+        $title_id->setLabel('Title / Salutation')
+            ->setAttrib('class', 'formDataElement')
+            ->setRequired(false);
 
-            $modeofentry = new Zend_Form_Element_Select("modeofentry");
-            $modeofentry->setLabel("Mode of Employment")
-                ->addMultiOptions([
-                    '' => 'Select mode of entry',
-                    'Direct' => 'Direct',
-                ]);
-            $modeofentry->setAttrib("class", "formDataElement");
-            if ($controller_name != 'organisationinfo') {
-                if ($id_val == '') {
-                    // $modeofentry->setRequired(true);
-                    $modeofentry->addValidator('NotEmpty', false, ['messages' => 'Please select mode of employment.']);
-                }
-            }
-            $candidatereferredby = new Zend_Form_Element_Select("candidatereferredby");
-            $candidatereferredby->setRegisterInArrayValidator(false);
-            $candidatereferredby->setLabel("Referred By");
-            $candidatereferredby->setAttrib("class", "formDataElement");
+        /* --------------------------------------------------------------
+         * TYPE: TEXT (Alphabetical)
+         * -------------------------------------------------------------- */
 
-            $rccandidatename = new Zend_Form_Element_Select("rccandidatename");
-            $rccandidatename->setRegisterInArrayValidator(false);
-            $rccandidatename->setLabel("Candidate Name");
-            $rccandidatename->setAttrib("class", "formDataElement");
-            $rccandidatename->setAttrib("onchange", "disp_requisition(this.value,'disp_requi')");
+        $code = new Zend_Form_Element_Text('code');
+        $code->setLabel('Employee Code')
+            ->setAttribs(['class' => 'formDataElement', 'maxlength' => '60', 'placeholder' => 'e.g., EMP-1042'])
+            ->setRequired(true)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('NotEmpty', true, ['messages' => 'Please enter an employee code.'])
+            ->addValidator('StringLength', false, ['max' => 60])
+            ->addValidator($codeRegexValidator[0], $codeRegexValidator[1], $codeRegexValidator[2]);
 
-            $emailaddress = new Zend_Form_Element_Text("emailaddress");
-            $modeofentry_val = Zend_Controller_Front::getInstance()->getRequest()->getParam('modeofentry', null);
-            $hid_modeofentry_val = Zend_Controller_Front::getInstance()->getRequest()->getParam('hid_modeofentry', null);
-            if ($modeofentry_val != '' || $hid_modeofentry_val != '') {
-                if ($modeofentry_val == 'Direct' || $hid_modeofentry_val == 'Direct') {
-                    /*$userfullname->setRequired(true);
-                        $userfullname->addValidator('NotEmpty', false, array('messages' => 'Please enter full name.'));*/
+        $codeUnique = new Zend_Validate_Db_NoRecordExists([
+            'table'   => 'main_employee',
+            'field'   => 'code',
+            'exclude' => $excludeClause,
+        ]);
+        $codeUnique->setMessage('This employee code already exists.');
+        $code->addValidator($codeUnique);
 
-                    // $first_name->setRequired(true);
-                    $first_name->addValidator('NotEmpty', false, ['messages' => 'Please enter first name.']);
-                    // $middle_name->setRequired(true);
-                    // $middle_name->addValidator('NotEmpty',false,array('messages'=> 'Please enter middle name.'));
-                    // $last_name->setRequired(true);
-                    $last_name->addValidator('NotEmpty', false, ['messages' => 'Please enter last name.']);
-                } else if ($modeofentry_val == 'Other' || $hid_modeofentry_val == 'Direct') {
-                    // $other_modeofentry->setRequired(true);
-                    $other_modeofentry->addValidator('NotEmpty', false, ['messages' => 'Please enter mode of employment(Other).']);
+        $date_of_joining = new Zend_Form_Element_Text('date_of_joining');
+        $date_of_joining->setLabel('Date of Joining')
+            ->setAttribs(['class' => 'formDataElement datepicker-field', 'maxlength' => '10', 'placeholder' => 'YYYY-MM-DD'])
+            ->setRequired(true)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('NotEmpty', true, ['messages' => 'Please select the date of joining.'])
+            ->addValidator('StringLength', false, ['max' => 10])
+            ->addValidator($dateRegexValidator[0], $dateRegexValidator[1], $dateRegexValidator[2]);
 
-                    // $rccandidatename->setRequired(true);
-                    $rccandidatename->addValidator('NotEmpty', false, ['messages' => 'Please select candidate name.']);
-                } else if ($modeofentry_val == 'Reference' || $hid_modeofentry_val == 'Direct') {
-                    // $candidatereferredby->setRequired(true);
-                    $candidatereferredby->addValidator('NotEmpty', false, ['messages' => 'Please select referred by.']);
+        $date_of_leaving = new Zend_Form_Element_Text('date_of_leaving');
+        $date_of_leaving->setLabel('Date of Leaving')
+            ->setAttribs(['class' => 'formDataElement datepicker-field', 'maxlength' => '10', 'placeholder' => 'YYYY-MM-DD'])
+            ->setRequired(false)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('StringLength', false, ['max' => 10])
+            ->addValidator($dateRegexValidator[0], $dateRegexValidator[1], $dateRegexValidator[2]);
 
-                    // $rccandidatename->setRequired(true);
-                    $rccandidatename->addValidator('NotEmpty', false, ['messages' => 'Please select candidate name.']);
-                } else {
-                    $empid = Zend_Controller_Front::getInstance()->getRequest()->getParam('id', null);
-                    if ($empid == '') {
-                        // $rccandidatename->setRequired(true);
-                        $rccandidatename->addValidator('NotEmpty', false, ['messages' => 'Please select candidate name.']);
-                    }
-                }
+        $firstname = new Zend_Form_Element_Text('firstname');
+        $firstname->setLabel('First Name')
+            ->setAttribs(['class' => 'formDataElement', 'maxlength' => '50'])
+            ->setRequired(true)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('NotEmpty', true, ['messages' => 'Please enter first name.'])
+            ->addValidator('StringLength', false, ['max' => 50])
+            ->addValidator($personNameRegexValidator[0], $personNameRegexValidator[1], $personNameRegexValidator[2]);
+
+        $lastname = new Zend_Form_Element_Text('lastname');
+        $lastname->setLabel('Last Name')
+            ->setAttribs(['class' => 'formDataElement', 'maxlength' => '50'])
+            ->setRequired(true)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('NotEmpty', true, ['messages' => 'Please enter last name.'])
+            ->addValidator('StringLength', false, ['max' => 50])
+            ->addValidator($personNameRegexValidator[0], $personNameRegexValidator[1], $personNameRegexValidator[2]);
+
+        $middlename = new Zend_Form_Element_Text('middlename');
+        $middlename->setLabel('Middle Name')
+            ->setAttribs(['class' => 'formDataElement', 'maxlength' => '50'])
+            ->setRequired(false)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('StringLength', false, ['max' => 50])
+            ->addValidator($personNameRegexValidator[0], $personNameRegexValidator[1], $personNameRegexValidator[2]);
+
+        $primary_work_email = new Zend_Form_Element_Text('primary_work_email');
+        $primary_work_email->setLabel('Primary Work Email')
+            ->setAttribs(['class' => 'formDataElement', 'maxlength' => '100', 'placeholder' => 'name@company.com'])
+            ->setRequired(true)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('NotEmpty', true, ['messages' => 'Please enter primary work email.'])
+            ->addValidator('StringLength', false, ['max' => 100])
+            ->addValidator($emailRegexValidator[0], $emailRegexValidator[1], $emailRegexValidator[2]);
+
+        $emailUnique = new Zend_Validate_Db_NoRecordExists([
+            'table'   => 'main_employee',
+            'field'   => 'primary_work_email',
+            'exclude' => $excludeClause,
+        ]);
+        $emailUnique->setMessage('This work email address is already assigned to another employee.');
+        $primary_work_email->addValidator($emailUnique);
+
+        $years_exp = new Zend_Form_Element_Text('years_exp');
+        $years_exp->setLabel('Prior Experience (Years)')
+            ->setAttribs(['class' => 'formDataElement', 'maxlength' => '20', 'placeholder' => 'e.g., 5'])
+            ->setRequired(false)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('StringLength', false, ['max' => 20])
+            ->addValidator($yearsExpRegexValidator[0], $yearsExpRegexValidator[1], $yearsExpRegexValidator[2]);
+
+        /* --------------------------------------------------------------
+         * TYPE: FILE (Avatar - validated cleanly via $_FILES in Controller)
+         * -------------------------------------------------------------- */
+
+        $profileimg = new Zend_Form_Element_File('profileimg');
+        $profileimg->setLabel('Profile Photo')
+            ->setAttribs([
+                'accept' => 'image/jpeg,image/png,image/gif,.jpg,.jpeg,.png,.gif',
+                'class'  => 'formDataElement',
+            ])
+            ->setRequired(false)
+            ->addValidator('Size', false, ['max' => '2MB'])
+            ->addValidator('Extension', false, 'jpg,jpeg,png,gif');
+
+        /* --------------------------------------------------------------
+         * TYPE: TEXTAREA (Alphabetical)
+         * -------------------------------------------------------------- */
+
+        $description = new Zend_Form_Element_Textarea('description');
+        $description->setLabel('Notes / Description')
+            ->setAttribs(['class' => 'formDataElement fck_editor_height', 'rows' => 4, 'maxlength' => '255'])
+            ->setRequired(false)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('StringLength', false, ['max' => 255]);
+
+        /* --------------------------------------------------------------
+         * TYPE: CHECKBOX (Alphabetical)
+         * -------------------------------------------------------------- */
+
+        $isactive = new Zend_Form_Element_Checkbox('isactive');
+        $isactive->setLabel('Active')
+            ->setCheckedValue('1')
+            ->setUncheckedValue('0')
+            ->setValue('1');
+
+        /* --------------------------------------------------------------
+         * TYPE: SUBMIT (SSOT VI.8 & VII.10)
+         * -------------------------------------------------------------- */
+
+        $submit = new Zend_Form_Element_Submit('submit');
+        $submit->setLabel('Save')
+            ->setAttribs(['id' => 'submitbutton', 'class' => 'actbtn_btn']);
+
+        /* --------------------------------------------------------------
+         * BUILD & DECORATE (SSOT VI.7)
+         * -------------------------------------------------------------- */
+
+        $this->addElements([
+            $idElement,
+            $backgroundchk_status,
+            $candidatereferredby,
+            $current_position_id,
+            $employment_type_id,
+            $modeofentry,
+            $reporting_manager_id,
+            $title_id,
+            $code,
+            $date_of_joining,
+            $date_of_leaving,
+            $firstname,
+            $lastname,
+            $middlename,
+            $primary_work_email,
+            $years_exp,
+            $profileimg,
+            $description,
+            $isactive,
+            $submit,
+        ]);
+
+        $this->clearDecorators();
+        foreach ($this->getElements() as $element) {
+            if ($element instanceof Zend_Form_Element_File) {
+                $element->setDecorators(['File']);
             } else {
-
-                // $first_name->setRequired(true);
-                $first_name->addValidator('NotEmpty', false, ['messages' => 'Please enter first name.']);
-                // $middle_name->setRequired(true);
-                //  $middle_name->addValidator('NotEmpty',false,array('messages'=> 'Please enter middle name.'));
-                // $last_name->setRequired(true);
-                $last_name->addValidator('NotEmpty', false, ['messages' => 'Please enter last name.']);
+                $element->setDecorators(['ViewHelper']);
             }
-            /*$userfullname->addValidator("regex",true,array(                           
-                                   'pattern'=>'/^([a-zA-Z.]+ ?)+$/',
-                                   'messages'=>array(
-                                      
-									   'regexNotMatch'=>'Please enter only alphabets.'
-                                   )
-                        ));*/
-
-            $first_name->addValidator("regex", true, [
-                'pattern' => '/^([a-zA-Z.]+ ?)+$/',
-                'messages' => [
-
-                    'regexNotMatch' => 'Please enter only alphabets.'
-                ]
-            ]);
-
-            $last_name->addValidator("regex", true, [
-                'pattern' => '/^([a-zA-Z.]+ ?)+$/',
-                'messages' => [
-
-                    'regexNotMatch' => 'Please enter only alphabets.'
-                ]
-            ]);
-
-            $other_modeofentry->addValidator("regex", true, [
-                'pattern' => '/^([a-zA-Z.]+ ?)+$/',
-                'messages' => [
-
-                    'regexNotMatch' => 'Please enter only alphabets.'
-                ]
-            ]);
-
-            // $emailaddress->setRequired(true);
-            $emailaddress->addValidator('NotEmpty', false, ['messages' => 'Please enter email.']);
-
-            $emailaddress->addValidator("regex", true, [
-
-                'pattern' => '/^(?!.*\.{2})[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/',
-                'messages' => [
-                    'regexNotMatch' => 'Please enter valid email.'
-                ]
-            ]);
-
-            $emailaddress->setLabel("Email");
-            $emailaddress->setAttrib("class", "formDataElement");
-            $emailaddress->addValidator(new Zend_Validate_Db_NoRecordExists(
-                [
-                    'table' => 'main_users',
-                    'field' => 'emailaddress',
-                    'exclude' => 'id!="' . Zend_Controller_Front::getInstance()->getRequest()->getParam('user_id', 0) . '" ',
-                ]
-            ));
-            $emailaddress->getValidator('Db_NoRecordExists')->setMessage('Email already exists.');
-
-            $role_id = '';
-            if ($emproleStr) {
-                $rolArr = explode('_', $emproleStr);
-                if (!empty($rolArr)) {
-                    if (isset($rolArr[0]))
-                        $role_id = $rolArr[0];
-                }
-            }
-
-            $emprole = new Zend_Form_Element_Select("emprole");
-            $emprole->setRegisterInArrayValidator(false);
-            // $emprole->setRequired(true);
-            $emprole->setLabel("Role");
-            $emprole->setAttrib("class", "formDataElement");
-            /*  $emprole->addValidator('NotEmpty', false, array('messages' => 'Please select role.'));
-                $emprole->addValidator(new Zend_Validate_Db_RecordExists(
-										array('table' => ROLE_ARRAY['tablename'],
-                                        		'field' => ROLE_ARRAY['colid'],
-                                                'exclude'=>''.ROLE_ARRAY['colisactive'].' = "Y" and '.ROLE_ARRAY['colid'].'="'.$role_id.'" ',
-										)));
-				$emprole->getValidator('Db_RecordExists')->setMessage('Selected role is deleted.'); */
-
-            $hid_modeofentry = new Zend_Form_Element_Hidden('hid_modeofentry');
-            $hid_rccandidatename = new Zend_Form_Element_Hidden('hid_rccandidatename');
-            $act_inact = new Zend_Form_Element_Checkbox("act_inact");
-
-            $disp_requi = new Zend_Form_Element_Text('disp_requi');
-            $disp_requi->setAttrib('readonly', 'readonly');
-            $disp_requi->setAttrib('onfocus', 'this.blur()');
-            //end of fields from user management
-
-
-            $this->addElements([
-                $id,
-                $userid,
-                $reportingmanager,
-                $empstatus,
-                $businessunit,
-                $department,
-                $jobtitle,
-                $position,
-                $location,
-                $branch_id,
-                $extension_number,
-                $office_number,
-                $office_faxnumber,
-                $yearsofexp,
-                $date_of_joining,
-                $date_of_leaving,
-                $submit,
-                $employeeId,
-                $modeofentry,
-                $title_id,
-                $ethniccode_id,
-                $candidatereferredby,
-                $rccandidatename,
-                $emailaddress,
-                $emprole,
-                $hid_modeofentry,
-                $hid_rccandidatename,
-                $other_modeofentry,
-                $act_inact,
-                $disp_requi,
-                $first_name,
-                $middle_name,
-                $last_name,
-                $gender,
-                $code,
-                $final_emp_id
-            ]);
-
-            $this->setElementDecorators(['ViewHelper']);
-            $this->setElementDecorators([
-                'UiWidgetElement',
-            ], ['date_of_joining', 'date_of_leaving']);
         }
     }
+}

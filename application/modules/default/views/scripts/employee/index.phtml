@@ -1,258 +1,560 @@
 <?php
 
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2014 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
+ *
  ********************************************************************************/
+
+/**
+ * Employee Directory Index View
+ *
+ * Dual Card View (AJAX "View More" pagination) and DataGrid View (`$this->grid()`).
+ * Refactored to comply with SSOT v7.1.0 (UI-04, VII.3, VII.5).
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$viewType    = $this->viewType ?? 'card';
+$menuId      = defined('EMPLOYEE_MENU_ID') ? EMPLOYEE_MENU_ID : 14;
+$canAdd      = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'add') === 'Yes');
+$canEdit     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes');
+$canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'view') === 'Yes');
 ?>
-<script src="<?php echo EXPENSES_MEDIA_PATH; ?>js/scripts.js"></script>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
 
-<script src="<?php echo EXPENSES_MEDIA_PATH; ?>js/materialize.js"></script>
-<script src="<?php echo EXPENSES_MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
-<link rel="stylesheet" href="<?php echo MEDIA_PATH ?>css/screen.css">
-<?php
-$auth = Zend_Auth::getInstance();
-if ($auth->hasIdentity()) {
-    $loginUserId = $auth->getStorage()->read()->id;
-    $loginuserRole = $auth->getStorage()->read()->emprole;
-    $loginuserGroup = $auth->getStorage()->read()->group_id;
-}
-$baseUrl = $this->serverUrl() . $this->baseUrl();
-?>
-<?php
-if (count($this->messages)) { ?>
-    <div id="dispmsgemp" class="settingssuccess">
-        <?php
-        foreach ($this->messages as $message) {
-            $flag = array();
-            $flag = array_keys($message);
-            echo "<div id='messageData' class='ml-alert-1-$flag[0]'><div style='display:block;'><span class='style-1-icon $flag[0]'></span>";
-            echo $message[$flag[0]];
-            echo "</div></div>";
-        }
-        ?> </div>
-<?php }    ?>
-<?php if (!empty($this->popConfigPermission)) {
-?> <div><a href="<?php echo BASE_URL . 'employee/listview'; ?>"><img src="<?php echo MEDIA_PATH; ?>images/list.jpg" width="20px" height="20px" title="List View" /></a>
-    </div><br>
-    <div>
-
-        <!-- For excel Upload -->
-        <div class="profile-tabs-right-2">
-            <div class="flt_right">
-                <div class="actions_div">
-                    <?php
-
-                    if (sapp_Global::_checkprivileges(EMPLOYEE, $loginuserGroup, $loginuserRole, 'add') == 'Yes') { ?> <a href="<?php echo BASE_URL . 'employee/add'; ?>" class="sprite addrecord">Add</a>
-                    <?php     } ?> <span class="uploadbut_exel uploadbutsel flt_left marginfiv" id="upload_custom_div">Import Employees</span> <a target="_blank" href="<?php echo DOMAIN; ?>public/downloads/import_employees.xlsx" class="importformatlink flt_left">Import format</a> <a target="_blank" href="<?php echo DOMAIN; ?>public/downloads/importguide.pdf" class="importformatlink flt_left">Help</a>
-                    <div id="loaderimgprofile" style="display:none;"><img src="<?php echo DOMAIN; ?>public/media/images/loaderwhite_21X21.gif" style="width:21px; height: 21px; float: none; " /></div>
-                </div>
-            </div>
-            <input type="hidden" id="uploadimagepath" name="uploadimagepath" value="" />
-            <input type="hidden" name="emp_excel" value="" />
-        </div>
-    </div> <span id="error_message"></span>
-    <div id="upload_error" style="display:none;clear:both;"></div>
-    <!-- End excel Upload -->
-<?php } ?>
-<?php
-if (!empty($this->dataArray[0])) { ?>
-    <div class="search_emp">
-        <div class="new-form-ui">
-            <div class="division">
-                <select name="search_val" id="search_val" onchange="getRolesList()">
-                    <option value="">Select Search Category</option>
-                    <option value="emp_name">Employee Name</option>
-                    <option value="emp_id">Employee Id</option>
-                    <option value="emp_role">Employee Role</option>
-                </select>
-            </div>
-        </div>
-        <div class="new-form-ui" id="search_div" style="display:none">
-            <div class="division">
-                <input type="text" placeholder="Search Value" name="search_str" id="search_str">
-            </div>
-        </div>
-        <div class="new-form-ui" id="role_div" style="display:none">
-            <div class="division">
-                <select name="role_val" id="role_id">
-                    <option value="">Select Role</option>
-                    <?php
-                    foreach ($this->roles_arr as $key => $roles_emp) { ?>
-                        <option value="<?php echo $roles_emp['role_id'] ?>">
-                            <?php echo $roles_emp['name'] ?>
-                        </option>
-                    <?PHP } ?>
-                </select>
-            </div>
-        </div>
-        <div class="new-form-ui" style="width: initial;">
-            <div class="division">
-                <button onclick="employeessearch();" type="button" class="actbtn_btn" style="margin: 0;">Search</button>
-                <button onclick="clearSearchData();" type="button" class="actbtn_btn reset" style="margin-top: 0;">Clear</button>
-            </div>
-        </div>
-    </div>
-<?php } ?>
-<div id="employees_search" class="full-width">
-    <?php if ($this->totalcount > 0) { ?>
-        <div class="list-container" id="more_employees">
-            <?php
-            foreach ($this->dataArray as $data) {
-                foreach ($data as $emp) {
-                 
-                  //die;
-            ?>
-
-                    <div class="list-item">
-                        <div class="li-head">
-                            <div class="li-avatar"> <img src="<?php echo $baseUrl; ?>/public/uploads/profile/<?php echo $emp['profileimg']; ?>" onerror="this.src='<?php echo MEDIA_PATH; ?>images/profile_pic.png'" width="54" height="54" /> </div>
-                            <div class="li-emp-details"> <span class="emp-name"><?php echo $emp['userfullname']; ?></span> <span class="emp-designation"><?php echo $emp['emprole_name']; ?></span> <span class="emp-department"><?php echo $emp['department_name']; ?></span> </div>
-                            <div class="li-actions"> <a class='dropdown-button dottedbtn' href='#' data-activates='actdbtn-<?php echo $emp['id']; ?>'><i class="fa fa-ellipsis-v" aria-hidden="true"></i></a>
-                                <!-- Dropdown Structure -->
-                                <ul id='actdbtn-<?php echo $emp['id']; ?>' class='dropdown-content'>
-
-                             
-                                    <?php if ($this->perm[$emp['empid']]['permission'] == 'Y') { ?>
-                                        
-
-                                        <li><a href="<?php echo BASE_URL . 'employee/view/id/' . $emp['empid'];
-                                                        ?>"><i class="fa fa-eye"></i> View</a></li>
-
-
-                                        <li><a href="<?php echo BASE_URL . 'employee/edit/id/' . $emp['empid'];
-                                                        ?>"><i class="fa fa-edit"></i> Edit</a></li>
-
-                                    <?php } else if ($this->perm[$emp['empid']]['permission'] == 'N') { ?>
-                                        <li><a href="<?php echo BASE_URL . 'employee/view/id/' . $emp['empid'];
-                                                        ?>"><i class="fa fa-eye"></i> View</a></li>
-                                    <?php } ?>
-
-                                </ul>
+<?php if ($this->call !== 'ajaxcall') : ?>
+    <div id="message_container">
+        <?php if (!empty($this->messages)) : ?>
+            <div id="dispmsgemp" class="settingssuccess">
+                <?php foreach ($this->messages as $message) :
+                    if (is_array($message)) :
+                        $key = key($message); ?>
+                        <div class="ml-alert-1-<?php echo $this->escape($key); ?>">
+                            <div style="display:block;">
+                                <span class="style-1-icon <?php echo $this->escape($key); ?>"></span>
+                                <?php echo $this->escape($message[$key]); ?>
                             </div>
                         </div>
-                        <a href="<?php echo BASE_URL . 'employee/view/id/' . $emp['empid']; ?>">
-                            <div class="li-body">
-                                <ul>
+                <?php endif;
+                endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
 
-                                    <li><i class="fa fa-user" aria-hidden="true"></i><span><?php echo $emp['role']; ?></span></li>
-                                    <li><i class="fa fa-envelope" aria-hidden="true"></i><span><?php echo $emp['emailaddress']; ?></span></li>
-                                    <li><i class="fa fa-phone" aria-hidden="true"></i><span><?php echo $emp['contactnumber']; ?></span></li>
-                                </ul>
-                            </div>
-                        </a>
-                    </div>
-        <?php
-                }
-            }
-        } else {
-            echo "<p class='no-data'>No Data Found</p>";
-        }
-        ?>
+    <div class="profile-tabs-right-2" style="width: 100% !important; margin-bottom: 12px;">
+        <div class="flt_left">
+            <div class="view-toggles" style="display: inline-block; vertical-align: middle;">
+                <a href="javascript:void(0);" onclick="toggleEmpView('card')" class="toggle-btn <?php echo ($viewType === 'card') ? 'active' : ''; ?>" title="Card View">
+                    <i class="fa fa-th-large"></i>
+                </a>
+                <a href="javascript:void(0);" onclick="toggleEmpView('grid')" class="toggle-btn <?php echo ($viewType === 'grid') ? 'active' : ''; ?>" title="Grid View">
+                    <i class="fa fa-list"></i>
+                </a>
+            </div>
         </div>
-</div>
-<!--<div id="employees" class="full-width"></div>-->
-<input type="hidden" name="limit" id="limit" value="<?php echo $this->limit; ?>" />
-<input type="hidden" name="offset" id="offset" value="<?php echo $this->offset; ?>" />
-<input type="hidden" name="count_remaining" id="count_remaining" value="<?php echo $this->remainingcount; ?>" />
-<input type="hidden" name="emp" id="emp" value="employees" />
-<?php
 
-if ($this->totalcount > $this->empcount) { ?>
-    <div id="viewmorediv" onclick="viewmore();"> View More..(
-        <?php echo $this->remainingcount . ''; ?> remaining) </div>
-<?php } ?>
-<script language="JavaScript">
+        <?php if ($viewType === 'card' && $canAdd) : ?>
+            <div class="flt_right">
+                <div class="actions_div">
+                    <a href="<?php echo BASE_URL . 'employee/add'; ?>" class="sprite addrecord">Add Employee</a>
+                    <span class="uploadbut_exel uploadbutsel flt_left marginfiv" id="upload_custom_div">Import Employees</span>
+                    <a target="_blank" href="<?php echo DOMAIN; ?>public/downloads/import_employees.xlsx" class="importformatlink flt_left">Import Format</a>
+                    <a target="_blank" href="<?php echo DOMAIN; ?>public/downloads/importguide.pdf" class="importformatlink flt_left">Help</a>
+                    <div id="loaderimgprofile" style="display:none;">
+                        <img src="<?php echo DOMAIN; ?>public/media/images/loaderwhite_21X21.gif" style="width:21px; height:21px; float:none;" alt="Loading" />
+                    </div>
+                </div>
+                <input type="hidden" id="uploadimagepath" name="uploadimagepath" value="" />
+                <input type="hidden" name="emp_excel" value="" />
+            </div>
+        <?php endif; ?>
+    </div>
+    <div id="upload_error" style="display:none; clear:both;"></div>
+
+    <?php if ($viewType === 'card') : ?>
+        <div class="search_emp full-width">
+            <div class="new-form-ui">
+                <div class="division">
+                    <select name="search_val" id="search_val" onchange="toggleEmpSearchMode();">
+                        <option value="">Select Search Category</option>
+                        <option value="emp_name" <?php echo ($this->search_val === 'emp_name') ? 'selected' : ''; ?>>Employee Name</option>
+                        <option value="emp_id" <?php echo ($this->search_val === 'emp_id') ? 'selected' : ''; ?>>Employee Code / ID</option>
+                        <option value="emp_role" <?php echo ($this->search_val === 'emp_role') ? 'selected' : ''; ?>>Role</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="new-form-ui" id="search_div" style="<?php echo ($this->search_val === 'emp_name' || $this->search_val === 'emp_id') ? '' : 'display:none;'; ?>">
+                <div class="division">
+                    <input type="text" placeholder="Search keyword..." name="search_str" id="search_str" value="<?php echo $this->escape((string)$this->search_str); ?>" />
+                </div>
+            </div>
+
+            <div class="new-form-ui" id="role_div" style="<?php echo ($this->search_val === 'emp_role') ? '' : 'display:none;'; ?>">
+                <div class="division">
+                    <select name="role_id" id="role_id">
+                        <option value="">Select Role</option>
+                        <?php if (!empty($this->roles_arr)) :
+                            foreach ($this->roles_arr as $roleRow) : ?>
+                                <option value="<?php echo (int)$roleRow['role_id']; ?>" <?php echo ((int)$this->role_id === (int)$roleRow['role_id']) ? 'selected' : ''; ?>>
+                                    <?php echo $this->escape($roleRow['name']); ?>
+                                </option>
+                        <?php endforeach;
+                        endif; ?>
+                    </select>
+                </div>
+            </div>
+
+            <div class="new-form-ui" style="width: initial;">
+                <div class="division">
+                    <button onclick="empCardSearch();" type="button" class="actbtn_btn" style="margin: 0;">Search</button>
+                    <button onclick="window.location.href='<?php echo BASE_URL; ?>employee/index/view_type/card';" type="button" class="actbtn_btn reset" style="margin-top: 0;">Clear</button>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+<?php endif; ?>
+
+<div id="employee_container" class="full-width">
+    <?php if ($viewType === 'card' && $this->call !== 'ajaxcall') : ?>
+        <div class="emp-card-grid" id="more_employees">
+            <?php if (!empty($this->employees)) : ?>
+                <?php echo $this->render('employee/getmoreemployees.ajax.phtml'); ?>
+            <?php else : ?>
+                <p class="no-data">No Employees found.</p>
+            <?php endif; ?>
+        </div>
+
+        <input type="hidden" id="offset" value="<?php echo (int)$this->offset; ?>" />
+        <input type="hidden" id="limit" value="<?php echo (int)$this->limit; ?>" />
+        <input type="hidden" id="count_remaining" value="<?php echo (int)$this->remainingcount; ?>" />
+
+        <?php if ((int)$this->remainingcount > 0) : ?>
+            <div id="viewmorediv" onclick="loadMoreEmployees();" class="view-more-btn">
+                View More.. (<span id="remaining_text"><?php echo (int)$this->remainingcount; ?></span> remaining)
+            </div>
+        <?php endif; ?>
+    <?php else : ?>
+        <div id="msg" style="display:none; font-style: oblique; font-weight: bold; color: green;"></div>
+        <div id="grid_employee" class="all-grid-control">
+            <?php
+            if (isset($this->dataArray[0]['tablecontent']) && !empty($this->dataArray[0]['tablecontent'])) {
+                echo $this->grid($this->dataArray[0]);
+            } elseif ($this->call !== 'ajaxcall') {
+                echo "<div class='no-data' style='text-align: center; color: #7f8c8d; padding: 30px; border: 1px dashed #ccc; background: #f9f9f9; border-radius: 4px;'>";
+                echo "<i class='fa fa-users' style='font-size: 24px; margin-bottom: 10px;'></i><br>No Employees found.";
+                echo '</div>';
+            }
+            ?>
+        </div>
+    <?php endif; ?>
+</div>
+
+<script type="text/javascript">
     $(document).ready(function() {
-        <?php if (count($this->messages)) { ?>
-            setTimeout(function() {
-                $('#dispmsgemp').fadeOut('slow');
-            }, 3000);
-        <?php } ?>
-    })
-</script>
-<?php
-if ($this->call != "ajaxcall") {
-    if (!empty($this->popConfigPermission)) {
-?>
-        <script type="text/javascript">
-            var btnUpload = $('#upload_custom_div');
-            new AjaxUpload(btnUpload, {
-                action: base_url + '/employee/uploadexcel',
-                name: 'emp_excel', //we can rename it 
-                dataType: 'json',
-                onSubmit: function(file, ext) {
-                    if ($("#upload_error").is(":visible")) $("#upload_error").hide();
-                    $("#loaderimgprofile").show();
-                },
-                onComplete: function(file, response) {
-                    try {
-                        var result = JSON.parse(response);
-                        if (result.result == 'success') {
-                            $('#upload_error').show();
-                            $("#loaderimgprofile").hide();
-                            refreshgrid("employee", "No", "");
-                            $('#upload_error').html('<div  class="ml-alert-1-success"><div style="display:block;"><span class="style-1-icon success"></span>' + result.msg + '</div></div>');
-                            setTimeout(function() {
-                                $('#upload_error').fadeOut('slow');
-                            }, 3000);
-                        } else {
-                            $('#upload_error').show();
-                            $("#loaderimgprofile").hide();
-                            if (result.msg) $('#upload_error').html('<div  class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>' + result.msg + '</div></div>');
-                            else $('#upload_error').html('<div  class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>Please choose different file.</div></div>');
-                        }
-                    } catch (e) {
-                        $('#upload_error').show();
-                        $("#loaderimgprofile").hide();
-                        $('#upload_error').html('<div  class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>Something went wrong, please try again.</div></div>');
+        setTimeout(function() {
+            $('#dispmsgemp').fadeOut('slow');
+        }, 4000);
+
+        $(document).on('click', function() {
+            $('.emp-card-dropdown').hide();
+        });
+
+        // Upgrade Grid View row avatars to stream via secure ACL route (supports both legacy & SECURE_AVATAR_PATH)
+        function syncGridAvatars() {
+            $('#grid_employee table tbody tr').each(function() {
+                var $tr = $(this);
+                var $viewLink = $tr.find('a[href*="/employee/view/id/"]').first();
+                if ($viewLink.length) {
+                    var match = $viewLink.attr('href').match(/\/id\/(\d+)/);
+                    if (match && match[1]) {
+                        $tr.find('img').each(function() {
+                            var src = $(this).attr('src') || '';
+                            if (src.indexOf('uploads/profile') !== -1 || src.indexOf('profile_pic') !== -1 || src.indexOf('default-profile-pic') !== -1) {
+                                $(this).attr('src', base_url + '/employee/avatar/id/' + match[1]);
+                            }
+                        });
                     }
                 }
-            }, 'json');
-        </script>
-<?php
-    }
-}
-?>
-<style>
-    .search_emp {
-        width: 42%;
-        float: left;
-    }
-
-    .profile-tabs-right-2 {
-        width: 58%;
-    }
-
-    .search_emp .new-form-ui {
-        height: inherit;
-        margin-bottom: 12px;
-    }
-
-    @media (min-width: 1280px) {
-        .search_emp {
-            width: 59%;
+            });
         }
+        syncGridAvatars();
+        $(document).ajaxComplete(function() {
+            syncGridAvatars();
+        });
 
-        .profile-tabs-right-2 {
-            width: 41%;
+        <?php if ($viewType === 'card' && $canAdd && $this->call !== 'ajaxcall') : ?>
+            if (typeof AjaxUpload !== 'undefined' && $('#upload_custom_div').length) {
+                new AjaxUpload($('#upload_custom_div'), {
+                    action: base_url + '/employee/uploadexcel',
+                    name: 'emp_excel',
+                    dataType: 'json',
+                    onSubmit: function() {
+                        $('#upload_error').hide();
+                        $('#loaderimgprofile').show();
+                    },
+                    onComplete: function(file, response) {
+                        $('#loaderimgprofile').hide();
+                        try {
+                            var res = JSON.parse(response);
+                            var cls = (res.result === 'success') ? 'success' : 'error';
+                            $('#upload_error').show().html('<div class="ml-alert-1-' + cls + '"><div style="display:block;"><span class="style-1-icon ' + cls + '"></span>' + $('<div>').text(res.msg || 'Import finished.').html() + '</div></div>');
+                        } catch (e) {
+                            $('#upload_error').show().html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>Import error occurred.</div></div>');
+                        }
+                    }
+                });
+            }
+        <?php endif; ?>
+    });
+
+    function toggleEmpCardMenu(e, empId) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $target = $('#empCardMenu-' + empId);
+        var isVisible = $target.is(':visible');
+        $('.emp-card-dropdown').hide();
+        if (!isVisible) {
+            $target.show();
+        }
+    }
+
+    function toggleEmpView(type) {
+        window.location.href = base_url + '/employee/index/view_type/' + type;
+    }
+
+    function toggleEmpSearchMode() {
+        var mode = $('#search_val').val();
+        $('#search_div').toggle(mode === 'emp_name' || mode === 'emp_id');
+        $('#role_div').toggle(mode === 'emp_role');
+    }
+
+    function empCardSearch() {
+        var sVal = $('#search_val').val();
+        var sStr = encodeURIComponent($.trim($('#search_str').val()));
+        var rId = $('#role_id').val();
+        var url = base_url + '/employee/index/view_type/card';
+        if (sVal) url += '/search_val/' + encodeURIComponent(sVal);
+        if (sStr && (sVal === 'emp_name' || sVal === 'emp_id')) url += '/search_str/' + sStr;
+        if (rId && sVal === 'emp_role') url += '/role_id/' + encodeURIComponent(rId);
+        window.location.href = url;
+    }
+
+    function loadMoreEmployees() {
+        var limit = parseInt($('#limit').val(), 10);
+        var offset = parseInt($('#offset').val(), 10);
+        var rem = parseInt($('#count_remaining').val(), 10);
+        var $btn = $('#viewmorediv');
+        var orig = $btn.html();
+
+        $btn.html('<i class="fa fa-spinner fa-spin"></i> Loading...').attr('onclick', '');
+
+        $.ajax({
+            url: base_url + '/employee/getmoreemployees',
+            type: 'POST',
+            dataType: 'html',
+            data: {
+                limit: limit,
+                offset: offset,
+                count_remaining: rem,
+                search_val: '<?php echo $this->escape((string)$this->search_val); ?>',
+                search_str: '<?php echo $this->escape((string)$this->search_str); ?>',
+                role_id: '<?php echo $this->escape((string)$this->role_id); ?>',
+                call: 'ajaxcall'
+            },
+            success: function(html) {
+                $('#more_employees').append(html);
+                var added = $(html).filter('.emp-card').length;
+                var nextRem = Math.max(0, rem - added);
+                $('#offset').val(offset + limit);
+                $('#count_remaining').val(nextRem);
+                if (nextRem <= 0 || added === 0) {
+                    $btn.hide();
+                } else {
+                    $btn.html(orig).attr('onclick', 'loadMoreEmployees();');
+                    $('#remaining_text').text(nextRem);
+                }
+            },
+            error: function() {
+                $btn.html('Error loading. Click to retry.').attr('onclick', 'loadMoreEmployees();');
+            }
+        });
+    }
+</script>
+
+<style>
+    .toggle-btn {
+        padding: 8px 12px;
+        background: #eee;
+        border-radius: 4px;
+        color: #666;
+        transition: 0.2s;
+        margin-right: 5px;
+        display: inline-block;
+    }
+
+    .toggle-btn.active {
+        background: #26a69a;
+        color: #fff;
+    }
+
+    .toggle-btn:hover {
+        background: #ddd;
+    }
+
+    .emp-card-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        clear: both;
+        margin-top: 15px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .emp-card {
+        flex: 0 0 calc(33.333% - 12px);
+        max-width: calc(33.333% - 12px);
+        min-width: 0;
+        box-sizing: border-box;
+        border: 1px solid #e0e0e0;
+        background: #fff;
+        position: relative;
+        border-radius: 4px;
+        transition: box-shadow 0.2s;
+    }
+
+    .emp-card:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        border-color: #cfcfcf;
+    }
+
+    .emp-card-head {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 14px 36px 12px 14px;
+        border-bottom: 1px solid #eeeeee;
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #fff;
+        border-radius: 4px 4px 0 0;
+    }
+
+    .emp-card-avatar {
+        flex-shrink: 0;
+        width: 52px;
+        height: 52px;
+    }
+
+    .emp-card-avatar img {
+        width: 52px;
+        height: 52px;
+        border-radius: 4px;
+        object-fit: cover;
+        border: 1px solid #e0e0e0;
+        display: block;
+    }
+
+    .emp-card-meta {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .emp-card-name {
+        font-weight: 600;
+        color: #2c3e50;
+        font-size: 14px;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .emp-card-position {
+        color: #26a69a;
+        font-size: 12px;
+        line-height: 1.35;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 2px;
+    }
+
+    .emp-card-sub {
+        color: #777;
+        font-size: 11px;
+        line-height: 1.35;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 1px;
+    }
+
+    .emp-card-actions {
+        position: absolute;
+        right: 8px;
+        top: 10px;
+        z-index: 10;
+    }
+
+    .emp-card-menu-btn {
+        color: #777;
+        padding: 4px 8px;
+        display: inline-block;
+        border-radius: 3px;
+    }
+
+    .emp-card-menu-btn:hover {
+        background: #f2f2f2;
+        color: #26a69a;
+    }
+
+    .emp-card-dropdown {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: 26px;
+        z-index: 60;
+        min-width: 115px;
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 3px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+        list-style: none;
+        padding: 4px 0;
+        margin: 0;
+    }
+
+    .emp-card-dropdown li {
+        margin: 0;
+        padding: 0;
+    }
+
+    .emp-card-dropdown li a {
+        display: block;
+        padding: 7px 12px;
+        font-size: 12px;
+        color: #333;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .emp-card-dropdown li a:hover {
+        background: #f3faf9;
+        color: #26a69a;
+    }
+
+    .emp-card-dropdown li a i {
+        width: 16px;
+        color: #26a69a;
+        margin-right: 4px;
+    }
+
+    .emp-card-body-link {
+        display: block;
+        text-decoration: none;
+    }
+
+    .emp-card-body {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px 14px;
+        background: #fafafa;
+        font-size: 12px;
+        color: #555;
+        border-radius: 0 0 4px 4px;
+    }
+
+    .emp-card-body ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .emp-card-body li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 5px;
+        min-width: 0;
+    }
+
+    .emp-card-body li:last-child {
+        margin-bottom: 0;
+    }
+
+    .emp-card-body i {
+        flex-shrink: 0;
+        width: 14px;
+        text-align: center;
+        color: #26a69a;
+        font-size: 12px;
+    }
+
+    .emp-card-body li span {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .view-more-btn {
+        display: block;
+        width: 220px;
+        margin: 25px auto;
+        padding: 10px;
+        text-align: center;
+        background: #fff;
+        border: 1px solid #26a69a;
+        color: #26a69a;
+        border-radius: 20px;
+        cursor: pointer;
+    }
+
+    .view-more-btn:hover {
+        background: #26a69a;
+        color: #fff;
+    }
+
+    @media (max-width: 992px) {
+        .emp-card {
+            flex: 0 0 calc(50% - 9px);
+            max-width: calc(50% - 9px);
+        }
+    }
+
+    @media (max-width: 600px) {
+        .emp-card {
+            flex: 0 0 100%;
+            max-width: 100%;
         }
     }
 </style>
-<script type="text/javascript">
-</script>

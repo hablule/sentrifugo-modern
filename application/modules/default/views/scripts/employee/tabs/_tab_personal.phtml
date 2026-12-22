@@ -1,0 +1,283 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Employee Profile Partial — Tab 1: Personal Info
+ *
+ * Renders canonical Core Identity (`main_employee`) and 1:1 PII Demographics
+ * (`main_emp_personaldetail`), enforcing read-only cached field restrictions.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$isReadonly = !empty($this->readonly);
+$empId      = (int)($this->id ?? 0);
+$popPerm    = $this->popConfigPermission ?? [];
+$pForm      = $this->personalForm;
+?>
+
+<?php if (!$isReadonly) : ?>
+    <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>" enctype="multipart/form-data">
+        <?php echo $this->form->id; ?>
+        <?php echo $pForm->personal_id; ?>
+        <?php echo $pForm->employee_id; ?>
+    <?php endif; ?>
+
+    <div class="total-form-controller" style="box-shadow:none; border:none; padding:0;">
+        <div class="division">
+
+            <h4 class="emp-section-title">Core Operational Identity</h4>
+
+            <div class="row no-margin">
+                <div class="new-form-ui clearb">
+                    <label class="required"><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->code; ?></div>
+                    <span class="errors" id="errors-code"><?php echo $this->escape($this->msgarray['code'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->title_id->getLabel()); ?></label>
+                    <div class="division">
+                        <?php echo $this->form->title_id; ?>
+                        <?php if (!$isReadonly && in_array('title', $popPerm, true)) : ?>
+                            <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'title/addpopup'; ?>', 'Add Title');"> Add Title</span>
+                        <?php endif; ?>
+                    </div>
+                    <span class="errors" id="errors-title_id"><?php echo $this->escape($this->msgarray['title_id'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label class="required"><?php echo $this->escape($this->form->primary_work_email->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->primary_work_email; ?></div>
+                    <span class="errors" id="errors-primary_work_email"><?php echo $this->escape($this->msgarray['primary_work_email'] ?? ''); ?></span>
+                </div>
+            </div>
+
+            <div class="row no-margin">
+                <div class="new-form-ui clearb">
+                    <label class="required"><?php echo $this->escape($this->form->firstname->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->firstname; ?></div>
+                    <span class="errors" id="errors-firstname"><?php echo $this->escape($this->msgarray['firstname'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->middlename->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->middlename; ?></div>
+                    <span class="errors" id="errors-middlename"><?php echo $this->escape($this->msgarray['middlename'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label class="required"><?php echo $this->escape($this->form->lastname->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->lastname; ?></div>
+                    <span class="errors" id="errors-lastname"><?php echo $this->escape($this->msgarray['lastname'] ?? ''); ?></span>
+                </div>
+            </div>
+
+            <div class="row no-margin">
+                <div class="new-form-ui clearb">
+                    <label class="required"><?php echo $this->escape($this->form->date_of_joining->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->date_of_joining; ?></div>
+                    <span class="errors" id="errors-date_of_joining"><?php echo $this->escape($this->msgarray['date_of_joining'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label class="required"><?php echo $this->escape($this->form->employment_type_id->getLabel()); ?></label>
+                    <div class="division">
+                        <?php echo $this->form->employment_type_id; ?>
+                        <?php if (!$isReadonly && empty($this->hasPrimaryAssign) && in_array('employmenttype', $popPerm, true)) : ?>
+                            <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'employmenttype/addpopup'; ?>', 'Add Employment Type');"> Add Type</span>
+                        <?php elseif (!empty($this->hasPrimaryAssign)) : ?>
+                            <span style="font-size:11px; color:#888; display:block; margin-top:3px;">Synced from active Primary Assignment.</span>
+                        <?php endif; ?>
+                    </div>
+                    <span class="errors" id="errors-employment_type_id"><?php echo $this->escape($this->msgarray['employment_type_id'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->profileimg->getLabel()); ?></label>
+                    <div class="division">
+                        <?php if (!$isReadonly) : ?>
+                            <?php if ($empId > 0) : ?>
+                                <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+                                    <img src="<?php echo BASE_URL . 'employee/avatar/id/' . $empId; ?>" onerror="this.src='<?php echo MEDIA_PATH; ?>images/profile_pic.png';" width="44" height="44" style="border-radius:4px; border:1px solid #ddd; object-fit:cover; flex-shrink:0;" alt="Current Photo" />
+                                    <span style="font-size:11px; color:#555; word-break:break-all;">
+                                        <?php echo !empty($this->headerData['profileimg']) ? ('Current: ' . $this->escape($this->headerData['profileimg'])) : 'Default avatar (no photo uploaded)'; ?>
+                                    </span>
+                                </div>
+                            <?php endif; ?>
+                            <?php echo $this->form->profileimg; ?>
+                        <?php else : ?>
+                            <img src="<?php echo BASE_URL . 'employee/avatar/id/' . $empId; ?>" onerror="this.src='<?php echo MEDIA_PATH; ?>images/profile_pic.png';" width="44" height="44" style="border-radius:4px; border:1px solid #ddd; object-fit:cover;" alt="Avatar" />
+                        <?php endif; ?>
+                    </div>
+                    <span class="errors" id="errors-profileimg"><?php echo $this->escape($this->msgarray['profileimg'] ?? ''); ?></span>
+                </div>
+            </div>
+
+            <div style="clear:both; height:12px;"></div>
+            <h4 class="emp-section-title">Employment &amp; Lifecycle Caches (System-Managed on Edit)</h4>
+
+            <div class="row no-margin">
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->current_position_id->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->current_position_id; ?></div>
+                    <span class="errors" id="errors-current_position_id"></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->reporting_manager_id->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->reporting_manager_id; ?></div>
+                    <span class="errors" id="errors-reporting_manager_id"></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->backgroundchk_status->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->backgroundchk_status; ?></div>
+                    <span class="errors" id="errors-backgroundchk_status"></span>
+                </div>
+            </div>
+
+            <div class="row no-margin">
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->date_of_leaving->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->date_of_leaving; ?></div>
+                    <span class="errors" id="errors-date_of_leaving"></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->modeofentry->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->modeofentry; ?></div>
+                    <span class="errors" id="errors-modeofentry"></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->candidatereferredby->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->candidatereferredby; ?></div>
+                    <span class="errors" id="errors-candidatereferredby"></span>
+                </div>
+            </div>
+
+            <div class="row no-margin">
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->years_exp->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->years_exp; ?></div>
+                    <span class="errors" id="errors-years_exp"></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                    <div class="division"><?php echo $this->form->isactive; ?></div>
+                    <span class="errors" id="errors-isactive"></span>
+                </div>
+            </div>
+
+            <div style="clear:both; height:12px;"></div>
+            <h4 class="emp-section-title">Sensitive Personal Demographics (1:1 Privacy Segregated)</h4>
+
+            <div class="row no-margin">
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->dob->getLabel()); ?></label>
+                    <div class="division"><?php echo $pForm->dob; ?></div>
+                    <span class="errors" id="errors-dob"><?php echo $this->escape($this->msgarray['dob'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->celebrated_dob->getLabel()); ?></label>
+                    <div class="division"><?php echo $pForm->celebrated_dob; ?></div>
+                    <span class="errors" id="errors-celebrated_dob"><?php echo $this->escape($this->msgarray['celebrated_dob'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->primary_personal_email->getLabel()); ?></label>
+                    <div class="division"><?php echo $pForm->primary_personal_email; ?></div>
+                    <span class="errors" id="errors-primary_personal_email"></span>
+                </div>
+            </div>
+
+            <div class="row no-margin">
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->gender_id->getLabel()); ?></label>
+                    <div class="division"><?php echo $pForm->gender_id; ?></div>
+                    <span class="errors" id="errors-gender_id"><?php echo $this->escape($this->msgarray['gender_id'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->maritalstatus_id->getLabel()); ?></label>
+                    <div class="division"><?php echo $pForm->maritalstatus_id; ?></div>
+                    <span class="errors" id="errors-maritalstatus_id"><?php echo $this->escape($this->msgarray['maritalstatus_id'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->bloodgroup_id->getLabel()); ?></label>
+                    <div class="division">
+                        <?php echo $pForm->bloodgroup_id; ?>
+                        <?php if (!$isReadonly && in_array('bloodgroup', $popPerm, true)) : ?>
+                            <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'bloodgroup/addpopup'; ?>', 'Add Blood Group');"> Add Blood Group</span>
+                        <?php endif; ?>
+                    </div>
+                    <span class="errors" id="errors-bloodgroup_id"><?php echo $this->escape($this->msgarray['bloodgroup_id'] ?? ''); ?></span>
+                </div>
+            </div>
+
+            <div class="row no-margin">
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->ethniccode_id->getLabel()); ?></label>
+                    <div class="division"><?php echo $pForm->ethniccode_id; ?></div>
+                    <span class="errors" id="errors-ethniccode_id"><?php echo $this->escape($this->msgarray['ethniccode_id'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->racecode_id->getLabel()); ?></label>
+                    <div class="division"><?php echo $pForm->racecode_id; ?></div>
+                    <span class="errors" id="errors-racecode_id"><?php echo $this->escape($this->msgarray['racecode_id'] ?? ''); ?></span>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->religion_id->getLabel()); ?></label>
+                    <div class="division"><?php echo $pForm->religion_id; ?></div>
+                    <span class="errors" id="errors-religion_id"><?php echo $this->escape($this->msgarray['religion_id'] ?? ''); ?></span>
+                </div>
+            </div>
+
+            <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+            <?php if (!$isReadonly) : ?>
+                <div class="new-form-ui-submit" style="margin-top: 15px;">
+                    <div class="division">
+                        <?php echo $this->form->submit; ?>
+                        <input onclick="window.location.href='<?php echo BASE_URL; ?>employee';" value="Cancel" type="button" class="reset" />
+                    </div>
+                </div>
+            <?php endif; ?>
+
+        </div>
+    </div>
+
+    <?php if (!$isReadonly) : ?>
+    </form>
+<?php endif; ?>

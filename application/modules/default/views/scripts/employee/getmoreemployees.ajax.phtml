@@ -1,91 +1,105 @@
-  <script src="<?php echo EXPENSES_MEDIA_PATH;?>js/materialize.js"></script>  
-<?php 
-$auth = Zend_Auth::getInstance();
-if($auth->hasIdentity()){
-	$loginUserId = $auth->getStorage()->read()->id;
-	$loginuserRole = $auth->getStorage()->read()->emprole;
-	$loginuserGroup = $auth->getStorage()->read()->group_id;
-}
- $baseUrl = $this->serverUrl().$this->baseUrl();
-  if($this->empflag=='myemployees')
-  {
-	  $roleflag= MYEMPLOYEES;
-  }
-  else{
-	  $roleflag= EMPLOYEE;
-  }
-?>
-<?php if($this->totalcount>0)  {?>
+<?php
 
-    
-    <?php 
-	
-foreach($this->dataArray as $data)
-{
-foreach($data as $emp)
-{ 
-    
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Employee Card View Partial
+ *
+ * Renders isolated `.emp-card` fragments for initial directory load and AJAX pagination.
+ * Streams avatars via ACL-protected `employee/avatar/id/[id]` (ADR-08).
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$menuId  = ($this->empflag === 'myemployees' && defined('MYEMPLOYEES')) ? MYEMPLOYEES : (defined('EMPLOYEE_MENU_ID') ? EMPLOYEE_MENU_ID : 14);
+$canView = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'view') === 'Yes');
+$canEdit = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes');
+$rows    = $this->employees ?? [];
 ?>
-        <div class="list-item">
-            <div class="li-head">
-                <div class="li-avatar"> <img src="<?php echo $baseUrl; ?>/public/uploads/profile/<?php echo $emp['profileimg'];?>" onerror="this.src='<?php echo MEDIA_PATH; ?>images/profile_pic.png'"   width="54" height="54" /> </div>
-                <div class="li-emp-details"> <span class="emp-name"><?php echo $emp['userfullname']; ?></span> <span class="emp-designation"><?php echo $emp['emprole_name']; ?></span> <span class="emp-department"><?php echo $emp['department_name'];?></span> </div>
-                <div class="li-actions"> <a class='dropdown-button dottedbtn' href='#' data-activates='actdbtn-<?php echo $emp['id'];?>'><i class="fa fa-ellipsis-v" aria-hidden="true"></i></a>
-                    <!-- Dropdown Structure -->
-                    <ul id='actdbtn-<?php echo $emp['id'];?>' class='dropdown-content'>
-					 <?php 
-					  	
-						if(sapp_Global::_checkprivileges($roleflag,$loginuserGroup,$loginuserRole,'view') == 'Yes'){?>
-								<li><a href="<?php echo BASE_URL.'employee/view/id/'.$emp['id'];
-							?>"><i class="fa fa-eye"></i> View</a></li>
-					 <?php } ?>
-						   <?php if(sapp_Global::_checkprivileges($roleflag,$loginuserGroup,$loginuserRole,'edit') == 'Yes'){?>
-									<li><a href="<?php echo BASE_URL.'employee/edit/id/'.$emp['id'];
-							?>"><i class="fa fa-edit"></i> Edit</a></li>
-							 <?php } ?>
-                 
+<?php if (!empty($rows)) : ?>
+    <?php foreach ($rows as $emp) :
+        $empId      = (int)$emp['id'];
+        $avatarUrl  = BASE_URL . 'employee/avatar/id/' . $empId;
+        $position   = !empty($emp['position_name']) ? $emp['position_name'] : (!empty($emp['jobtitle_name']) ? $emp['jobtitle_name'] : 'Position Unassigned');
+        $orgUnit    = !empty($emp['org_unit_name']) ? $emp['org_unit_name'] : (!empty($emp['department_name']) ? $emp['department_name'] : 'Org Unit Unassigned');
+        $joining    = !empty($emp['date_of_joining']) ? sapp_Global::change_date($emp['date_of_joining'], 'view') : '-';
+        $subLine    = !empty($emp['role']) ? $emp['role'] : ($emp['employment_type_name'] ?? 'Active');
+    ?>
+        <div class="emp-card">
+            <div class="emp-card-head">
+                <div class="emp-card-avatar">
+                    <img src="<?php echo $avatarUrl; ?>" onerror="this.src='<?php echo MEDIA_PATH; ?>images/profile_pic.png';" width="52" height="52" alt="<?php echo $this->escape($emp['userfullname']); ?>" />
+                </div>
+                <div class="emp-card-meta">
+                    <div class="emp-card-name" title="<?php echo $this->escape($emp['userfullname']); ?>">
+                        <?php echo $this->escape($emp['userfullname']); ?>
+                    </div>
+                    <div class="emp-card-position" title="<?php echo $this->escape($position); ?>">
+                        <?php echo $this->escape($position); ?>
+                    </div>
+                    <div class="emp-card-sub" title="<?php echo $this->escape($subLine); ?>">
+                        <?php echo $this->escape($subLine); ?>
+                    </div>
+                </div>
+                <div class="emp-card-actions">
+                    <a class="emp-card-menu-btn" href="javascript:void(0);" onclick="toggleEmpCardMenu(event, <?php echo $empId; ?>);" title="Actions">
+                        <i class="fa fa-ellipsis-v" aria-hidden="true"></i>
+                    </a>
+                    <ul id="empCardMenu-<?php echo $empId; ?>" class="emp-card-dropdown">
+                        <?php if ($canView) : ?>
+                            <li><a href="<?php echo BASE_URL . 'employee/view/id/' . $empId; ?>"><i class="fa fa-eye"></i> View</a></li>
+                        <?php endif; ?>
+                        <?php if ($canEdit) : ?>
+                            <li><a href="<?php echo BASE_URL . 'employee/edit/id/' . $empId; ?>"><i class="fa fa-edit"></i> Edit</a></li>
+                        <?php endif; ?>
                     </ul>
                 </div>
             </div>
-			<a href="<?php echo BASE_URL.'employee/view/id/'.$emp['id'];?>">
-            <div class="li-body">
-                <ul>
-                    
-                    <li><i class="fa fa-user" aria-hidden="true"></i><span><?php echo $emp['role']; ?></span></li>
-                    <li><i class="fa fa-envelope" aria-hidden="true"></i><span><?php echo $emp['emailaddress']; ?></span></li>
-                    <li><i class="fa fa-phone" aria-hidden="true"></i><span><?php echo $emp['office_number'];?></span></li>
-                </ul>
-            </div>
-			</a>
+            <a href="<?php echo BASE_URL . 'employee/view/id/' . $empId; ?>" class="emp-card-body-link">
+                <div class="emp-card-body">
+                    <ul>
+                        <li title="Employee Code: <?php echo $this->escape($emp['code'] ?: ('#' . $empId)); ?>">
+                            <i class="fa fa-id-card-o" aria-hidden="true"></i>
+                            <span><?php echo $this->escape($emp['code'] ?: ('#' . $empId)); ?></span>
+                        </li>
+                        <li title="Organizational Unit: <?php echo $this->escape($orgUnit); ?>">
+                            <i class="fa fa-building-o" aria-hidden="true"></i>
+                            <span><?php echo $this->escape($orgUnit); ?></span>
+                        </li>
+                        <li title="Date of Joining: <?php echo $this->escape($joining); ?>">
+                            <i class="fa fa-calendar" aria-hidden="true"></i>
+                            <span>Joined: <?php echo $this->escape($joining); ?></span>
+                        </li>
+                        <li title="<?php echo $this->escape($emp['primary_work_email']); ?>">
+                            <i class="fa fa-envelope-o" aria-hidden="true"></i>
+                            <span><?php echo $this->escape($emp['primary_work_email']); ?></span>
+                        </li>
+                    </ul>
+                </div>
+            </a>
         </div>
-	
-	<?php
- } }}
- else
-{
-	echo '<p class="no-data">No Data Found</p>';
-}
-?>
-    
-<script type="text/javascript">
- $(document).ready(function() {
-    var offsetval = '<?php echo $this->inc_offset;?>';
-	var totalcount = '<?php echo $this->totalcount;?>';
-	var empcount = '<?php echo $this->empcount;?>';
-     $("#offset").val('<?php echo $this->inc_offset;?>');
-	 $("#count_remaining").val('<?php echo $this->remainingcount;?>');
-	 
-	 $("#viewmorediv").html("View More..(<?php echo $this->remainingcount .'';?> remaining)");
-	 	 
-	if(parseInt(totalcount)>=parseInt(empcount))
-    {
-     $("#viewmorediv").show();
-	}	 
-	if(parseInt(offsetval)>=parseInt(totalcount))
-    {
-	 $("#viewmorediv").hide();		
-    }
-	
-
- });
-</script>  
+    <?php endforeach; ?>
+<?php endif; ?>

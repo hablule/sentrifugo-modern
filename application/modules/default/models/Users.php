@@ -1,258 +1,154 @@
 <?php
 
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2014 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
+ *
  ********************************************************************************/
 
-
+/**
+ * Users Model (Legacy Auth & Session Bridge)
+ *
+ * Patched in Batch 2 to reference `main_employee` instead of deprecated `main_employees`.
+ * Full `main_user` / `map_user_role` refactoring is scheduled for Batch 6.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Models
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
 class Default_Model_Users extends Zend_Db_Table_Abstract
 {
 	protected $_name = 'main_users';
 	protected $_primary = 'id';
 
-
-	/**
-	 * Check if a username is a Ldap user
-	 *
-	 * @param string $username
-	 * @return boolean
-	 */
 	public function getData($sort, $by, $pageNo, $perPage, $searchQuery, $a)
 	{
-		// $where = "1";
-		if ($a != '') {
-			$where = 'empid=' . $a;
+		$where = ($a != '') ? ('empid=' . (int)$a) : '';
+
+		if ($searchQuery && $a != '') {
+			$where .= ' AND ' . $searchQuery;
+		} else {
+			$where .= ' ' . $searchQuery;
 		}
 
-		if ($searchQuery && $a != '')
-			$where .= "  AND " . $searchQuery;
-		else
-			$where .= " " . $searchQuery;
-
-		if ($where == " ") {
+		if (trim($where) === '') {
 			$where = '1';
 		}
 
-
-		$bank = $this->select()
+		return $this->select()
 			->setIntegrityCheck(false)
 			->from('main_users', ['code as code', 'username as username', 'description as description', 'if(isactive=1,"Yes","No") as isactive', 'id as id', 'empid as empid'])
 			->order("$by $sort")
 			->where($where)
 			->limitPage($pageNo, $perPage);
-
-		return $bank;
 	}
 
 	public function getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall, $a = '', $b = '', $c = '', $d = '')
 	{
 		try {
-
 			$searchQuery = '';
-			if ($a != '') {
-				$objName = 'empuser';
-			} else {
-				$objName = 'user';
-			}
+			$objName = ($a != '') ? 'empuser' : 'user';
 			$searchArray = [];
 			if ($searchData != '' && $searchData != 'undefined') {
 				$searchValues = json_decode($searchData);
 				foreach ($searchValues as $key => $val) {
-					$searchQuery .= " " . $key . " like '%" . $val . "%' AND ";
+					$searchQuery .= ' ' . $key . " like '%" . $val . "%' AND ";
 					$searchArray[$key] = $val;
 				}
-				$searchQuery = rtrim($searchQuery, " AND");
+				$searchQuery = rtrim($searchQuery, ' AND');
 			}
 			$tableFields = [
-				'action' => 'Action',
-				'code' => 'Code',
-				'username' => ' User Name',
+				'action'      => 'Action',
+				'code'        => 'Code',
+				'username'    => ' User Name',
 				'description' => 'Description',
-				'isactive' => 'Active',
-				// 'password' => 'Password',
-
+				'isactive'    => 'Active',
 			];
 
 			$tablecontent = $this->getData($sort, $by, $pageNo, $perPage, $searchQuery, $a);
 			$dataTmp = [
-				'sort' => $sort,
-				'by' => $by,
-				'pageNo' => $pageNo,
-				'perPage' => $perPage,
-				'tablecontent' => $tablecontent,
-				'objectname' => $objName,
-				'extra' => [],
-				'tableheader' => $tableFields,
-				'jsGridFnName' => 'getAjaxgridData',
-				'add' => 'add',
-				'menuName' => 'Users',
-				'jsFillFnName' => '',
-				'searchArray' => $searchArray,
-				'call' => $call,
-				'dashboardcall' => $dashboardcall,
+				'sort'           => $sort,
+				'by'             => $by,
+				'pageNo'         => $pageNo,
+				'perPage'        => $perPage,
+				'tablecontent'   => $tablecontent,
+				'objectname'     => $objName,
+				'extra'          => [],
+				'tableheader'    => $tableFields,
+				'jsGridFnName'   => 'getAjaxgridData',
+				'add'            => 'add',
+				'menuName'       => 'Users',
+				'jsFillFnName'   => '',
+				'searchArray'    => $searchArray,
+				'call'           => $call,
+				'dashboardcall'  => $dashboardcall,
 				'search_filters' => [
-					'isactive' => [
-						'type' => 'select',
-						'filter_data' => ['' => 'All', 'Y' => 'Yes', 'N' => 'No']
-					],
-				]
+					'isactive' => ['type' => 'select', 'filter_data' => ['' => 'All', 'Y' => 'Yes', 'N' => 'No']],
+				],
 			];
 			if ($a != '') {
-				$dataTmp = [
-					'sort' => $sort,
-					'by' => $by,
-					'pageNo' => $pageNo,
-					'perPage' => $perPage,
-					'tablecontent' => $tablecontent,
-					'objectname' => $objName,
-					'extra' => [],
-					'add' => 'add',
-					'tableheader' => $tableFields,
-					'jsGridFnName' => 'getEmployeeAjaxgridData',
-					'jsFillFnName' => '',
-					'userAction' => $c,
-					'unitId' => $a,
-					'menuName' => 'Employee User',
-					'context' => $b,
-					'formgrid' => 'true',
-					'searchArray' => $searchArray,
-					'call' => $call,
-					'dashboardcall' => $dashboardcall,
-					'search_filters' => [
-						'isactive' => [
-							'type' => 'select',
-							'filter_data' => ['' => 'All', 'Y' => 'Yes', 'N' => 'No']
-						],
-					]
-				];
+				$dataTmp['jsGridFnName'] = 'getEmployeeAjaxgridData';
+				$dataTmp['userAction']   = $c;
+				$dataTmp['unitId']       = $a;
+				$dataTmp['menuName']     = 'Employee User';
+				$dataTmp['context']      = $b;
+				$dataTmp['formgrid']     = 'true';
 			}
 			return $dataTmp;
-			//code...
 		} catch (\Throwable $th) {
-
-			// Zend_Debug::dump($th->getMessage());
-			Zend_Debug::dump($th->getMessage());
+			error_log('Users getGrid Error: ' . $th->getMessage());
+			return [];
 		}
 	}
-	// public function getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall, $a = '', $b = '', $c = '', $d = '')
-	// {
-	//     $searchQuery = '';
-	//     $searchArray = array();
-	//     if ($searchData != '' && $searchData != 'undefined') {
-	//         $searchValues = json_decode($searchData);
-	//         foreach ($searchValues as $key => $val) {
-	//             $searchQuery .= " " . $key . " like '%" . $val . "%' AND ";
-	//             $searchArray[$key] = $val;
-	//         }
-	//         $searchQuery = rtrim($searchQuery, " AND");
-	//     }
-	//     $objName = 'user';
-	//     $tableFields = array(
-	//         'action' => 'Action',
-	//         'code' => 'Code',
-	//         'username' => ' User Name',
-	//         'description' => 'Description',
-	//         'isactive' => 'Active',
-	// 		'password' => 'Password',
-
-	//     );
-
-	//     $tablecontent = $this->getData($sort, $by, $pageNo, $perPage, $searchQuery);
-	//     $dataTmp = array(
-	//         'sort' => $sort,
-	//         'by' => $by,
-	//         'pageNo' => $pageNo,
-	//         'perPage' => $perPage,
-	//         'tablecontent' => $tablecontent,
-	//         'objectname' => $objName,
-	//         'extra' => array(),
-	//         'add'=>'add', 
-	//         'tableheader' => $tableFields,
-	//         'jsGridFnName' => 'getAjaxgridData',
-	//         'jsFillFnName' => '',
-	//         'searchArray' => $searchArray,
-	//         'call' => $call,
-	//         'dashboardcall' => $dashboardcall,
-	//         'search_filters' => array(
-	//             'isactive' => array(
-	//                 'type' => 'select',
-	//                 'filter_data' => array(''=>'All','Y'=>'Yes','N'=>'No')),
-	//         )
-	//     );
-	//     return $dataTmp;
-	// }
 
 	public function isLdapUser($username)
 	{
-
 		if (empty($username)) {
 			return false;
 		}
-
 		try {
 			$db = Zend_Db_Table::getDefaultAdapter();
-
 			$query = $db->select()
 				->from(['u' => $this->_name])
-				->where("u.ldapUserName = ? AND u.isLdapuser = 'Y'", [$username]);
-
-			$result_one = $db->fetchAll($query);
-
-			if (count($result_one) > 0) {
-				return true;
-			} else {
-				return false;
-			}
+				->where("u.ldapUserName = ? AND u.isLdapuser = 'Y'", $username);
+			return count($db->fetchAll($query)) > 0;
 		} catch (\Throwable $th) {
-			// Zend_Debug::dump($th->getMessage());
-			Zend_Debug::dump($th->getMessage());
-
-			die("This is error");
+			error_log('Users isLdapUser Error: ' . $th->getMessage());
+			return false;
 		}
 	}
 
 	public function hasLdapOption($username)
 	{
-
 		if (empty($username)) {
 			return false;
 		}
-
 		try {
 			$db = Zend_Db_Table::getDefaultAdapter();
-
 			$query = $db->select()
 				->from(['u' => $this->_name])
-				->where("u.ldapUserName = ? AND u.isLdapuser = 'N'", [$username]);
-
-			$result_one = $db->fetchAll($query);
-
-			if (count($result_one) > 0) {
-				return true;
-			} else {
-				return false;
-			}
+				->where("u.ldapUserName = ? AND u.isLdapuser = 'N'", $username);
+			return count($db->fetchAll($query)) > 0;
 		} catch (\Throwable $th) {
-			// Zend_Debug::dump($th->getMessage());
-			Zend_Debug::dump($th->getMessage());
-
-			die("ff");
+			error_log('Users hasLdapOption Error: ' . $th->getMessage());
+			return false;
 		}
 	}
 
@@ -265,43 +161,44 @@ class Default_Model_Users extends Zend_Db_Table_Abstract
 		$query = $this->select()
 			->setIntegrityCheck(false)
 			->from(['u' => $this->_name], ['u.*', 'emprole' => 'r.id', 'x_menu_id' => new Zend_Db_Expr(0)])
-			->joinInner(['ur' => 'main_userrole'], 'ur.user_id=u.id', ['urid' => 'ur.userrole_id'])
-			->joinInner(['r' => ROLE_ARRAY['tablename']], "ur.role_id = r." . ROLE_ARRAY['colid'] . " and r." . ROLE_ARRAY['colisactive'] . " = 'Y'", ['group_id' => ROLE_ARRAY['colgroupid']])
-			->joinLeft(['e' => 'main_employees'], "e.id = u.empid", ['e.profileimg', 'e.id as empid', 'e.userfullname', 'is_orghead'])
-			//->where("(u.employeeId = '".$username."' OR u.emailaddress = '".$username."') and u.isactive = 1");
-			->where("u.isactive = 1 and (u.username = ? OR u.emailaddress = ? OR u.ldapUserName = ?)", [$username]);
-		//die($query);
+			->joinInner(['ur' => 'main_userrole'], 'ur.user_id = u.id', ['urid' => 'ur.userrole_id'])
+			->joinInner(['r' => ROLE_ARRAY['tablename']], 'ur.role_id = r.' . ROLE_ARRAY['colid'] . ' and r.' . ROLE_ARRAY['colisactive'] . " = 'Y'", ['group_id' => ROLE_ARRAY['colgroupid']])
+			->joinLeft(['e' => 'main_employee'], 'e.id = u.empid', [
+				'e.profileimg',
+				'e.id as empid',
+				'e.userfullname',
+				'is_orghead' => new Zend_Db_Expr('IF(e.reporting_manager_id IS NULL, 1, 0)'),
+			])
+			->where('u.isactive = 1 AND (u.username = ? OR u.emailaddress = ? OR u.ldapUserName = ?)', $username);
+
 		$result_one = $this->fetchAll($query);
 
-		if (isset($result_one[0]) && $result_one[0]['isactive'] == 1) {
-
-			$userObject = $result_one[0];
-			return $userObject;
-		} else {
-			return false;
+		if (isset($result_one[0]) && (int)$result_one[0]['isactive'] === 1) {
+			return $result_one[0];
 		}
+		return false;
 	}
 
 	public function returnuser($username)
 	{
 		try {
-
 			$query = $this->select()
 				->setIntegrityCheck(false)
 				->from(['u' => $this->_name], ['u.*', 'emprole' => 'r.id', 'x_menu_id' => new Zend_Db_Expr(0)])
-				->joinInner(['ur' => 'main_userrole'], 'ur.user_id=u.id')
-				->joinInner(['r' => ROLE_ARRAY['tablename']], "ur.role_id = r." . ROLE_ARRAY['colid'] . " and r." . ROLE_ARRAY['colisactive'] . " = 'Y'", ['group_id' => ROLE_ARRAY['colgroupid']])
-				->joinLeft(['e' => 'main_employees'], "e.id = u.empid", ['e.profileimg', 'e.id as empid', 'e.userfullname', 'is_orghead'])
-				//->where("(u.employeeId = '".$username."' OR u.emailaddress = '".$username."') and u.isactive = 1");
-				->where("u.isactive = 1 and (u.username = ? OR u.emailaddress = ? OR u.ldapUserName = ?)", [$username]);
-			// die($query);
-			$result_one = $this->fetchRow($query);
-			return $result_one;
-		} catch (\Throwable $th) {
-			// Zend_Debug::dump($th->getMessage());
-			Zend_Debug::dump($th->getMessage());
+				->joinInner(['ur' => 'main_userrole'], 'ur.user_id = u.id')
+				->joinInner(['r' => ROLE_ARRAY['tablename']], 'ur.role_id = r.' . ROLE_ARRAY['colid'] . ' and r.' . ROLE_ARRAY['colisactive'] . " = 'Y'", ['group_id' => ROLE_ARRAY['colgroupid']])
+				->joinLeft(['e' => 'main_employee'], 'e.id = u.empid', [
+					'e.profileimg',
+					'e.id as empid',
+					'e.userfullname',
+					'is_orghead' => new Zend_Db_Expr('IF(e.reporting_manager_id IS NULL, 1, 0)'),
+				])
+				->where('u.isactive = 1 AND (u.username = ? OR u.emailaddress = ? OR u.ldapUserName = ?)', $username);
 
-			die("ff");
+			return $this->fetchRow($query);
+		} catch (\Throwable $th) {
+			error_log('Users returnuser Error: ' . $th->getMessage());
+			return null;
 		}
 	}
 
@@ -311,58 +208,54 @@ class Default_Model_Users extends Zend_Db_Table_Abstract
 			$this->update($data, $where);
 			if ($userid) {
 				$db = Zend_Db_Table::getDefaultAdapter();
-				$query = "update main_employees  set backgroundchk_status = '" . $data['backgroundchk_status'] . "', modifiedby = " . $data['modifiedby'] . ", modifieddate = '" . $data['modifieddate'] . "' where id = " . $userid;
-				$db->query($query);
+				$db->update('main_employee', [
+					'backgroundchk_status' => $data['backgroundchk_status'],
+					'modifiedby'           => $data['modifiedby'],
+					'modifieddate'         => $data['modifieddate'],
+				], ['id = ?' => (int)$userid]);
 			}
 			return 'update';
-		} else {
-			$this->insert($data);
-			$id = $this->getAdapter()->lastInsertId('main_users');
-			return $id;
 		}
+		$this->insert($data);
+		return $this->getAdapter()->lastInsertId('main_users');
 	}
 
 	public function updatePassword($data, $where)
 	{
-		$this->update($data, 'email = "' . $where . '"');
+		$this->update($data, ['emailaddress = ?' => $where]);
 	}
 
 	public function isActiveUser($corpEmail)
 	{
-		// die(c);
 		try {
 			$db = Zend_Db_Table::getDefaultAdapter();
-
 			$userData = $db->select()
 				->from(['a' => 'main_users'], ['aid' => 'a.id'])
 				->joinInner(['ur' => 'main_userrole'], 'ur.user_id=a.id')
-				->joinLeft(['r' => ROLE_ARRAY['tablename']], 'r.' . ROLE_ARRAY['colid'] . '=ur.role_id', ["def_status" => "if(r." . ROLE_ARRAY['colgroupid'] . " in (1,5) and a.userstatus = 'new','old',a.userstatus)"])
-				->where("a.isactive = 1 AND r." . ROLE_ARRAY['colisactive'] . " = 'Y' AND a.emptemplock = 0 AND (a.username = ? OR a.emailaddress = ? OR a.ldapUserName = ?)", [$corpEmail]);
+				->joinLeft(['r' => ROLE_ARRAY['tablename']], 'r.' . ROLE_ARRAY['colid'] . '=ur.role_id', ['def_status' => 'if(r.' . ROLE_ARRAY['colgroupid'] . " in (1,5) and a.userstatus = 'new','old',a.userstatus)"])
+				->where('a.isactive = 1 AND r.' . ROLE_ARRAY['colisactive'] . " = 'Y' AND a.emptemplock = 0 AND (a.username = ? OR a.emailaddress = ? OR a.ldapUserName = ?)", $corpEmail);
 
 			$new_userdata = $db->select()
 				->from(['ac' => $userData], ['count' => 'count(*)'])
 				->where("ac.def_status = 'old'");
-		} catch (Exception $e) {
-			// echo $e->getFile();
-			echo $e->getFile();
+			return $db->fetchAll($new_userdata);
+		} catch (\Throwable $e) {
+			error_log('Users isActiveUser Error: ' . $e->getMessage());
+			return [];
 		}
-
-		return $db->fetchAll($new_userdata);
 	}
 
 	public function getActiveStatus($corpEmail)
 	{
 		try {
-
 			$userData = $this->select()->setIntegrityCheck(false)
 				->from(['u' => 'main_users'], ['status' => 'u.isactive', 'isaccountlock' => 'u.emptemplock'])
-
-				->where("u.username = ? OR u.emailaddress = ? OR u.ldapUserName = ?", [$corpEmail]);
-		} catch (Exception $e) {
-			// Zend_Debug::dump($e->getFile());
-			Zend_Debug::dump($e->getFile());
+				->where('u.username = ? OR u.emailaddress = ? OR u.ldapUserName = ?', $corpEmail);
+			return $this->fetchAll($userData)->toArray();
+		} catch (\Throwable $e) {
+			error_log('Users getActiveStatus Error: ' . $e->getMessage());
+			return [];
 		}
-		return $this->fetchAll($userData)->toArray();
 	}
 
 	public function getUserDateOfJoining($corpEmail)
@@ -370,230 +263,161 @@ class Default_Model_Users extends Zend_Db_Table_Abstract
 		try {
 			$userData = $this->select()->setIntegrityCheck(false)
 				->from(['u' => 'main_users'], [])
-				->joinInner(['e' => 'main_employees'], 'e.id=u.empid', ['date_of_joining', "doj" => "if(e.date_of_joining <= CURDATE(),1,0)"])
-				->where("u.username = ? OR u.emailaddress = ? OR u.ldapUserName = ?", [$corpEmail]);
-		} catch (Exception $e) {
-			// Zend_Debug::dump($e->getFile());
-			Zend_Debug::dump($e->getFile());
+				->joinInner(['e' => 'main_employee'], 'e.id = u.empid', ['date_of_joining', 'doj' => 'if(e.date_of_joining <= CURDATE(),1,0)'])
+				->where('u.username = ? OR u.emailaddress = ? OR u.ldapUserName = ?', $corpEmail);
+			return $this->fetchAll($userData)->toArray();
+		} catch (\Throwable $e) {
+			error_log('Users getUserDateOfJoining Error: ' . $e->getMessage());
+			return [];
 		}
-		return $this->fetchAll($userData)->toArray();
 	}
 
 	public function edituserPassword($data, $where)
 	{
-
-		$update = $this->update($data, $where);
+		$this->update($data, $where);
 	}
 
 	public function getUserDetailsByID($id, $flag = '')
 	{
-
-		if ($id != '' && $id != NULL) {
-			if ($flag == 'all') {
-				$result =  $this->select()
-					->setIntegrityCheck(false)
-					->from(['u' => 'main_users'], ['u.*'])
-					->where("u.id = " . $id);
-			} else {
-				$result =  $this->select()
-					->setIntegrityCheck(false)
-					->from(['u' => 'main_users'], ['u.*'])
-					->where("u.isactive = 1 AND u.id = " . $id);
+		if ($id != '' && $id !== null) {
+			$result = $this->select()
+				->setIntegrityCheck(false)
+				->from(['u' => 'main_users'], ['u.*'])
+				->where('u.id = ?', (int)$id);
+			if ($flag !== 'all') {
+				$result->where('u.isactive = 1');
 			}
 			return $this->fetchAll($result)->toArray();
 		}
+		return [];
 	}
 
 	public function getUserDetails($id)
 	{
 		$select = $this->select()
 			->setIntegrityCheck(false)
-			->from(['u' => 'main_employees'], ['u.*'])
-			->where('u.id="' . $id . '" ');
-		// die($select);
+			->from(['u' => 'main_employee'], ['u.*', 'emailaddress' => 'u.primary_work_email'])
+			->where('u.id = ?', (int)$id);
 		return $this->fetchAll($select)->toArray();
 	}
+
 	public function getUserDetailsprofile($id)
 	{
 		$select = $this->select()
 			->setIntegrityCheck(false)
-			->from(['e' => 'main_employees'], ['e.*'])
+			->from(['e' => 'main_employee'], ['e.*', 'emailaddress' => 'e.primary_work_email'])
 			->joinInner(['u' => 'main_users'], 'u.empid = e.id', ['user_id' => 'u.id'])
-
-			->where('u.id="' . $id . '" ');
+			->where('u.id = ?', (int)$id);
 		return $this->fetchAll($select)->toArray();
 	}
+
 	public function getUsers()
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
-
-		$usersData = $db->query("select u.id,u.userfullname from main_users u
-		join main_userrole ur on u.id = ur.user_id
-        join " . ROLE_ARRAY['tablename'] . " r on ur.role_id = r." . ROLE_ARRAY['colid'] . " where r." . ROLE_ARRAY['colgroupid'] . " IN(" . MANAGER_GROUP . "," . HR_GROUP . "," . EMPLOYEE_GROUP . "," . SYSTEMADMIN_GROUP . ") AND u.userstatus='new' AND u.isactive=1 ");
-
-		$usersResult = $usersData->fetchAll();
-		return $usersResult;
+		$select = $db->select()
+			->from(['u' => 'main_users'], ['u.id', 'u.username'])
+			->joinInner(['ur' => 'main_userrole'], 'u.id = ur.user_id', [])
+			->joinInner(['r' => ROLE_ARRAY['tablename']], 'ur.role_id = r.' . ROLE_ARRAY['colid'], [])
+			->where('r.' . ROLE_ARRAY['colgroupid'] . ' IN (?)', [MANAGER_GROUP, HR_GROUP, EMPLOYEE_GROUP, SYSTEMADMIN_GROUP])
+			->where("u.userstatus = 'new'")
+			->where('u.isactive = 1');
+		return $db->fetchAll($select);
 	}
 
 	public function getUserDetailsByIDandFlag($id)
 	{
-		$result =  $this->select()
+		$result = $this->select()
 			->setIntegrityCheck(false)
-			->from(['e' => 'main_employees'], ['e.*'])
-			->where("e.isactive IN (1,2,3,4,0) AND  e.id = " . $id);
-		$db = Zend_Db_Table::getDefaultAdapter();
+			->from(['e' => 'main_employee'], ['e.*', 'emailaddress' => 'e.primary_work_email'])
+			->where('e.isactive IN (1, 0)')
+			->where('e.id = ?', (int)$id);
 		return $this->fetchAll($result)->toArray();
 	}
-	/**
-		Purpose:	To get the manager roles from all groups..
-		Modified Date:	30/09/2013.
-		Modified By:	sapplica.
-	 */
+
 	public function getReportingManagerList($dept_id, $employee_id = '', $employee_group = '')
 	{
+		$res = [];
+		if ($dept_id != '') {
+			$db = Zend_Db_Table::getDefaultAdapter();
+			$select = $db->select()
+				->from(['e' => 'main_employee'], [
+					'id'         => 'e.id',
+					'name'       => new Zend_Db_Expr("CONCAT(e.userfullname, IF(jt.name IS NULL, '', CONCAT(' , ', jt.name)))"),
+					'profileimg' => 'e.profileimg',
+				])
+				->joinInner(['u' => 'main_users'], 'u.empid = e.id', [])
+				->joinInner(['ur' => 'main_userrole'], 'u.id = ur.user_id', [])
+				->joinInner(['r' => ROLE_ARRAY['tablename']], 'ur.role_id = r.' . ROLE_ARRAY['colid'], [])
+				->joinLeft(['p' => 'main_position'], 'e.current_position_id = p.id', [])
+				->joinLeft(['jt' => 'main_jobtitle'], 'p.jobtitle_id = jt.id', [])
+				->where('e.isactive = 1')
+				->where('u.isactive = 1')
+				->where('p.department_id = ?', (int)$dept_id)
+				->group('e.id')
+				->order('e.userfullname ASC');
 
-		/*
-			When there are no managers for selected department.get management as reporting managers.
-			*/
-		$res = "";
-		$qry = "";
-		$db = Zend_Db_Table::getDefaultAdapter();
-		if ($dept_id != "") {
-			$qry = "select * from ((SELECT u.id, concat(u.userfullname,if(j.name is null,'',concat(' , ',j.name))) as 		name,u.profileimg 
-			FROM main_users u 
-			INNER JOIN main_userrole ur ON u.id = ur.user_id 
-			INNER JOIN " . ROLE_ARRAY['tablename'] . " r ON ur.role_id = r." . ROLE_ARRAY['colid'] . " 
-			INNER JOIN main_employees e ON u.id = e.id
-			left join main_jobtitle j on j.jobtitle_id = e.jobtitle_id 
-			WHERE e.department_id = " . $dept_id;
-
-			if ($employee_id != "") {
-				$qry .= " AND  e.user_id != " . $employee_id;
+			if ($employee_id != '') {
+				$select->where('e.id != ?', (int)$employee_id);
 			}
-			if (isset($employee_group) && !empty($employee_group) && $employee_group == MANAGEMENT_GROUP) {
-				$qry .= " AND r." . ROLE_ARRAY['colgroupid'] . " IN (" . MANAGEMENT_GROUP . ") ";
+			if (!empty($employee_group) && (int)$employee_group === MANAGEMENT_GROUP) {
+				$select->where('r.' . ROLE_ARRAY['colgroupid'] . ' = ?', MANAGEMENT_GROUP);
 			} else {
-				$qry .= " AND r." . ROLE_ARRAY['colgroupid'] . " IN (" . MANAGEMENT_GROUP . "," . MANAGER_GROUP . "," . HR_GROUP . "," . SYSTEMADMIN_GROUP . ") ";
+				$select->where('r.' . ROLE_ARRAY['colgroupid'] . ' IN (?)', [MANAGEMENT_GROUP, MANAGER_GROUP, HR_GROUP, SYSTEMADMIN_GROUP]);
 			}
-			$qry .= " AND u.userstatus='old' AND u.isactive=1 AND r.isactive=1) union
-			(select u.id,concat(u.userfullname,if(j.name is null,'',concat(' , ',j.name))) as name,u.profileimg from main_users u
-			INNER JOIN main_employees e ON u.id = e.user_id 
-                        left join main_jobtitle j on j.jobtitle_id = e.jobtitle_id
-			INNER JOIN " . ROLE_ARRAY['tablename'] . " r ON u.emprole = r." . ROLE_ARRAY['colid'] . "  where  ";
-			if ($employee_id != "") {
-				$qry .= " e.user_id != " . $employee_id . " AND ";
-			}
-			$qry .= "  e.department_id = " . $dept_id . " AND r." . ROLE_ARRAY['colgroupid'] . " = " . MANAGEMENT_GROUP . " AND u.isactive=1 AND r." . ROLE_ARRAY['colisactive'] . "=1)";
-			/*	TO get the superAdmin record when the employee adding/editing is of management  role.	*/
-			if (isset($employee_group) && !empty($employee_group) && $employee_group == MANAGEMENT_GROUP) {
-				$qry .= " union (select " . SUPERADMIN . " id ,'Super Admin' name,'' profileimg) ";
-			}
-			$qry .= " ) app order by app.name asc";
-
-
-			$reportingManagersData = $db->query($qry);
-			$res = $reportingManagersData->fetchAll();
+			$res = $db->fetchAll($select);
 		}
-
 		return $res;
 	}
-	/**
-	 * This function is used to get reporting managers in employee screen.
-	 * @param Integer $dept_id        = id of department
-	 * @param Integer $employee_id    = id of employee
-	 * @param Integer $employee_group = group id of employee.
-	 * @return DataSet Consists of reporting managers of names and their id's.
-	 */
+
 	public function getReportingManagerList_employees($dept_id = '', $employee_id = '', $employee_group = null)
 	{
-		/*
-                When there are no managers for selected department.get management as reporting managers.
-            */
-		$res = "";
-		$qry = "";
+		if (empty($employee_group)) {
+			return [];
+		}
 		$db = Zend_Db_Table::getDefaultAdapter();
-		if ($employee_group != "") {
-			if ($employee_group == MANAGEMENT_GROUP) {
-				$qry_str = " SELECT u.id, concat(u.userfullname,if(j.name is null,'',concat(' , ',j.name))) as name,u.profileimg 
-                                FROM main_users u 
-                                INNER JOIN " . ROLE_ARRAY['tablename'] . " r ON u.emprole = r." . ROLE_ARRAY['colid'] . " 
-                                INNER JOIN main_employees e ON u.id = e.user_id 
-                                LEFT join main_jobtitle j on j.jobtitle_id = e.jobtitle_id 
-                                WHERE  r." . ROLE_ARRAY['colgroupid'] . " IN (1)  AND u.userstatus='old' AND u.isactive=1 AND r." . ROLE_ARRAY['colisactive'] . "=1 ";
-				if ($dept_id == '') {
-					$qry = $qry_str;
-					if ($employee_id != "") {
-						$qry .= " AND  e.user_id != " . $employee_id;
-					}
-				} else {
-					$qry = "select * from ((  " . $qry_str;
-					if ($employee_id != "") {
-						$qry .= " AND  e.user_id != " . $employee_id;
-					}
-					$qry .= "  ) 
-                                union 
-                                (  " . $qry_str . " and e.department_id = " . $dept_id . " ";
-					if ($employee_id != "") {
-						$qry .= " AND  e.user_id != " . $employee_id;
-					}
-					$qry .= "     )) q";
-				}
-				$qry .= " order by name asc ";
-			} else {
-				if ($dept_id != '') {
-					$qry = "select * from ((SELECT u.id, concat(u.userfullname,if(j.name is null,'',concat(' , ',j.name))) as name,u.profileimg 
-                                FROM main_users u 
-                                INNER JOIN " . ROLE_ARRAY['tablename'] . " r ON u.emprole = r." . ROLE_ARRAY['colid'] . " 
-                                INNER JOIN main_employees e ON u.id = e.user_id 
-                                left join main_jobtitle j on j.jobtitle_id = e.jobtitle_id 
-                                WHERE e.department_id = " . $dept_id . " ";
+		$select = $db->select()
+			->from(['e' => 'main_employee'], [
+				'id'         => 'e.id',
+				'name'       => new Zend_Db_Expr("CONCAT(e.userfullname, IF(jt.name IS NULL, '', CONCAT(' , ', jt.name)))"),
+				'profileimg' => 'e.profileimg',
+			])
+			->joinInner(['u' => 'main_users'], 'u.empid = e.id', [])
+			->joinInner(['ur' => 'main_userrole'], 'u.id = ur.user_id', [])
+			->joinInner(['r' => ROLE_ARRAY['tablename']], 'ur.role_id = r.' . ROLE_ARRAY['colid'], [])
+			->joinLeft(['p' => 'main_position'], 'e.current_position_id = p.id', [])
+			->joinLeft(['jt' => 'main_jobtitle'], 'p.jobtitle_id = jt.id', [])
+			->where('e.isactive = 1')
+			->where('u.isactive = 1')
+			->group('e.id')
+			->order('e.userfullname ASC');
 
-					if ($employee_id != "") {
-						$qry .= " AND  e.user_id != " . $employee_id;
-					}
-					if (isset($employee_group) && !empty($employee_group) && $employee_group == MANAGEMENT_GROUP) {
-						$qry .= " AND r." . ROLE_ARRAY['colgroupid'] . " IN (" . MANAGEMENT_GROUP . ") ";
-					} else {
-						$qry .= " AND r." . ROLE_ARRAY['colgroupid'] . " IN (" . MANAGEMENT_GROUP . "," . MANAGER_GROUP . "," . HR_GROUP . "," . SYSTEMADMIN_GROUP . "," . EMPLOYEE_GROUP . "," . CUSTOM_GROUP . ") ";
-					}
-					$qry .= " AND u.userstatus='old' AND u.isactive=1 AND r.isactive=1) union
-                        (select u.id,concat(u.userfullname,if(j.name is null,'',concat(' , ',j.name))) as name,u.profileimg from main_users u
-                        INNER JOIN main_employees e ON u.id = e.user_id 
-                        left join main_jobtitle j on j.jobtitle_id = e.jobtitle_id
-                        INNER JOIN " . ROLE_ARRAY['tablename'] . " r ON u.emprole = r." . ROLE_ARRAY['colid'] . "  where  ";
-					if ($employee_id != "") {
-						$qry .= " e.user_id != " . $employee_id . " AND ";
-					}
-					$qry .= "   r." . ROLE_ARRAY['colgroupid'] . " = " . MANAGEMENT_GROUP . " AND u.isactive=1 AND r.isactive=1)";
-
-					$qry .= " ) app order by app.name asc";
-				}
-			}
-			if ($qry != '') {
-				$reportingManagersData = $db->query($qry);
-				$res = $reportingManagersData->fetchAll();
-			}
+		if ($employee_id != '') {
+			$select->where('e.id != ?', (int)$employee_id);
+		}
+		if ((int)$employee_group === MANAGEMENT_GROUP) {
+			$select->where('r.' . ROLE_ARRAY['colgroupid'] . ' = ?', MANAGEMENT_GROUP);
+		} elseif ($dept_id != '') {
+			$select->where('(p.department_id = ? OR r.' . ROLE_ARRAY['colgroupid'] . ' = ?)', (int)$dept_id, MANAGEMENT_GROUP);
 		}
 
-
-		return $res;
+		return $db->fetchAll($select);
 	}
+
 	public function getReportingManagerList_30092013()
 	{
 		$select = $this->select()
 			->setIntegrityCheck(false)
-			->from(['u' => 'main_users'], ['u.id', 'u.userfullname'])
-			->joinInner(['r' => ROLE_ARRAY['tablename']], 'u.emprole = r.' . ROLE_ARRAY['colid'], [])
-			->where('r.' . ROLE_ARRAY['colgroupid'] . '=' . MANAGER_GROUP . ' AND u.userstatus="old" AND u.isactive=1');
+			->from(['u' => 'main_users'], ['u.id', 'u.username'])
+			->joinInner(['ur' => 'main_userrole'], 'u.id = ur.user_id', [])
+			->joinInner(['r' => ROLE_ARRAY['tablename']], 'ur.role_id = r.' . ROLE_ARRAY['colid'], [])
+			->where('r.' . ROLE_ARRAY['colgroupid'] . ' = ' . MANAGER_GROUP . ' AND u.userstatus = "old" AND u.isactive = 1');
 
 		return $this->fetchAll($select)->toArray();
 	}
 
 	public function updateuserstatus($userid)
 	{
-		$db = Zend_Db_Table::getDefaultAdapter();
-
-		$db->query("update main_users  set userstatus = 2 where id = '" . $userid . "' ");
+		$this->update(['userstatus' => 'old'], ['id = ?' => (int)$userid]);
 	}
 
 	public function addOrUpdateProfileImage($data, $where)
@@ -601,31 +425,28 @@ class Default_Model_Users extends Zend_Db_Table_Abstract
 		if ($where != '') {
 			$this->update($data, $where);
 			return 'update';
-		} else {
-			$this->insert($data);
-			$id = $this->getAdapter()->lastInsertId($this->_name);
-			return $id;
 		}
+		$this->insert($data);
+		return $this->getAdapter()->lastInsertId($this->_name);
 	}
 
 	public function getLoggedInUserPwd($id, $email, $employeid)
 	{
-
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$sql = $db->query("select um.emppassword from main_users um where um.id='" . $id . "' and um.emailaddress = '" . $email . "' and um.username='" . $employeid . "' ");
-
-		$result = $sql->fetch();
-
-		return $result;
+		$select = $db->select()
+			->from('main_users', ['emppassword'])
+			->where('id = ?', (int)$id)
+			->where('emailaddress = ?', $email)
+			->where('username = ?', $employeid);
+		return $db->fetchRow($select);
 	}
 
 	public function editadminPassword($newpswd, $id = '', $email = null, $employeid = '')
 	{
-		$db = Zend_Db_Table::getDefaultAdapter();
 		if ($id != '' && $employeid != '') {
-			$db->query("update main_users  set emppassword = '" . $newpswd . "' where id='" . $id . "' and emailaddress = '" . $email . "' and username='" . $employeid . "' ");
+			$this->update(['emppassword' => $newpswd], ['id = ?' => (int)$id, 'emailaddress = ?' => $email, 'username = ?' => $employeid]);
 		} else {
-			$db->query("update main_users  set emppassword = '" . $newpswd . "' where emailaddress = '" . $email . "'");
+			$this->update(['emppassword' => $newpswd], ['emailaddress = ?' => $email]);
 		}
 	}
 
@@ -633,8 +454,8 @@ class Default_Model_Users extends Zend_Db_Table_Abstract
 	{
 		$select = $this->select()
 			->setIntegrityCheck(false)
-			->from(['u' => 'main_users'], ['emailcount' => 'count(u.emailaddress)', 'u.userfullname'])
-			->where('u.emailaddress="' . $email . '" AND u.isactive = 1 AND u.emptemplock = 0');
+			->from(['u' => 'main_users'], ['emailcount' => 'count(u.emailaddress)', 'u.username'])
+			->where('u.emailaddress = ? AND u.isactive = 1 AND u.emptemplock = 0', $email);
 
 		return $this->fetchAll($select)->toArray();
 	}
@@ -643,24 +464,17 @@ class Default_Model_Users extends Zend_Db_Table_Abstract
 	{
 		$select = $this->select()
 			->setIntegrityCheck(false)
-			->from(['u' => 'main_users'], ['u.emppassword', 'u.userfullname', 'u.isactive', 'u.emptemplock'])
-			->where('u.emailaddress="' . $email . '" ');
+			->from(['u' => 'main_users'], ['u.emppassword', 'u.username', 'u.isactive', 'u.emptemplock'])
+			->where('u.emailaddress = ?', $email);
 
 		return $this->fetchAll($select)->toArray();
 	}
 
 	public function updatePwd($encodedPswd, $emailaddress)
 	{
-		$db = Zend_Db_Table::getDefaultAdapter();
-
-		$db->query("update main_users  set emppassword = '" . $encodedPswd . "' where emailaddress = '" . $emailaddress . "'");
+		$this->update(['emppassword' => $encodedPswd], ['emailaddress = ?' => $emailaddress]);
 	}
 
-	/*
-	 Modified Date: 24/09/2013
-	 Purpose:	To get the BG status of particular user for "send to BG checks" link in employeedetails helper
-	 If the BG status is "yet to start" then only we can send that emp to BG checks
-	 */
 	public function getBGstatus($userId)
 	{
 		$select = $this->select()
@@ -668,150 +482,113 @@ class Default_Model_Users extends Zend_Db_Table_Abstract
 			->from(['u' => 'main_users'], ['u.backgroundchk_status', 'u.isactive'])
 			->joinInner(['ur' => 'main_userrole'], 'u.id = ur.user_id', [])
 			->joinInner(['r' => ROLE_ARRAY['tablename']], 'ur.role_id = r.' . ROLE_ARRAY['colid'], ['r.' . ROLE_ARRAY['colgroupid']])
-			->where('u.id=' . $userId . ' AND u.isactive=1');
-		$userBGstatus = $this->fetchAll($select)->toArray();
-
-		return $userBGstatus;
+			->where('u.id = ? AND u.isactive = 1', (int)$userId);
+		return $this->fetchAll($select)->toArray();
 	}
 
 	public function getDepartmentAddress($deptId)
 	{
-		$res = [];
-		if ($deptId) {
-			$db = Zend_Db_Table::getDefaultAdapter();
-			$deptAddRes = $db->query("select d.address1,c.country,s.state,ct.city
-									from main_departments d 
-									inner join main_countries c ON c.country_id_org = d.country
-									inner join main_states s ON s.state_id_org = d.state
-									inner join main_cities ct ON ct.city_org_id = d.city
-									where d.id = " . $deptId . " and d.isactive = 1;");
-			return $res = $deptAddRes->fetch();
-		} else return $res;
+		if (!$deptId) {
+			return [];
+		}
+		$db = Zend_Db_Table::getDefaultAdapter();
+		$select = $db->select()
+			->from(['d' => 'main_department'], [])
+			->joinInner(['mao' => 'map_address_owner'], "mao.owner_type = 'Department' AND mao.owner_id = d.id AND mao.isactive = 1", [])
+			->joinInner(['a' => 'main_address'], 'mao.address_id = a.id', ['address1' => 'a.address_line_1'])
+			->joinLeft(['c' => 'main_country'], 'a.country_id = c.id', ['country' => 'c.name'])
+			->joinLeft(['s' => 'main_state'], 'a.state_id = s.id', ['state' => 's.name'])
+			->joinLeft(['ct' => 'main_city'], 'a.city_id = ct.id', ['city' => 'ct.name'])
+			->where('d.id = ?', (int)$deptId)
+			->where('d.isactive = 1')
+			->limit(1);
+		return $db->fetchRow($select) ?: [];
 	}
 
 	public function getOrganizationAddress()
 	{
-		$res = [];
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$deptAddRes = $db->query("select d.address1,c.country,s.state,ct.city
-									from main_organisationinfo d 
-									inner join main_countries c ON c.country_id_org = d.country
-									inner join main_states s ON s.state_id_org = d.state
-									inner join main_cities ct ON ct.city_org_id = d.city
-									where d.isactive = 1;");
-		return $res = $deptAddRes->fetch();
+		$select = $db->select()
+			->from(['co' => 'main_company'], [])
+			->joinInner(['mao' => 'map_address_owner'], "mao.owner_type = 'Company' AND mao.owner_id = co.id AND mao.isactive = 1", [])
+			->joinInner(['a' => 'main_address'], 'mao.address_id = a.id', ['address1' => 'a.address_line_1'])
+			->joinLeft(['c' => 'main_country'], 'a.country_id = c.id', ['country' => 'c.name'])
+			->joinLeft(['s' => 'main_state'], 'a.state_id = s.id', ['state' => 's.name'])
+			->joinLeft(['ct' => 'main_city'], 'a.city_id = ct.id', ['city' => 'ct.name'])
+			->where('co.isactive = 1')
+			->limit(1);
+		return $db->fetchRow($select) ?: [];
 	}
 
 	public function addUserLoginLogManager($dataTmp)
 	{
-		// try {
-
-
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$rows = $db->query("INSERT INTO `main_userloginlog` (userid,emprole,group_id,username,emailaddress,userfullname,logindatetime,empipaddress,profileimg) VALUES (" . $dataTmp['id'] . "," . $dataTmp['emprole'] . "," . $dataTmp['group_id'] . ",'" . $dataTmp['username'] . "','" . $dataTmp['emailaddress'] . "','" . $dataTmp['userfullname'] . "','" . $dataTmp['logindatetime'] . "','" . $dataTmp['empipaddress'] . "','" . $dataTmp['profileimg'] . "')");
-
-		$id = $this->getAdapter()->lastInsertId('main_logmanager');
-		return $id;
-		//code...
-		// } catch (\Throwable $th) {
-		// 	Zend_Debug::dump(debug_backtrace());
-		// }
+		$db->insert('main_userloginlog', [
+			'userid'        => $dataTmp['id'],
+			'emprole'       => $dataTmp['emprole'],
+			'group_id'      => $dataTmp['group_id'],
+			'username'      => $dataTmp['username'],
+			'emailaddress'  => $dataTmp['emailaddress'],
+			'userfullname'  => $dataTmp['userfullname'],
+			'logindatetime' => $dataTmp['logindatetime'],
+			'empipaddress'  => $dataTmp['empipaddress'],
+			'profileimg'    => $dataTmp['profileimg'],
+		]);
+		return $db->lastInsertId('main_userloginlog');
 	}
 
-	/**
-	 * This function is used to get all user for any dropdown list.
-	 *
-	 * @return Array of menu names and ids.
-	 */
 	public function getUserListForActivitylog()
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$query = "select g.id,g.username,(select count(*) from main_logmanager where is_active =1 and last_modifiedby = g.id) cnt
-                   from main_users g where g.isactive = 1";
+		$query = 'SELECT g.id, g.username, (SELECT COUNT(*) FROM main_logmanager WHERE is_active = 1 AND last_modifiedby = g.id) cnt FROM main_users g WHERE g.isactive = 1';
 		$result = $db->query($query);
 		$username_arr = [];
 		while ($row = $result->fetch()) {
-			$username_arr[$row['id']]['userfullname'] = $row['userfullname'];
-			$username_arr[$row['id']]['cnt'] = $row['cnt'];
+			$username_arr[$row['id']]['userfullname'] = $row['username'];
+			$username_arr[$row['id']]['cnt']          = $row['cnt'];
 		}
-
 		return $username_arr;
 	}
 
-
-	/**
-	 * This function is used in expenses to get all users except login user.
-	 *
-	
-	 */
 	public function getUserList($id)
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$query = "select g.id,g.username,(select count(*) from main_logmanager where is_active =1 and last_modifiedby = g.id) cnt
-                   from main_users g where g.isactive = 1 and g.id !=" . $id;
+		$query = 'SELECT g.id, g.username, (SELECT COUNT(*) FROM main_logmanager WHERE is_active = 1 AND last_modifiedby = g.id) cnt FROM main_users g WHERE g.isactive = 1 AND g.id != ' . (int)$id;
 		$result = $db->query($query);
 		$username_arr = [];
 		while ($row = $result->fetch()) {
-			$username_arr[$row['id']]['userfullname'] = $row['userfullname'];
-			$username_arr[$row['id']]['cnt'] = $row['cnt'];
+			$username_arr[$row['id']]['userfullname'] = $row['username'];
+			$username_arr[$row['id']]['cnt']          = $row['cnt'];
 		}
-
 		return $username_arr;
 	}
 
-
-
-	/**
-	 * This function is used to get organizationimg.
-	 *
-	 * @return orgimg.
-	 */
 	public function getOrganizationImg()
 	{
-		// try {
-
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$query = "select o.org_image as orgimg from main_organisationinfo o where o.isactive = 1";
-		$result = $db->query($query);
-
-		$orgimg = $result->fetch();
-
-		return $orgimg['orgimg'];
-		//code...
-		// } catch (\Throwable $th) {
-		// 	Zend_Debug::dump(debug_backtrace());
-		// }
+		$select = $db->select()->from('main_company', ['org_image'])->where('isactive = 1')->limit(1);
+		return $db->fetchOne($select);
 	}
 
 	public function getUserData()
 	{
-		$result =  $this->select()
-			->setIntegrityCheck(false)
-			->from(['u' => 'main_users'], ['u.*']);
-
-		$db = Zend_Db_Table::getDefaultAdapter();
+		$result = $this->select()->setIntegrityCheck(false)->from(['u' => 'main_users'], ['u.*']);
 		return $this->fetchAll($result)->toArray();
 	}
 
 	public function getUserImageByIds($userIdArray)
 	{
-		$resultstring = implode(',', $userIdArray);
+		$ids = array_filter(array_map('intval', (array)$userIdArray));
 		$userArray = [];
-		if ($resultstring) {
-			try {
-				$qry = "select ob.id, ob.profileimg from main_users ob
-                                        where ob.id IN (" . $resultstring . ") and ob.isactive = 1";
-				$db = Zend_Db_Table::getDefaultAdapter();
-				$sqlRes = $db->query($qry);
-				$userRes = $sqlRes->fetchAll();
-
-				if (!empty($userRes)) {
-					foreach ($userRes as $user) {
-						$userArray[$user['id']] = $user['profileimg'];
-					}
-				}
-			} catch (Exception $e) {
-				echo "Error Encountered - " . $e->getfile();
+		if (!empty($ids)) {
+			$db = Zend_Db_Table::getDefaultAdapter();
+			$select = $db->select()
+				->from(['u' => 'main_users'], ['u.id'])
+				->joinLeft(['e' => 'main_employee'], 'u.empid = e.id', ['profileimg' => 'e.profileimg'])
+				->where('u.id IN (?)', $ids)
+				->where('u.isactive = 1');
+			foreach ($db->fetchAll($select) as $user) {
+				$userArray[$user['id']] = $user['profileimg'];
 			}
 		}
 		return $userArray;
@@ -819,67 +596,81 @@ class Default_Model_Users extends Zend_Db_Table_Abstract
 
 	public function getMailSettingsData()
 	{
-		$select = $this->select()
-			->setIntegrityCheck(false)
-			->from(['m' => 'main_mail_settings'], ['m.*']);
-
+		$select = $this->select()->setIntegrityCheck(false)->from(['m' => 'main_mail_settings'], ['m.*']);
 		return $this->fetchAll($select)->toArray();
 	}
 
 	public function addOrUpdateSettingsData($data, $where)
 	{
-		$date = gmdate("Y-m-d H:i:s");
+		$date = gmdate('Y-m-d H:i:s');
 		$db = Zend_Db_Table::getDefaultAdapter();
+		$cnt = (int)$db->fetchOne($db->select()->from('main_mail_settings', ['COUNT(id)']));
 
-		$select = 'SELECT count(id) as cnt FROM main_mail_settings';
-		$res = $db->query($select)->fetchAll();
-
-		if (!empty($res) && isset($res[0]['cnt']) && $res[0]['cnt'] > 0) {
-			$qry = "UPDATE main_mail_settings SET tls='" . $data['tls'] . "', auth='" . $data['auth'] . "', port=" . $data['port'] . ", username='" . $data['username'] . "', password='" . $data['password'] . "', server_name='" . $data['server_name'] . "', createddate='" . $date . "', modifieddate='" . $date . "' ";
-			$db->query($qry);
+		if ($cnt > 0) {
+			$db->update('main_mail_settings', [
+				'tls'          => $data['tls'],
+				'auth'         => $data['auth'],
+				'port'         => $data['port'],
+				'username'     => $data['username'],
+				'password'     => $data['password'],
+				'server_name'  => $data['server_name'],
+				'createddate'  => $date,
+				'modifieddate' => $date,
+			]);
 			return 'update';
-		} else {
-			$qry = "INSERT INTO main_mail_settings(tls,auth,port,username,password,server_name,createddate,modifieddate) values('" . $data['tls'] . "','" . $data['auth'] . "'," . $data['port'] . ",'" . $data['username'] . "', '" . $data['password'] . "', '" . $data['server_name'] . "','" . $date . "', '" . $date . "') ";
-			$db->query($qry);
-			return 'insert';
 		}
+		$db->insert('main_mail_settings', [
+			'tls'          => $data['tls'],
+			'auth'         => $data['auth'],
+			'port'         => $data['port'],
+			'username'     => $data['username'],
+			'password'     => $data['password'],
+			'server_name'  => $data['server_name'],
+			'createddate'  => $date,
+			'modifieddate' => $date,
+		]);
+		return 'insert';
 	}
 
-	//for time management
 	public function getUserTimemanagementRole($userId)
 	{
-
 		try {
-			if ($userId != 1) {
-
+			if ((int)$userId !== 1) {
 				$select = $this->select()
 					->setIntegrityCheck(false)
-					->from(['u' => $this->_name], ['tm_role' => new Zend_Db_Expr("(CASE WHEN g." . GROUP_ARRAY['colname'] . " = 'Management' || g." . GROUP_ARRAY['colname'] . " = 'Manager'  THEN  'Manager'
- 				ELSE CASE WHEN u.id IN (SELECT id FROM main_employees) THEN 'Manager'
-      				ELSE 'Employee' END END)")])
-					->joinInner(['ur' => 'main_userrole'], "ur.user_id = u.id", [])
-					->joinInner(['r' => ROLE_ARRAY['tablename']], "r." . ROLE_ARRAY['colid'] . " = ur.role_id", [])
-					->joinInner(['g' => GROUP_ARRAY['tablename']], "g." . GROUP_ARRAY['colid'] . " = r." . ROLE_ARRAY['colgroupid'] . "", [])
-					->where(" u.id = ? ", [$userId]);
-
+					->from(['u' => $this->_name], [
+						'tm_role' => new Zend_Db_Expr(
+							"(CASE WHEN g." . GROUP_ARRAY['colname'] . " = 'Management' OR g." . GROUP_ARRAY['colname'] . " = 'Manager' THEN 'Manager' ELSE CASE WHEN u.empid IN (SELECT id FROM main_employee WHERE isactive = 1) THEN 'Manager' ELSE 'Employee' END END)"
+						),
+					])
+					->joinInner(['ur' => 'main_userrole'], 'ur.user_id = u.id', [])
+					->joinInner(['r' => ROLE_ARRAY['tablename']], 'r.' . ROLE_ARRAY['colid'] . ' = ur.role_id', [])
+					->joinInner(['g' => GROUP_ARRAY['tablename']], 'g.' . GROUP_ARRAY['colid'] . ' = r.' . ROLE_ARRAY['colgroupid'], [])
+					->where('u.id = ?', (int)$userId);
 
 				$tmRole = $this->fetchAll($select);
-			} else {
-				$tmRole[0]['tm_role'] = 1;
+				return $tmRole[0]['tm_role'] ?? 'Employee';
 			}
-
-			return	$tmRole[0]['tm_role'];
+			return 1;
 		} catch (\Throwable $th) {
-			Zend_Debug::dump($th->getMessage());
+			error_log('Users getUserTimemanagementRole Error: ' . $th->getMessage());
+			return 'Employee';
 		}
 	}
+
 	public function getUserDetailsforView($data)
 	{
+		$ids = array_filter(array_map('intval', explode(',', (string)$data)));
+		if (empty($ids)) {
+			return [];
+		}
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$query = 'SELECT concat(userfullname) as name FROM main_users where id in(' . $data . ') group by id';
-		$result = $db->query($query);
-		$data = $result->fetchAll();
-		return $data;
+		$select = $db->select()
+			->from(['u' => 'main_users'], [])
+			->joinLeft(['e' => 'main_employee'], 'u.empid = e.id', ['name' => new Zend_Db_Expr('COALESCE(e.userfullname, u.username)')])
+			->where('u.id IN (?)', $ids)
+			->group('u.id');
+		return $db->fetchAll($select);
 	}
 
 	public function getUserFromEmp($empId)
@@ -887,7 +678,7 @@ class Default_Model_Users extends Zend_Db_Table_Abstract
 		$select = $this->select()
 			->setIntegrityCheck(false)
 			->from(['u' => 'main_users'], 'u.id')
-			->where('u.empid=' . $empId);
+			->where('u.empid = ?', (int)$empId);
 
 		return $this->fetchAll($select)->toArray();
 	}
@@ -897,7 +688,7 @@ class Default_Model_Users extends Zend_Db_Table_Abstract
 		$select = $this->select()
 			->setIntegrityCheck(false)
 			->from(['u' => 'main_users'], 'u.empid')
-			->where('u.id=' . $userid);
+			->where('u.id = ?', (int)$userid);
 		return $this->fetchAll($select)->toArray();
 	}
 }

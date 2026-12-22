@@ -1,0 +1,607 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Employee Profile Save View (Add / Edit Shell)
+ *
+ * Implements the Top Hero + Scroll-Triggered Sticky Summary + Grouped Vertical
+ * Tab Rail workspace aligned to Sentrifugo Modern styling.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$this->msgarray   = isset($this->msgarray) ? $this->msgarray : [];
+$this->readonly   = false;
+$empId            = (int)($this->id ?? 0);
+$header           = $this->headerData ?? null;
+$popPerm          = $this->popConfigPermission ?? [];
+
+if (!isset($this->nodata)) {
+    sapp_Global::generateClientValidations($this->form);
+}
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div id="message_container">
+    <?php if (!empty($this->messages)) : ?>
+        <div id="dispmsgemp">
+            <?php foreach ($this->messages as $message) :
+                if (is_array($message)) :
+                    $key = key($message); ?>
+                    <div class="ml-alert-1-<?php echo $this->escape($key); ?>">
+                        <div style="display:block;">
+                            <span class="style-1-icon <?php echo $this->escape($key); ?>"></span>
+                            <?php echo $this->escape($message[$key]); ?>
+                        </div>
+                    </div>
+            <?php endif;
+            endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>
+
+<?php if (isset($this->nodata)) : ?>
+    <div class="ml-alert-1-info">
+        <div style="display:block;"><span class="style-1-icon info"></span>Employee record not found.</div>
+    </div>
+<?php else : ?>
+
+    <?php if ($empId > 0 && !empty($header)) :
+        $avatarUrl  = BASE_URL . 'employee/avatar/id/' . $empId;
+        $isActive   = ((int)$header['isactive'] === 1);
+        $titlePrefix = (!empty($header['title_name']) && (int)$header['is_prefix'] === 1) ? ($header['title_name'] . ' ') : '';
+        $titleSuffix = (!empty($header['title_name']) && (int)$header['is_suffix'] === 1) ? (' ' . $header['title_name']) : '';
+        $displayFullName = trim($titlePrefix . $header['userfullname'] . $titleSuffix);
+    ?>
+        <!-- SCROLL-TRIGGERED STICKY SUMMARY BANNER -->
+        <div class="emp-sticky-summary" id="stickySummary">
+            <div class="emp-sticky-left">
+                <img src="<?php echo $avatarUrl; ?>" onerror="this.src='<?php echo MEDIA_PATH; ?>images/profile_pic.png';" alt="Avatar" class="emp-sticky-avatar" />
+                <div>
+                    <div class="emp-sticky-name"><?php echo $this->escape($displayFullName); ?></div>
+                    <div class="emp-sticky-sub">
+                        <?php echo $this->escape($header['position_name'] ?: 'Position Unassigned'); ?> &bull;
+                        <?php echo $this->escape($header['org_unit_name'] ?: 'Unassigned'); ?>
+                    </div>
+                </div>
+            </div>
+            <div class="emp-sticky-meta">
+                <div class="emp-sticky-item"><span>Emp Code</span><strong><?php echo $this->escape($header['code'] ?: ('#' . $empId)); ?></strong></div>
+                <div class="emp-sticky-item"><span>Status</span><strong style="color:<?php echo $isActive ? '#2e7d32' : '#c62828'; ?>;"><?php echo $isActive ? 'Active' : 'Inactive'; ?></strong></div>
+                <button type="button" class="actbtn_btn" onclick="$('#submitbutton').trigger('click');" style="margin:0; padding:6px 14px; font-size:12px;">Quick Save</button>
+            </div>
+        </div>
+
+        <!-- TOP HERO PROFILE CARD -->
+        <section class="emp-hero-card" id="heroSection">
+            <div class="emp-hero-avatar-box">
+                <img src="<?php echo $avatarUrl; ?>" onerror="this.src='<?php echo MEDIA_PATH; ?>images/profile_pic.png';" alt="Employee Photo" class="emp-hero-avatar" />
+                <span class="emp-status-badge <?php echo $isActive ? 'active' : 'inactive'; ?>">
+                    <?php echo $isActive ? 'Active Employee' : 'Inactive Employee'; ?>
+                </span>
+            </div>
+            <div class="emp-hero-details">
+                <div class="emp-hero-title-row">
+                    <div>
+                        <h3 class="emp-hero-name"><?php echo $this->escape($displayFullName); ?></h3>
+                        <div class="emp-hero-role"><?php echo $this->escape($header['position_name'] ?: 'Position Unassigned'); ?></div>
+                    </div>
+                    <a href="<?php echo BASE_URL . 'employee'; ?>" class="reset" style="padding: 6px 12px; font-size: 12px;">&larr; Back to Directory</a>
+                </div>
+                <div class="emp-hero-grid">
+                    <div class="emp-hero-point"><span>Employee Code</span><strong><?php echo $this->escape($header['code'] ?: ('#' . $empId)); ?></strong></div>
+                    <div class="emp-hero-point"><span>Organizational Unit</span><strong><?php echo $this->escape($header['org_unit_name'] ?: 'Unassigned'); ?></strong></div>
+                    <div class="emp-hero-point"><span>Employment Type</span><strong><?php echo $this->escape($header['employment_type_name'] ?: '-'); ?></strong></div>
+                    <div class="emp-hero-point"><span>Reporting Manager</span><strong><?php echo $this->escape($header['reporting_manager_name'] ?: 'Top Level / None'); ?></strong></div>
+                    <div class="emp-hero-point"><span>Date of Joining</span><strong><?php echo $this->escape($header['date_of_joining'] ?: '-'); ?></strong></div>
+                    <div class="emp-hero-point"><span>Primary Work Email</span><strong><?php echo $this->escape($header['primary_work_email'] ?: '-'); ?></strong></div>
+                    <div class="emp-hero-point"><span>Primary Personal Email</span><strong><?php echo $this->escape($header['primary_personal_email'] ?: 'Not Set'); ?></strong></div>
+                    <div class="emp-hero-point"><span>Background Screening</span><strong><?php echo $this->escape($header['backgroundchk_status'] ?: 'Yet to start'); ?></strong></div>
+                    <div class="emp-hero-point"><span>Job Title Blueprint</span><strong><?php echo $this->escape($header['jobtitle_name'] ?: '-'); ?></strong></div>
+                </div>
+            </div>
+        </section>
+    <?php else : ?>
+        <section class="emp-hero-card" id="heroSection" style="padding: 18px 24px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                <div>
+                    <h3 class="emp-hero-name" style="margin:0;">Create New Employee Profile</h3>
+                    <div class="emp-hero-role" style="margin-top:4px;">Step 1: Complete Core Identity &amp; Personal Demographics to unlock Profile Sub-Tabs.</div>
+                </div>
+                <a href="<?php echo BASE_URL . 'employee'; ?>" class="reset" style="padding: 6px 12px; font-size: 12px;">&larr; Back to Directory</a>
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <!-- TWO-COLUMN VERTICAL TABBED WORKSPACE -->
+    <div class="emp-profile-workspace">
+        <aside class="emp-vertical-tabs">
+            <div class="emp-tab-group-header">1. Core Identity</div>
+            <ul>
+                <li class="active" data-target="tab_personal"><i class="fa fa-id-card-o"></i> Personal Info</li>
+                <li data-target="tab_contact"><i class="fa fa-address-book-o"></i> Contact &amp; Comm</li>
+                <li data-target="tab_digital"><i class="fa fa-globe"></i> Digital Presence</li>
+            </ul>
+
+            <div class="emp-tab-group-header">2. Career &amp; Growth</div>
+            <ul>
+                <li data-target="tab_job"><i class="fa fa-sitemap"></i> Job &amp; Org Placement</li>
+                <li data-target="tab_qualifications"><i class="fa fa-graduation-cap"></i> Qualifications &amp; Skills</li>
+            </ul>
+
+            <div class="emp-tab-group-header">3. Compensation</div>
+            <ul>
+                <li data-target="tab_financials"><i class="fa fa-university"></i> Financials &amp; Assets</li>
+            </ul>
+
+            <div class="emp-tab-group-header">4. Compliance &amp; Welfare</div>
+            <ul>
+                <li data-target="tab_compliance"><i class="fa fa-file-text-o"></i> Identity &amp; Documents</li>
+                <li data-target="tab_welfare"><i class="fa fa-heartbeat"></i> Welfare, Health &amp; Military</li>
+            </ul>
+
+            <div class="emp-tab-group-header">5. Time</div>
+            <ul>
+                <li data-target="tab_attendance"><i class="fa fa-clock-o"></i> Leave &amp; Attendance</li>
+            </ul>
+        </aside>
+
+        <main class="emp-content-area">
+            <div id="tab_personal" class="emp-tab-pane active">
+                <?php echo $this->render('employee/tabs/_tab_personal.phtml'); ?>
+            </div>
+            <div id="tab_contact" class="emp-tab-pane">
+                <?php echo $this->render('employee/tabs/_tab_contact.phtml'); ?>
+            </div>
+            <div id="tab_digital" class="emp-tab-pane">
+                <?php echo $this->render('employee/tabs/_tab_digital.phtml'); ?>
+            </div>
+            <div id="tab_job" class="emp-tab-pane">
+                <?php echo $this->render('employee/tabs/_tab_job.phtml'); ?>
+            </div>
+            <div id="tab_qualifications" class="emp-tab-pane">
+                <?php echo $this->render('employee/tabs/_tab_qualifications.phtml'); ?>
+            </div>
+            <div id="tab_financials" class="emp-tab-pane">
+                <?php echo $this->render('employee/tabs/_tab_financials.phtml'); ?>
+            </div>
+            <div id="tab_compliance" class="emp-tab-pane">
+                <?php echo $this->render('employee/tabs/_tab_compliance.phtml'); ?>
+            </div>
+            <div id="tab_welfare" class="emp-tab-pane">
+                <?php echo $this->render('employee/tabs/_tab_welfare.phtml'); ?>
+            </div>
+            <div id="tab_attendance" class="emp-tab-pane">
+                <?php echo $this->render('employee/tabs/_tab_attendance.phtml'); ?>
+            </div>
+        </main>
+    </div>
+
+    <!-- ON-THE-FLY POPUP CONTAINERS (SSOT VIII.1) -->
+    <?php foreach (['title', 'employmenttype', 'bloodgroup', 'gender', 'maritalstatus', 'ethniccode', 'racecode', 'religion'] as $popupMod) : ?>
+        <div id="<?php echo $popupMod; ?>Container" style="display: none; overflow: auto;">
+            <div class="heading">
+                <a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;" alt="Close" /></a>
+            </div>
+            <iframe id="<?php echo $popupMod; ?>Cont" class="business_units_iframe" frameborder="0"></iframe>
+        </div>
+    <?php endforeach; ?>
+
+<?php endif; ?>
+
+<script type="text/javascript">
+    function escapeEmpHtml(text) {
+        if (text === null || text === undefined) return '';
+        return $('<div>').text(String(text)).html();
+    }
+
+    $(document).ready(function() {
+        $('#description').jqte();
+        setTimeout(function() {
+            $('#dispmsgemp').fadeOut('slow');
+        }, 4000);
+
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
+        if ($.isFunction($.fn.datepicker)) {
+            $('.datepicker-field').datepicker({
+                dateFormat: 'yy-mm-dd',
+                changeMonth: true,
+                changeYear: true,
+                yearRange: '1940:2045'
+            });
+        }
+
+        // Scroll-triggered sticky summary banner
+        var $hero = $('#heroSection');
+        var $sticky = $('#stickySummary');
+        if ($hero.length && $sticky.length) {
+            $(window).on('scroll', function() {
+                var heroBottom = $hero[0].getBoundingClientRect().bottom;
+                if (heroBottom < 0) {
+                    $sticky.addClass('visible');
+                } else {
+                    $sticky.removeClass('visible');
+                }
+            });
+        }
+
+        // Native HTML/jQuery vertical tab switching (SSOT VII.17)
+        $('.emp-vertical-tabs li').on('click', function(e) {
+            e.preventDefault();
+            var targetId = $(this).data('target');
+            $('.emp-vertical-tabs li').removeClass('active');
+            $(this).addClass('active');
+            $('.emp-tab-pane').hide().removeClass('active');
+            $('#' + targetId).fadeIn('fast').addClass('active');
+        });
+
+        // Explicit FormData AJAX submission for Core Identity + Personal Demographics
+        $('#submitbutton').off('click').on('click', function(e) {
+            e.preventDefault();
+            var $form = $('#formid');
+            $('#message_container').empty();
+            $form.find('.errors').text('');
+
+            var formData = new FormData($form[0]);
+
+            $.ajax({
+                url: base_url + '/employee/save/format/json',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                global: false,
+                beforeSend: function() {
+                    if ($.isFunction($.blockUI)) {
+                        $.blockUI({
+                            width: '50px',
+                            message: '<img src="<?php echo MEDIA_PATH; ?>images/loader2.gif" alt="Loading" />'
+                        });
+                    }
+                },
+                complete: function() {
+                    if ($.isFunction($.unblockUI)) {
+                        $.unblockUI();
+                    }
+                },
+                success: function(response) {
+                    if (response && response.result === 'saved') {
+                        window.location.href = base_url + '/employee/edit/id/' + response.id;
+                    } else {
+                        var mainErr = (response && response.result === 'exception') ? response.message : 'Please correct the highlighted errors below.';
+                        $('#message_container').html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>' + escapeEmpHtml(mainErr) + '</div></div>');
+
+                        if (response && typeof response === 'object' && response.result !== 'exception') {
+                            $.each(response, function(fieldId, errorMsg) {
+                                var msgText = (typeof errorMsg === 'object' && errorMsg !== null) ? Object.values(errorMsg)[0] : errorMsg;
+                                var $errTarget = $('#errors-' + fieldId);
+                                if ($errTarget.length) {
+                                    $errTarget.text(msgText);
+                                }
+                            });
+                        }
+                        $('html, body').animate({
+                            scrollTop: 0
+                        }, 'slow');
+                    }
+                },
+                error: function() {
+                    $('#message_container').html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>Server communication error while saving employee profile.</div></div>');
+                }
+            });
+        });
+    });
+</script>
+
+<style>
+    .emp-sticky-summary {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        background: #fff;
+        border-bottom: 2px solid #26a69a;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        padding: 8px 25px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transform: translateY(-100%);
+        transition: transform 0.25s ease;
+    }
+
+    .emp-sticky-summary.visible {
+        transform: translateY(0);
+    }
+
+    .emp-sticky-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .emp-sticky-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 4px;
+        border: 1px solid #26a69a;
+        object-fit: cover;
+    }
+
+    .emp-sticky-name {
+        font-size: 15px;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .emp-sticky-sub {
+        font-size: 12px;
+        color: #777;
+    }
+
+    .emp-sticky-meta {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .emp-sticky-item span {
+        display: block;
+        font-size: 10px;
+        text-transform: uppercase;
+        color: #888;
+    }
+
+    .emp-sticky-item strong {
+        font-size: 12px;
+        color: #333;
+    }
+
+    .emp-hero-card {
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 4px;
+        padding: 20px 24px;
+        margin-bottom: 18px;
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+    }
+
+    .emp-hero-avatar-box {
+        flex-shrink: 0;
+        text-align: center;
+        width: 120px;
+    }
+
+    .emp-hero-avatar {
+        width: 112px;
+        height: 112px;
+        border-radius: 4px;
+        border: 2px solid #e0e0e0;
+        object-fit: cover;
+        display: block;
+        margin: 0 auto 8px auto;
+    }
+
+    .emp-status-badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .emp-status-badge.active {
+        background: #e8f5e9;
+        color: #2e7d32;
+        border: 1px solid #c8e6c9;
+    }
+
+    .emp-status-badge.inactive {
+        background: #ffebee;
+        color: #c62828;
+        border: 1px solid #ffcdd2;
+    }
+
+    .emp-hero-details {
+        flex: 1;
+    }
+
+    .emp-hero-title-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 12px;
+    }
+
+    .emp-hero-name {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .emp-hero-role {
+        font-size: 13px;
+        color: #26a69a;
+        margin-top: 2px;
+    }
+
+    .emp-hero-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px 18px;
+        background: #fafafa;
+        padding: 12px 16px;
+        border: 1px solid #ececec;
+        border-radius: 3px;
+    }
+
+    .emp-hero-point span {
+        display: block;
+        font-size: 10px;
+        text-transform: uppercase;
+        color: #888;
+        margin-bottom: 2px;
+    }
+
+    .emp-hero-point strong {
+        font-size: 12.5px;
+        color: #333;
+        font-weight: 500;
+        word-break: break-word;
+    }
+
+    .emp-profile-workspace {
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+    }
+
+    .emp-vertical-tabs {
+        width: 235px;
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 4px;
+        position: sticky;
+        top: 75px;
+        flex-shrink: 0;
+        overflow: hidden;
+    }
+
+    .emp-tab-group-header {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        color: #777;
+        font-weight: 700;
+        padding: 12px 16px 6px 16px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #ececec;
+        letter-spacing: 0.4px;
+    }
+
+    .emp-vertical-tabs ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .emp-vertical-tabs li {
+        padding: 10px 16px;
+        cursor: pointer;
+        font-size: 13px;
+        color: #333;
+        border-left: 3px solid transparent;
+        border-bottom: 1px solid #f4f4f4;
+        transition: all 0.15s ease;
+    }
+
+    .emp-vertical-tabs li i {
+        margin-right: 8px;
+        width: 14px;
+        text-align: center;
+        color: #26a69a;
+    }
+
+    .emp-vertical-tabs li:hover {
+        background: #f3faf9;
+        color: #26a69a;
+    }
+
+    .emp-vertical-tabs li.active {
+        background: #e8f4f3;
+        color: #1e8b81;
+        border-left: 3px solid #26a69a;
+        font-weight: 600;
+    }
+
+    .emp-content-area {
+        flex: 1;
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 4px;
+        padding: 24px;
+        min-height: 520px;
+    }
+
+    .emp-tab-pane {
+        display: none;
+    }
+
+    .emp-tab-pane.active {
+        display: block;
+    }
+
+    .emp-section-title {
+        font-size: 14px;
+        color: #26a69a;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 6px;
+        margin: 0 0 15px 0;
+        font-weight: 600;
+    }
+
+    .emp-empty-state {
+        padding: 24px;
+        text-align: center;
+        color: #777;
+        background: #fafafa;
+        border: 1px dashed #d5d5d5;
+        border-radius: 4px;
+        font-size: 13px;
+    }
+
+    @media (max-width: 992px) {
+
+        .emp-hero-card,
+        .emp-profile-workspace {
+            flex-direction: column;
+        }
+
+        .emp-vertical-tabs {
+            width: 100%;
+            position: static;
+        }
+
+        .emp-hero-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
