@@ -325,17 +325,27 @@ class Default_Model_Nationality extends Zend_Db_Table_Abstract
 
     /**
      * Dependency Checker (SSOT IV Data Integrity)
-     * Verifies if the nationality is assigned to an employee in `main_emppersonaldetails`.
+     * Verifies if the nationality is assigned to an employee in `main_emp_personaldetail`.
      * 
      * @param int $id
      * @return bool
      */
     public function checkInUse($id)
     {
-        $db = $this->getAdapter();
+        // 1. Check Employee Personal Details
+		$db = $this->getAdapter();
         $select = $db->select()
-            ->from('main_emppersonaldetails', 'id')
-            ->where('nationalityid = ?', (int)$id)
+            ->from('main_emp_personaldetail', 'id')
+            ->where('primary_nationality_id = ?', (int)$id)
+            ->limit(1);
+
+        return (bool)$db->fetchOne($select);
+
+        // 2. Check Employee Language Records
+		$db = $this->getAdapter();
+        $select = $db->select()
+            ->from('main_emp_nationality', 'id')
+            ->where('nationality_id = ?', (int)$id)
             ->limit(1);
 
         return (bool)$db->fetchOne($select);

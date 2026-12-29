@@ -59,7 +59,7 @@ class Default_Model_EmailLogs extends Zend_Db_Table_Abstract
         $final_arr = [];
         if(count($doc_arr) > 0)
         {
-            $query = "select p.identity_documents,e.userfullname,e.emailaddress from main_emppersonaldetails p,
+            $query = "select p.identity_documents,e.userfullname,e.emailaddress from main_emp_personaldetail p,
                       employees_summary e where e.isactive = 1 and p.isactive = 1  and p.user_id = e.user_id 
                       and p.identity_documents is not null";
             $result = $db->query($query);

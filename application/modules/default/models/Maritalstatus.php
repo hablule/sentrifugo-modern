@@ -311,7 +311,7 @@ class Default_Model_Maritalstatus extends Zend_Db_Table_Abstract
 
     /**
      * Dependency Checker (SSOT IV Data Integrity)
-     * Verifies if the marital status is assigned to an employee in `main_emppersonaldetails`.
+     * Verifies if the marital status is assigned to an employee in `main_emp_personaldetail`.
      * 
      * @param int $id
      * @return bool
@@ -320,7 +320,7 @@ class Default_Model_Maritalstatus extends Zend_Db_Table_Abstract
     {
         $db = $this->getAdapter();
         $select = $db->select()
-            ->from('main_emppersonaldetails', 'id')
+            ->from('main_emp_personaldetail', 'id')
             ->where('maritalstatusid = ?', (int)$id)
             ->limit(1);
             

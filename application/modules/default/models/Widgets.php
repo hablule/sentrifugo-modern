@@ -117,7 +117,7 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 			if ($isOrganizationHead != 1) {
 			}
 			$whereStr .= " and e.isactive = 1";
-			$qryStr = "select * from main_users where id in (Select p.emp_id from main_emppersonaldetails p inner join main_employee e on p.emp_id = e.id  where day(now()) = day(p.dob) and month(now()) = month(p.dob) " . $whereStr . ")";
+			$qryStr = "select * from main_users where id in (Select p.emp_id from main_emp_personaldetail p inner join main_employee e on p.emp_id = e.id  where day(now()) = day(p.dob) and month(now()) = month(p.dob) " . $whereStr . ")";
 			$qry = $db->query($qryStr);
 			$res = $qry->fetchAll();
 			return $res;
@@ -144,7 +144,7 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 			 * Then compare whether user's date of birth falls in between created date and next 5 days
 			 * @var String $qryStr
 			 */
-			$qryStr = 'SELECT e.userfullname, p.dob FROM  main_emppersonaldetails p  
+			$qryStr = 'SELECT e.userfullname, p.dob FROM  main_emp_personaldetail p  
 					inner join main_users u on p.emp_id = u.empid 
 					inner join employees_summary e on e.id = u.empid 
 

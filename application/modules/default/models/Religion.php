@@ -227,7 +227,7 @@ class Default_Model_Religion extends Zend_Db_Table_Abstract
     {
         $db = $this->getAdapter();
         $select = $db->select()
-            ->from('main_emppersonaldetails', 'id')
+            ->from('main_emp_personaldetail', 'id')
             ->where('religionid = ?', (int)$id)
             ->limit(1);
             

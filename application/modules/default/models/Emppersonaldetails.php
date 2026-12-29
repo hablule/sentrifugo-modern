@@ -21,14 +21,14 @@
 
 class Default_Model_Emppersonaldetails extends Zend_Db_Table_Abstract
 {
-	protected $_name = 'main_emppersonaldetails';
+	protected $_name = 'main_emp_personaldetail';
     protected $_primary = 'id';
 	
 	public function getsingleEmpPerDetailsData($id)
 	{
 		$select = $this->select()
 						->setIntegrityCheck(false)
-						->from(['ep'=>'main_emppersonaldetails'],['ep.*'])
+						->from(['ep'=>'main_emp_personaldetail'],['ep.*'])
 						->where('ep.emp_id='.$id.' AND ep.isactive = "Y"');
 					
 		return $this->fetchAll($select)->toArray();
@@ -41,7 +41,7 @@ class Default_Model_Emppersonaldetails extends Zend_Db_Table_Abstract
 			return 'update';
 		} else {
 			$this->insert($data);
-			$id=$this->getAdapter()->lastInsertId('main_emppersonaldetails');
+			$id=$this->getAdapter()->lastInsertId('main_emp_personaldetail');
 			return $id;
 		}
 		

@@ -231,7 +231,7 @@ class Default_Model_Bloodgroup extends Zend_Db_Table_Abstract
 
         // Check if legacy employees personal details or relationships use this blood group string
         $empCheck = $db->select()
-            ->from('main_emppersonaldetails', ['id'])
+            ->from('main_emp_personaldetail', ['id'])
             ->where('bloodgroup = ? OR bloodgroup = ?', $record['code'], $record['name'])
             ->where('isactive != ?', '5');
         if ($db->fetchRow($empCheck)) return true;

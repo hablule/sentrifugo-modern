@@ -313,13 +313,13 @@ class Default_Model_Racecode extends Zend_Db_Table_Abstract
      * Dependency Check prior to deletion.
      * 
      * @param int $id
-     * @return bool True if record is actively used in main_emppersonaldetails
+     * @return bool True if record is actively used in main_emp_personaldetail
      */
     public function checkInUse($id)
     {
         $db = $this->getAdapter();
         $select = $db->select()
-            ->from('main_emppersonaldetails', ['id'])
+            ->from('main_emp_personaldetail', ['id'])
             ->where('racecodeid = ?', (int)$id)
             ->where('isactive = ?', 'Y'); // Note: This table uses 'Y' instead of 1 based on legacy schema
             

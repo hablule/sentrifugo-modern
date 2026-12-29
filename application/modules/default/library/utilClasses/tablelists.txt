@@ -6,7 +6,7 @@ main_missed_hours
 main_empsalarydetails
 main_employeeload
 main_employeeperk
-main_emppersonaldetails
+main_emp_personaldetail
 main_empmedicalclaims
 main_employmentstatus
 main_employees_summary

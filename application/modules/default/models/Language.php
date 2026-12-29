@@ -1,5 +1,24 @@
 <?php
 
+/********************************************************************************* 
+ *  This file is part of Sentrifugo.
+ *  Copyright (C) 2014 Sapplica
+ *   
+ *  Sentrifugo is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *  Sentrifugo Support <support@sentrifugo.com>
+ ********************************************************************************/
 /**
  * Language Model
  *
@@ -308,19 +327,26 @@ class Default_Model_Language extends Zend_Db_Table_Abstract
 
 		// 1. Check Employee Personal Details
 		$empCheck = $db->select()
-			->from('main_emppersonaldetails', ['id'])
-			->where('languageid = ?', (int)$id)
+			->from('main_emp_personaldetail', ['id'])
+			->where('primary_language_id = ?', (int)$id)
 			->where('isactive != ?', '5');
 		if ($db->fetchRow($empCheck)) return true;
 
-		// 2. Check Site Preferences (Global Default Locale)
+		// 2. Check Employee Language Records
+		$empCheck = $db->select()
+			->from('main_emp_language', ['id'])
+			->where('language_id = ?', (int)$id)
+			->where('isactive != ?', '5');
+		if ($db->fetchRow($empCheck)) return true;
+
+		// 3. Check Site Preferences (Global Default Locale)
 		$prefCheck = $db->select()
 			->from('main_sitepreference', ['id'])
 			->where('language_id = ?', (int)$id)
 			->where('isactive != ?', 5);
 		if ($db->fetchRow($prefCheck)) return true;
 
-		// 3. Check Candidate Language Skills
+		// 4. Check Candidate Language Skills
 		$candCheck = $db->select()
 			->from('main_candlang', ['id'])
 			->where('native_language = ?', (int)$id);
