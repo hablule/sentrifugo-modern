@@ -1,204 +1,411 @@
 <?php
 
-class Default_relationshipController extends Zend_Controller_Action
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Relationship Controller
+ *
+ * Manages CRUD, DataGrid, status toggling, and popup creation for
+ * relationship lookup classifications (`main_relationship`).
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Controllers
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+class Default_RelationshipController extends Zend_Controller_Action
 {
+    /* -----------------------------------------------------------------------------
+     * ATTRIBUTES (Protected, Alphabetical)
+     * ----------------------------------------------------------------------------- */
+    protected $_loginUserId;
+    protected $_loginuserGroup;
+    protected $_loginuserRole;
+    protected $_model;
+    protected $_options;
+
+    /* =================================================================================
+     * GROUP 1: INITIALIZATION & LIFECYCLE (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Initialize controller model, options, and authenticated user ACL context.
+     *
+     * @return void
+     */
     public function init()
     {
         $this->_options = $this->getInvokeArg('bootstrap')->getOptions();
+        $this->_model   = new Default_Model_Relationship();
+
+        $auth = Zend_Auth::getInstance();
+        if ($auth->hasIdentity()) {
+            $user = $auth->getStorage()->read();
+            $this->_loginUserId    = (int)$user->id;
+            $this->_loginuserRole  = $user->emprole;
+            $this->_loginuserGroup = $user->group_id;
+
+            $this->view->loginuserRole  = $this->_loginuserRole;
+            $this->view->loginuserGroup = $this->_loginuserGroup;
+        }
     }
+
+    /**
+     * Enforce active session and configure AjaxContext JSON endpoints.
+     *
+     * @return void
+     */
+    public function preDispatch()
+    {
+        $session = sapp_Global::_readSession();
+        if (!isset($session)) {
+            if ($this->getRequest()->isXmlHttpRequest()) {
+                die(Zend_Json::encode(['login' => 'failed']));
+            }
+            $this->_redirect('');
+        }
+
+        $ajaxContext = $this->_helper->getHelper('AjaxContext');
+        $ajaxContext->addActionContext('save', 'json')
+            ->addActionContext('delete', 'json')
+            ->addActionContext('makeactiveinactive', 'json')
+            ->initContext();
+    }
+
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Render the Relationships DataGrid.
+     *
+     * @return void
+     */
     public function indexAction()
     {
-        $reject_model = new Default_Model_relationship();
-        $call = $this->_getParam('call');
-        if($call == 'ajaxcall')
-            $this->_helper->layout->disableLayout();
-		$dashboardcall = $this->_getParam('dashboardcall');
-		$auth = Zend_Auth::getInstance();
-     	if($auth->hasIdentity()){
-			$loginUserId = $auth->getStorage()->read()->id;			
-			$loginuserGroup = $auth->getStorage()->read()->group_id;
-		} 
-		
-        $refresh = $this->_getParam('refresh');
-        $data = [];
-        $searchQuery = '';
-        $searchArray = [];
-        $tablecontent='';
-
-        if($refresh == 'refresh')
-        {
-			if($dashboardcall == 'Yes')
-				$perPage = DASHBOARD_PERPAGE;
-			else	
-				$perPage = PERPAGE;
-            $sort = 'DESC';$by = 'modifiedby';$pageNo = 1;$searchData = '';$searchQuery = '';
-            $searchArray = [];
-        }
-        else 
-        {
-            $sort = ($this->_getParam('sort') !='')? $this->_getParam('sort'):'DESC';
-            $by = ($this->_getParam('by')!='')? $this->_getParam('by'):'modifiedby';
-            if($dashboardcall == 'Yes')
-				$perPage = $this->_getParam('per_page',DASHBOARD_PERPAGE);
-			else $perPage = $this->_getParam('per_page',PERPAGE);
-            $pageNo = $this->_getParam('page', 1);
-            /** search from grid - START **/
-            $searchData = $this->_getParam('searchData');	
-           
-            /** search from grid - END **/
-        }
-
-        $dataTmp = $reject_model->getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall, '', '', '', '');
-        array_push($data,$dataTmp);
-        $this->view->dataArray = $dataTmp;
-        $this->view->call = $call ;
-		$this->view->messages = $this->_helper->flashMessenger->getMessages();	
-    }
-    public function addAction()
-    {
-        $relationship_Form = new Default_Form_relationship();
-        $this->view->form = $relationship_Form; 
-    }
-
-    public function addpopupAction()
-    {
         try {
-            
-            Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . "/layouts/scripts/popup/");
+            $request = $this->getRequest();
+            $call    = (string)$request->getParam('call', '');
+            if ($call === 'ajaxcall') {
+                $this->_helper->layout->disableLayout();
+            }
 
-            require('application/modules/default/library/utilClasses/Util.php');
-            $relationship_Form = new Default_Form_relationship();
-            if($this->getRequest()->isPost()){
-                $result =$this->save($relationship_Form);
-                if ($result!='') {
-                    $this->view->msgarray = $result;
-                }
-        }
-            $this->view->form = $relationship_Form; 
-              //code...
-            } catch (\Throwable $th) {
-               Zend_Debug::dump($th->getMessage());
+            $searchData    = (string)$request->getParam('searchData', '');
+            $refresh       = (string)$request->getParam('refresh', '');
+            $dashboardcall = $request->getParam('dashboardcall');
+            $page          = (int)$request->getParam('page', 1);
+
+            $sort    = (string)$request->getParam('sort', 'ASC');
+            $by      = (string)$request->getParam('by', 'name');
+            $perPage = ($dashboardcall === 'Yes')
+                ? (int)$request->getParam('per_page', DASHBOARD_PERPAGE)
+                : (int)$request->getParam('per_page', PERPAGE);
+
+            if ($refresh === 'refresh') {
+                $sort       = 'ASC';
+                $by         = 'name';
+                $page       = 1;
+                $searchData = '';
             }
-    }
-    public function editAction()
-    {
-        try {
-          
-        require('application/modules/default/library/utilClasses/Util.php');
-        $relationship_Form = new Default_Form_relationship();
-        $relation_model = new Default_Model_relationship();
-        $id = $this->_getParam('id');
-        if($id != '')
-        {
-            $relation_data = $relation_model->GetRelationType($id);
-            $relationship_Form->populate($relation_data[0]);
-            $relationship_Form->isactive->setValue(utlis::getcheckboxvalue($relation_data[0]['isactive'],'form'));
-        }
-        if($this->getRequest()->isPost()){
-            $result =$this->save($relationship_Form);
-            if ($result!='') {
-                $this->view->msgarray = $result;
+
+            $dataTmp = $this->_model->getGrid($sort, $by, $perPage, $page, rtrim($searchData, ','), $call, $dashboardcall);
+
+            $this->view->dataArray     = [$dataTmp];
+            $this->view->call          = $call;
+            $this->view->messages      = $this->_helper->flashMessenger->getMessages();
+            $this->view->menu_id       = $this->_getMenuId();
+            $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/relationship';
+        } catch (\Throwable $e) {
+            error_log('Relationship Index Error: ' . $e->getMessage());
+            if (APPLICATION_ENV === 'development') {
+                Zend_Debug::dump($e->getMessage());
             }
-            else{
-                $this->_redirect('/relationship');
-            }
-           
-    }
-        $this->view->form = $relationship_Form; 
-          //code...
-        } catch (\Throwable $th) {
-           Zend_Debug::dump($th->getMessage());
         }
     }
 
-    public function save($relationship_Form)
-    {
-        $auth = Zend_Auth::getInstance();
-		if($auth->hasIdentity()){
-			$loginUserId = $auth->getStorage()->read()->id;
-		}
-
-
-       
-
-		if($relationship_Form->isValid($this->_request->getPost())){
-           
-			$relationship_Model = new Default_Model_relationship();
-			$id = $this->getRequest()->getParam('id');
-            $empid = $this->getRequest()->getParam('unitId');
-			$user_id = $loginUserId;
-			$healthissue_id = $this->_request->getParam('healthissue_id');
-			$description = $this->_request->getParam('description');
-            $code = $this->_request->getParam('code');
-            $name = $this->_request->getParam('name');
-            $relation_type = $this->_request->getParam('relationtype');
-            $isactive = $this->_getParam('isactive');
-			$actionflag = '';
-			$tableid  = '';
-
-			$data = [
-				                 'name'=>$name,
-				                 'code'=>$code,
-								 'description'=>$description,
-                                 'isactive'=>utlis::getcheckboxvalue($isactive),
-                                 'relationtype'=>$relation_type
-			];
-			if($id!=''){
-				$where = ['relationship_id=?'=>$id];
-                $data['modifiedby'] = $loginUserId;
-                $data['modifieddate'] = gmdate("Y-m-d H:i:s");
-				$actionflag = 2;
-			}
-			else
-			{
-				$data['createdby'] = $loginUserId;
-				$data['createddate'] = gmdate("Y-m-d H:i:s");
-				$data['isactive'] = 'Y';
-				$where = '';
-				$actionflag = 1;
-			}
-			$Id = $relationship_Model->SaveorUpdateData($data, $where);
-			if($Id == 'update')
-			{
-				$tableid = $id;
-				$this->view->successmessage = 'Health issue  updated successfully.';
-			}
-			else
-			{
-				$tableid = $Id;
-				$this->view->successmessage = 'Health issue  added successfully.';
-                
-			}
-			$menuID = EMPLOYEE;
-			$result = sapp_Global::logManager($menuID,$actionflag,$loginUserId,$user_id);
-			Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH."/layouts/scripts/popup/");
-            $relationshipData = $relationship_Model->fetchAll('isactive = "Y"','name')->toArray();
-				$opt ='';
-				foreach($relationshipData as $record){
-					$opt .= sapp_Global::selectOptionBuilder($record['relationship_id'], $record['name']);
-				}
-			$close = 'close';
-            $this->view->relationshipData = $opt;
-			$this->view->popup=$close;
-            $this->view->eventact = 'added';
-			$this->view->controllername = 'relationship';
-		}else
-		{
-			$messages = $relationship_Form->getMessages();
-			foreach ($messages as $key => $val)
-			{
-				foreach($val as $key2 => $val2)
-				{
-					$msgarray[$key] = $val2;
-					break;
-				}
-			}
-			return $msgarray;
-		}
-    }
+    /**
+     * Render read-only Relationship view.
+     *
+     * @return void
+     */
     public function viewAction()
     {
-        $relationship_Form = new Default_Form_relationship();
-        $this->view->form = $relationship_Form; 
+        $id = (int)$this->getRequest()->getParam('id', 0);
+        $this->view->form           = $this->_prepareForm($id, true);
+        $this->view->id             = $id;
+        $this->view->controllername = 'relationship';
+        $this->view->menu_id        = $this->_getMenuId();
+        $this->view->activeMenuUrl  = rtrim(BASE_URL, '/') . '/relationship';
+    }
+
+    /* =================================================================================
+     * GROUP 3: MODIFICATION & PERSISTENCE (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Render Create Relationship form.
+     *
+     * @return void
+     */
+    public function addAction()
+    {
+        $this->view->form          = $this->_prepareForm();
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/relationship';
+        $this->render('save');
+    }
+
+    /**
+     * Handle modal iframe popup creation for Relationships.
+     *
+     * @return void
+     */
+    public function addpopupAction()
+    {
+        Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . '/layouts/scripts/popup/');
+
+        $form = new Default_Form_Relationship();
+        $form->setAction(BASE_URL . 'relationship/addpopup');
+        $form->getElement('submit')->setAttrib('onclick', null);
+
+        $request = $this->getRequest();
+        $msgarray = [];
+        $this->view->popup = '';
+
+        if ($request->isPost()) {
+            if ($form->isValid($request->getPost())) {
+                $db = Zend_Db_Table::getDefaultAdapter();
+                $startedTx = false;
+                if (!$db->getConnection()->inTransaction()) {
+                    $db->beginTransaction();
+                    $startedTx = true;
+                }
+
+                try {
+                    $data = [
+                        'code'         => strtoupper(trim((string)$request->getParam('code', ''))),
+                        'name'         => trim((string)$request->getParam('name', '')),
+                        'relationtype' => trim((string)$request->getParam('relationtype', 'OTHER')),
+                        'description'  => trim((string)$request->getParam('description', '')),
+                        'isactive'     => (int)$request->getParam('isactive', 1),
+                    ];
+
+                    $newId = (int)$this->_model->saveRecord($data);
+                    sapp_Global::logManager($this->_getMenuId(), 1, $this->_loginUserId, $newId);
+
+                    if ($startedTx) {
+                        $db->commit();
+                    }
+
+                    $activeRecords = $this->_model->getPairs(true);
+                    $optionsHtml = '';
+                    foreach ($activeRecords as $valId => $valName) {
+                        $optionsHtml .= sapp_Global::selectOptionBuilder($valId, $valName, $newId);
+                    }
+
+                    $this->view->optionsHtml   = $optionsHtml;
+                    $this->view->newInsertedId = $newId;
+                    $this->view->eventact      = 'added';
+                    $this->view->popup         = 'close';
+                } catch (\Throwable $dbError) {
+                    if ($startedTx && $db->getConnection()->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    error_log('Relationship AddPopup Error: ' . $dbError->getMessage());
+                    $msgarray['error'] = 'System error occurred while saving the record.';
+                }
+            } else {
+                foreach ($form->getMessages() as $field => $errors) {
+                    $msgarray[$field] = current($errors);
+                }
+            }
+        }
+
+        $this->view->controllername = 'relationship';
+        $this->view->msgarray       = $msgarray;
+        $this->view->form           = $form;
+    }
+
+    /**
+     * Render Edit Relationship form.
+     *
+     * @return void
+     */
+    public function editAction()
+    {
+        $id = (int)$this->getRequest()->getParam('id', 0);
+        $this->view->form          = $this->_prepareForm($id, false);
+        $this->view->id            = $id;
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/relationship';
+        $this->render('save');
+    }
+
+    /**
+     * Persist Relationship creation or update via strict JSON contract.
+     *
+     * @return void
+     */
+    public function saveAction()
+    {
+        $form    = new Default_Form_Relationship();
+        $request = $this->getRequest();
+
+        if ($request->isPost()) {
+            if ($form->isValid($request->getPost())) {
+                $id = (int)$request->getParam('id', 0);
+
+                $db = Zend_Db_Table::getDefaultAdapter();
+                $startedTx = false;
+                if (!$db->getConnection()->inTransaction()) {
+                    $db->beginTransaction();
+                    $startedTx = true;
+                }
+
+                try {
+                    $data = [
+                        'code'         => strtoupper(trim((string)$request->getParam('code', ''))),
+                        'name'         => trim((string)$request->getParam('name', '')),
+                        'relationtype' => trim((string)$request->getParam('relationtype', 'OTHER')),
+                        'description'  => trim((string)$request->getParam('description', '')),
+                        'isactive'     => (int)$request->getParam('isactive', 1),
+                    ];
+
+                    $actionFlag = ($id > 0) ? 2 : 1;
+                    $savedId    = $this->_model->saveRecord($data, $id);
+                    $recordId   = ($id > 0) ? $id : (int)$savedId;
+
+                    sapp_Global::logManager($this->_getMenuId(), $actionFlag, $this->_loginUserId, $recordId);
+
+                    if ($startedTx) {
+                        $db->commit();
+                    }
+
+                    $msg = ($actionFlag === 1) ? 'added' : 'updated';
+                    $this->_helper->flashMessenger->addMessage(['success' => "Relationship $msg successfully."]);
+                    $this->_helper->json(['result' => 'saved', 'nomessage' => 'yes']);
+                } catch (\Throwable $e) {
+                    if ($startedTx && $db->getConnection()->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    error_log('Relationship Save Error: ' . $e->getMessage());
+                    $this->_helper->json(['result' => 'exception', 'message' => 'System error occurred while saving the record.']);
+                }
+            } else {
+                $this->_helper->json($form->getMessages());
+            }
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 4: REMOVAL & STATUS (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Soft delete a Relationship after dependency check.
+     *
+     * @return void
+     */
+    public function deleteAction()
+    {
+        $id = (int)$this->getRequest()->getParam('objid', 0);
+        if ($id > 0) {
+            try {
+                $this->_model->deleteRecord($id);
+                sapp_Global::logManager($this->_getMenuId(), 3, $this->_loginUserId, $id);
+                $this->_helper->json(['msgtype' => 'success', 'message' => 'Relationship deleted successfully.']);
+            } catch (\Throwable $e) {
+                $this->_helper->json(['msgtype' => 'error', 'message' => $e->getMessage()]);
+            }
+        } else {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid Request.']);
+        }
+    }
+
+    /**
+     * Toggle active/inactive status.
+     *
+     * @return void
+     */
+    public function makeactiveinactiveAction()
+    {
+        try {
+            $id     = (int)$this->getRequest()->getParam('id', 0);
+            $status = (int)$this->getRequest()->getParam('status', 0);
+
+            $this->_model->toggleStatus($id, $status);
+            sapp_Global::logManager($this->_getMenuId(), 4, $this->_loginUserId, $id);
+            $this->_helper->json(['result' => 'yes']);
+        } catch (\Throwable $e) {
+            error_log('Relationship Toggle Status Error: ' . $e->getMessage());
+            $this->_helper->json(['result' => 'no']);
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 5: INTERNAL HELPERS (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Resolve authoritative Menu ID constant.
+     *
+     * @return int
+     */
+    private function _getMenuId()
+    {
+        if (defined('RELATIONSHIP_MENU_ID')) {
+            return (int)RELATIONSHIP_MENU_ID;
+        }
+        return defined('RELATIONSHIP') ? (int)RELATIONSHIP : 333;
+    }
+
+    /**
+     * Prepare and populate Relationship form.
+     *
+     * @param int|null $id
+     * @param bool     $readonly
+     * @return Default_Form_Relationship
+     */
+    private function _prepareForm($id = null, $readonly = false)
+    {
+        $form = new Default_Form_Relationship();
+
+        if (!empty($id)) {
+            $data = $this->_model->getRecordById((int)$id);
+            if ($data) {
+                $form->populate($data);
+                $form->getElement('submit')->setLabel('Update');
+            } else {
+                $this->view->nodata = true;
+            }
+        }
+
+        if ($readonly) {
+            foreach ($form->getElements() as $el) {
+                $el->setAttrib('disabled', 'disabled');
+            }
+            $form->removeElement('submit');
+        }
+
+        return $form;
     }
 }
