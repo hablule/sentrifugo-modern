@@ -39,6 +39,16 @@ $this->msgarray   = isset($this->msgarray) ? $this->msgarray : [];
 $this->readonly   = false;
 $empId            = (int)($this->id ?? 0);
 $header           = $this->headerData ?? null;
+$tp                 = $this->tabPermissions ?? [];
+$canTab = [
+    'contact'        => ($empId <= 0) || !empty($tp['empemail']['view']) || !empty($tp['phonenumber']['view']) || !empty($tp['address']['view']) || !empty($tp['empemergencycontact']['view']),
+    'digital'        => ($empId <= 0) || !empty($tp['digitalpresence']['view']),
+    'job'            => ($empId <= 0) || !empty($tp['empassignment']['view']),
+    'qualifications' => ($empId <= 0) || !empty($tp['emplanguage']['view']) || !empty($tp['empeducation']['view']) || !empty($tp['empexperience']['view']) || !empty($tp['empskill']['view']) || !empty($tp['empcertification']['view']),
+    'financials'     => ($empId <= 0) || !empty($tp['empcompensation']['view']) || !empty($tp['empbankaccount']['view']) || !empty($tp['emppaymentcard']['view']),
+    'compliance'     => ($empId <= 0) || !empty($tp['empnationality']['view']) || !empty($tp['empdocument']['view']),
+    'welfare'        => ($empId <= 0) || !empty($tp['emprelationship']['view']) || !empty($tp['emphealthissue']['view']) || !empty($tp['empdisability']['view']) || !empty($tp['empmilitaryservice']['view']) || !empty($tp['empveteranstatus']['view']),
+];
 $popPerm          = $this->popConfigPermission ?? [];
 
 if (!isset($this->nodata)) {
@@ -149,25 +159,39 @@ if (!isset($this->nodata)) {
             <div class="emp-tab-group-header">1. Core Identity</div>
             <ul>
                 <li class="active" data-target="tab_personal"><i class="fa fa-id-card-o"></i> Personal Info</li>
-                <li data-target="tab_contact"><i class="fa fa-address-book-o"></i> Contact &amp; Comm</li>
-                <li data-target="tab_digital"><i class="fa fa-globe"></i> Digital Presence</li>
+                <?php if ($canTab['contact']) : ?>
+                    <li data-target="tab_contact"><i class="fa fa-address-book-o"></i> Contact &amp; Comm</li>
+                <?php endif; ?>
+                <?php if ($canTab['digital']) : ?>
+                    <li data-target="tab_digital"><i class="fa fa-globe"></i> Digital Presence</li>
+                <?php endif; ?>
             </ul>
 
             <div class="emp-tab-group-header">2. Career &amp; Growth</div>
             <ul>
-                <li data-target="tab_job"><i class="fa fa-sitemap"></i> Job &amp; Org Placement</li>
-                <li data-target="tab_qualifications"><i class="fa fa-graduation-cap"></i> Qualifications &amp; Skills</li>
+                <?php if ($canTab['job']) : ?>
+                    <li data-target="tab_job"><i class="fa fa-sitemap"></i> Job &amp; Org Placement</li>
+                <?php endif; ?>
+                <?php if ($canTab['qualifications']) : ?>
+                    <li data-target="tab_qualifications"><i class="fa fa-graduation-cap"></i> Qualifications &amp; Skills</li>
+                <?php endif; ?>
             </ul>
 
             <div class="emp-tab-group-header">3. Compensation</div>
             <ul>
-                <li data-target="tab_financials"><i class="fa fa-university"></i> Financials &amp; Assets</li>
+                <?php if ($canTab['financials']) : ?>
+                    <li data-target="tab_financials"><i class="fa fa-university"></i> Financials &amp; Assets</li>
+                <?php endif; ?>
             </ul>
 
             <div class="emp-tab-group-header">4. Compliance &amp; Welfare</div>
             <ul>
-                <li data-target="tab_compliance"><i class="fa fa-file-text-o"></i> Identity &amp; Documents</li>
-                <li data-target="tab_welfare"><i class="fa fa-heartbeat"></i> Welfare, Health &amp; Military</li>
+                <?php if ($canTab['compliance']) : ?>
+                    <li data-target="tab_compliance"><i class="fa fa-file-text-o"></i> Identity &amp; Documents</li>
+                <?php endif; ?>
+                <?php if ($canTab['welfare']) : ?>
+                    <li data-target="tab_welfare"><i class="fa fa-heartbeat"></i> Welfare, Health &amp; Military</li>
+                <?php endif; ?>
             </ul>
 
             <div class="emp-tab-group-header">5. Time</div>
@@ -180,27 +204,49 @@ if (!isset($this->nodata)) {
             <div id="tab_personal" class="emp-tab-pane active">
                 <?php echo $this->render('employee/tabs/_tab_personal.phtml'); ?>
             </div>
-            <div id="tab_contact" class="emp-tab-pane">
-                <?php echo $this->render('employee/tabs/_tab_contact.phtml'); ?>
-            </div>
-            <div id="tab_digital" class="emp-tab-pane">
-                <?php echo $this->render('employee/tabs/_tab_digital.phtml'); ?>
-            </div>
-            <div id="tab_job" class="emp-tab-pane">
-                <?php echo $this->render('employee/tabs/_tab_job.phtml'); ?>
-            </div>
-            <div id="tab_qualifications" class="emp-tab-pane">
-                <?php echo $this->render('employee/tabs/_tab_qualifications.phtml'); ?>
-            </div>
-            <div id="tab_financials" class="emp-tab-pane">
-                <?php echo $this->render('employee/tabs/_tab_financials.phtml'); ?>
-            </div>
-            <div id="tab_compliance" class="emp-tab-pane">
-                <?php echo $this->render('employee/tabs/_tab_compliance.phtml'); ?>
-            </div>
-            <div id="tab_welfare" class="emp-tab-pane">
-                <?php echo $this->render('employee/tabs/_tab_welfare.phtml'); ?>
-            </div>
+
+            <?php if ($canTab['contact']) : ?>
+                <div id="tab_contact" class="emp-tab-pane">
+                    <?php echo $this->render('employee/tabs/_tab_contact.phtml'); ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($canTab['digital']) : ?>
+                <div id="tab_digital" class="emp-tab-pane">
+                    <?php echo $this->render('employee/tabs/_tab_digital.phtml'); ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($canTab['job']) : ?>
+                <div id="tab_job" class="emp-tab-pane">
+                    <?php echo $this->render('employee/tabs/_tab_job.phtml'); ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($canTab['qualifications']) : ?>
+                <div id="tab_qualifications" class="emp-tab-pane">
+                    <?php echo $this->render('employee/tabs/_tab_qualifications.phtml'); ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($canTab['financials']) : ?>
+                <div id="tab_financials" class="emp-tab-pane">
+                    <?php echo $this->render('employee/tabs/_tab_financials.phtml'); ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($canTab['compliance']) : ?>
+                <div id="tab_compliance" class="emp-tab-pane">
+                    <?php echo $this->render('employee/tabs/_tab_compliance.phtml'); ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($canTab['welfare']) : ?>
+                <div id="tab_welfare" class="emp-tab-pane">
+                    <?php echo $this->render('employee/tabs/_tab_welfare.phtml'); ?>
+                </div>
+            <?php endif; ?>
+
             <div id="tab_attendance" class="emp-tab-pane">
                 <?php echo $this->render('employee/tabs/_tab_attendance.phtml'); ?>
             </div>

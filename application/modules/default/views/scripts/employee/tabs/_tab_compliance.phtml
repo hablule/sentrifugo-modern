@@ -19,9 +19,123 @@
  *
  *
  ********************************************************************************/
+
+/**
+ * Employee Profile Compliance & Nationalities Tab Partial
+ *
+ * Renders ACL-gated sub-grids for citizenships/nationalities (`main_emp_nationality`)
+ * and identity/compliance documents (`main_emp_document`) using FontAwesome 4 action icons.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$isReadonly    = !empty($this->readonly);
+$empId         = (int)($this->id ?? 0);
+$tp            = $this->tabPermissions ?? [];
+$nationalities = $this->empNationalities ?? [];
+$documents     = $this->empCollections['documents'] ?? [];
 ?>
-<h4 class="emp-section-title">Identity, Nationalities &amp; Compliance Documents</h4>
-<div class="emp-empty-state">
-    <i class="fa fa-file-text-o" style="font-size:20px; color:#26a69a; margin-bottom:8px;"></i><br />
-    Nationalities &amp; Citizenships (`main_emp_nationality` in Batch 3) and Identity/Work Eligibility Documents (`main_emp_document` in Batch 5) will be mounted here.
-</div>
+
+<?php if ($empId <= 0) : ?>
+    <div class="emp-empty-state">Save the Employee Core Identity record first to manage nationalities and compliance documents.</div>
+<?php else : ?>
+
+    <?php if (!empty($tp['empnationality']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Nationalities &amp; Citizenships</h4>
+            <?php if (!$isReadonly && !empty($tp['empnationality']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empnationality/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Nationality</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($nationalities)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Nationality</th>
+                        <th>Acquisition</th>
+                        <th>Supporting Document</th>
+                        <th>Effective Period</th>
+                        <th>Primary</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($nationalities as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empnationality/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empnationality']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empnationality/edit/id/' . (int)$row['id'] . '/return_emp_id/' . $empId; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empnationality']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empnationality/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['nationality_name']); ?></td>
+                            <td><?php echo $this->escape($row['acquisition_type']); ?></td>
+                            <td><?php echo $this->escape(!empty($row['document_name']) ? ($row['document_name'] . (!empty($row['document_number']) ? ' (' . $row['document_number'] . ')' : '')) : '-'); ?></td>
+                            <td><?php echo $this->escape(($row['effective_from'] ?: '-') . ' to ' . ($row['effective_to'] ?: 'Current')); ?></td>
+                            <td><?php echo ((int)$row['is_primary'] === 1) ? '<strong style="color:#2e7d32;">Yes</strong>' : 'No'; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No nationalities or citizenships recorded.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['empdocument']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Identity &amp; Compliance Documents</h4>
+            <?php if (!$isReadonly && !empty($tp['empdocument']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empdocument/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Document</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($documents)) : ?>
+            <table class="grid" style="width:100%; background:#fff;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Document</th>
+                        <th>Number / Title</th>
+                        <th>Provider</th>
+                        <th>Status</th>
+                        <th>Issued</th>
+                        <th>Expiry</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($documents as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empdocument/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empdocument']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empdocument/edit/id/' . (int)$row['id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empdocument']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empdocument/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['document_name']); ?></td>
+                            <td><?php echo $this->escape(!empty($row['document_number']) ? $row['document_number'] : ($row['document_title'] ?: '-')); ?></td>
+                            <td><?php echo $this->escape($row['provider_name'] ?? '-'); ?></td>
+                            <td><?php echo $this->escape(!empty($row['status_label']) ? $row['status_label'] : ($row['status_text'] ?: '-')); ?></td>
+                            <td><?php echo $this->escape($row['issued_date']); ?></td>
+                            <td><?php echo $this->escape($row['expiry_date'] ?: 'No Expiry'); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state">No identity or compliance documents recorded.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+<?php endif; ?>

@@ -19,9 +19,71 @@
  *
  *
  ********************************************************************************/
+
+/**
+ * Employee Profile Digital Presence Tab Partial
+ *
+ * Renders ACL-gated digital presence handles (`main_digitalpresence`)
+ * with FontAwesome 4 action icons. Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$isReadonly = !empty($this->readonly);
+$empId      = (int)($this->id ?? 0);
+$tp         = $this->tabPermissions ?? [];
+$digital    = $this->empDigital ?? [];
 ?>
-<h4 class="emp-section-title">Digital Presence</h4>
-<div class="emp-empty-state">
-    <i class="fa fa-globe" style="font-size:20px; color:#26a69a; margin-bottom:8px;"></i><br />
-    Employee social and portfolio handles (`main_digitalpresence`) will be mounted here in <strong>Batch 3</strong>.
-</div>
+
+<?php if ($empId <= 0) : ?>
+    <div class="emp-empty-state">Save the Employee Core Identity record first to manage digital presence links.</div>
+<?php elseif (!empty($tp['digitalpresence']['view'])) : ?>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h4 class="emp-section-title" style="margin:0; border:none;">Digital Presence &amp; Professional Profiles</h4>
+        <?php if (!$isReadonly && !empty($tp['digitalpresence']['add'])) : ?>
+            <a href="<?php echo BASE_URL . 'digitalpresence/add'; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Digital Presence</a>
+        <?php endif; ?>
+    </div>
+
+    <?php if (!empty($digital)) : ?>
+        <table class="grid" style="width:100%; background:#fff;">
+            <thead>
+                <tr style="background:#f5f5f5;">
+                    <th>Action</th>
+                    <th>Platform</th>
+                    <th>Media Type</th>
+                    <th>Category</th>
+                    <th>URL / Handle</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($digital as $row) : ?>
+                    <tr>
+                        <td class="emp-row-actions">
+                            <a href="<?php echo BASE_URL . 'digitalpresence/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                            <?php if (!$isReadonly && !empty($tp['digitalpresence']['edit'])) : ?>
+                                <a href="<?php echo BASE_URL . 'digitalpresence/edit/id/' . (int)$row['id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                            <?php endif; ?>
+                            <?php if (!$isReadonly && !empty($tp['digitalpresence']['delete'])) : ?>
+                                <a href="javascript:void(0);" onclick="deleteProfileSubRow('digitalpresence/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                            <?php endif; ?>
+                        </td>
+                        <td><?php echo $this->escape($row['media_name']); ?></td>
+                        <td><?php echo $this->escape($row['media_type_name']); ?></td>
+                        <td><?php echo $this->escape($row['media_category_name']); ?></td>
+                        <td><?php echo $this->escape($row['digitaladdress']); ?></td>
+                        <td><?php echo ((int)$row['isactive'] === 1) ? 'Active' : 'Inactive'; ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php else : ?>
+        <div class="emp-empty-state">No digital presence profiles recorded.</div>
+    <?php endif; ?>
+<?php endif; ?>

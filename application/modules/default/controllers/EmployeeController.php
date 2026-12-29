@@ -99,6 +99,8 @@ class Default_EmployeeController extends Zend_Controller_Action
         $ajaxContext->addActionContext('save', 'json')
             ->addActionContext('delete', 'json')
             ->addActionContext('makeactiveinactive', 'json')
+            ->addActionContext('unlinkaddress', 'json')
+            ->addActionContext('unlinkphone', 'json')
             ->addActionContext('getemprequi', 'json')
             ->addActionContext('getempreportingmanagers', 'html')
             ->addActionContext('getindividualempdetails', 'html')
@@ -292,9 +294,22 @@ class Default_EmployeeController extends Zend_Controller_Action
         $id    = (int)$this->getRequest()->getParam('id', 0);
         $forms = $this->_prepareForms($id, true);
 
-        $this->view->form           = $forms['empForm'];
-        $this->view->personalForm   = $forms['personalForm'];
-        $this->view->headerData     = $forms['headerData'];
+        $this->view->form                 = $forms['empForm'];
+        $this->view->personalForm         = $forms['personalForm'];
+        $this->view->headerData           = $forms['headerData'];
+        $this->view->hasPrimaryAssign     = $forms['hasPrimaryAssign'];
+
+        
+        $this->view->tabPermissions       = $forms['perms'];
+        $this->view->empEmails            = $forms['empEmails'];
+        $this->view->empEmergencyContacts = $forms['empEmergencyContacts'];
+        $this->view->empAddresses         = $forms['empAddresses'];
+        $this->view->empPhones            = $forms['empPhones'];
+        $this->view->empDigital           = $forms['empDigital'];
+        $this->view->empLanguages         = $forms['empLanguages'];
+        $this->view->empNationalities     = $forms['empNationalities'];
+        $this->view->empCollections       = $forms['empCollections'];
+
         $this->view->id             = $id;
         $this->view->controllername = 'employee';
         $this->view->menu_id        = $this->_getMenuId();
@@ -321,9 +336,21 @@ class Default_EmployeeController extends Zend_Controller_Action
         $forms = $this->_prepareForms(null, false);
         $this->_assignPopupPermissions();
 
-        $this->view->form          = $forms['empForm'];
-        $this->view->personalForm  = $forms['personalForm'];
-        $this->view->headerData    = $forms['headerData'];
+        $this->view->form                 = $forms['empForm'];
+        $this->view->personalForm         = $forms['personalForm'];
+        $this->view->headerData           = $forms['headerData'];
+        $this->view->hasPrimaryAssign     = $forms['hasPrimaryAssign'];
+        
+        $this->view->tabPermissions       = $forms['perms'];
+        $this->view->empEmails            = $forms['empEmails'];
+        $this->view->empEmergencyContacts = $forms['empEmergencyContacts'];
+        $this->view->empAddresses         = $forms['empAddresses'];
+        $this->view->empPhones            = $forms['empPhones'];
+        $this->view->empDigital           = $forms['empDigital'];
+        $this->view->empLanguages         = $forms['empLanguages'];
+        $this->view->empNationalities     = $forms['empNationalities'];
+        $this->view->empCollections       = $forms['empCollections'];
+
         $this->view->id            = 0;
         $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/employee';
         $this->render('save');
@@ -340,10 +367,21 @@ class Default_EmployeeController extends Zend_Controller_Action
         $forms = $this->_prepareForms($id, false);
         $this->_assignPopupPermissions();
 
-        $this->view->form            = $forms['empForm'];
-        $this->view->personalForm    = $forms['personalForm'];
-        $this->view->headerData      = $forms['headerData'];
-        $this->view->hasPrimaryAssign = $forms['hasPrimaryAssign'];
+        $this->view->form                 = $forms['empForm'];
+        $this->view->personalForm         = $forms['personalForm'];
+        $this->view->headerData           = $forms['headerData'];
+        $this->view->hasPrimaryAssign     = $forms['hasPrimaryAssign'];
+
+        $this->view->tabPermissions       = $forms['perms'];
+        $this->view->empEmails            = $forms['empEmails'];
+        $this->view->empEmergencyContacts = $forms['empEmergencyContacts'];
+        $this->view->empAddresses         = $forms['empAddresses'];
+        $this->view->empPhones            = $forms['empPhones'];
+        $this->view->empDigital           = $forms['empDigital'];
+        $this->view->empLanguages         = $forms['empLanguages'];
+        $this->view->empNationalities     = $forms['empNationalities'];
+        $this->view->empCollections       = $forms['empCollections'];
+
         $this->view->id              = $id;
         $this->view->messages        = $this->_helper->flashMessenger->getMessages();
         $this->view->activeMenuUrl   = rtrim(BASE_URL, '/') . '/employee';
@@ -384,6 +422,9 @@ class Default_EmployeeController extends Zend_Controller_Action
                 'modeofentry',
                 'candidatereferredby',
                 'years_exp',
+                'primary_language_id',
+                'primary_nationality_id',
+                'primary_personal_email'
             ];
             if ($hasPrimaryAssign) {
                 $lockedFields[] = 'employment_type_id';
@@ -646,6 +687,78 @@ class Default_EmployeeController extends Zend_Controller_Action
         }
     }
 
+    /**
+     * Unlink a polymorphic address mapping (`map_address_owner`) from an employee without deleting shared address content.
+     *
+     * @return void
+     */
+    public function unlinkaddressAction()
+    {
+        $mapId = (int)$this->getRequest()->getParam('objid', 0);
+        if ($mapId <= 0) {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid address mapping ID.']);
+            return;
+        }
+
+        if (sapp_Global::_checkprivileges($this->_getMenuId(), $this->_loginuserGroup, $this->_loginuserRole, 'edit') !== 'Yes') {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Permission denied.']);
+            return;
+        }
+
+        $addrMenuId = defined('ADDRESS') ? ADDRESS : 296;
+        if (sapp_Global::_checkprivileges($addrMenuId, $this->_loginuserGroup, $this->_loginuserRole, 'edit') !== 'Yes') {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Permission denied.']);
+            return;
+        }
+
+        try {
+            $db = $this->_model->getAdapter();
+            $db->delete('map_address_owner', [
+                'id = ?'         => $mapId,
+                'owner_type = ?' => 'Employee',
+            ]);
+            $this->_helper->json(['msgtype' => 'success', 'message' => 'Address unlinked from employee profile.']);
+        } catch (\Throwable $e) {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Unable to unlink address.']);
+        }
+    }
+
+    /**
+     * Unlink a polymorphic phone mapping (`map_phone_owner`) from an employee without deleting shared phone records.
+     *
+     * @return void
+     */
+    public function unlinkphoneAction()
+    {
+        $mapId = (int)$this->getRequest()->getParam('objid', 0);
+        if ($mapId <= 0) {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid phone mapping ID.']);
+            return;
+        }
+
+        if (sapp_Global::_checkprivileges($this->_getMenuId(), $this->_loginuserGroup, $this->_loginuserRole, 'edit') !== 'Yes') {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Permission denied.']);
+            return;
+        }
+
+        $phoneMenuId = defined('PHONENUMBER') ? PHONENUMBER : 287;
+        if (sapp_Global::_checkprivileges($phoneMenuId, $this->_loginuserGroup, $this->_loginuserRole, 'edit') !== 'Yes') {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Permission denied.']);
+            return;
+        }
+
+        try {
+            $db = $this->_model->getAdapter();
+            $db->delete('map_phone_owner', [
+                'id = ?'         => $mapId,
+                'owner_type = ?' => 'Employee',
+            ]);
+            $this->_helper->json(['msgtype' => 'success', 'message' => 'Phone number unlinked from employee profile.']);
+        } catch (\Throwable $e) {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Unable to unlink phone number.']);
+        }
+    }
+
     /* =================================================================================
      * GROUP 5: AJAX, LEGACY ADAPTERS & INTERNAL HELPERS (Alphabetical)
      * ================================================================================= */
@@ -658,9 +771,22 @@ class Default_EmployeeController extends Zend_Controller_Action
         $this->view->messages = [['info' => 'No active root organization head found. Please create the top employee record (leave Reporting Manager blank).']];
         $forms = $this->_prepareForms(null, false);
         $this->_assignPopupPermissions();
-        $this->view->form          = $forms['empForm'];
-        $this->view->personalForm  = $forms['personalForm'];
-        $this->view->headerData    = $forms['headerData'];
+
+        $this->view->form                 = $forms['empForm'];
+        $this->view->personalForm         = $forms['personalForm'];
+        $this->view->headerData           = $forms['headerData'];  
+        $this->view->hasPrimaryAssign     = $forms['hasPrimaryAssign'];      
+        
+        $this->view->tabPermissions       = $forms['perms'];
+        $this->view->empEmails            = $forms['empEmails'];
+        $this->view->empEmergencyContacts = $forms['empEmergencyContacts'];
+        $this->view->empAddresses         = $forms['empAddresses'];
+        $this->view->empPhones            = $forms['empPhones'];
+        $this->view->empDigital           = $forms['empDigital'];
+        $this->view->empLanguages         = $forms['empLanguages'];
+        $this->view->empNationalities     = $forms['empNationalities'];
+        $this->view->empCollections       = $forms['empCollections'];
+
         $this->view->id            = 0;
         $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/employee';
         $this->render('save');
@@ -772,6 +898,7 @@ class Default_EmployeeController extends Zend_Controller_Action
         $this->_helper->json($posModel->getPairs(true));
     }
 
+
     /**
      * Assign on-the-fly popup creation permissions to the view.
      *
@@ -859,6 +986,8 @@ class Default_EmployeeController extends Zend_Controller_Action
         $personalForm->ethniccode_id->addMultiOption('', 'Select Ethnic Group')->addMultiOptions((new Default_Model_Ethniccode())->getPairs(true));
         $personalForm->racecode_id->addMultiOption('', 'Select Race')->addMultiOptions((new Default_Model_Racecode())->getPairs(true));
         $personalForm->religion_id->addMultiOption('', 'Select Religion')->addMultiOptions((new Default_Model_Religion())->getPairs(true));
+        $personalForm->primary_language_id->addMultiOption('', 'Not Set')->addMultiOptions((new Default_Model_Language())->getPairs(false));
+        $personalForm->primary_nationality_id->addMultiOption('', 'Not Set')->addMultiOptions((new Default_Model_Nationality())->getPairs(false));
     }
 
     /**
@@ -877,11 +1006,32 @@ class Default_EmployeeController extends Zend_Controller_Action
         $headerData       = null;
         $hasPrimaryAssign = false;
 
+        $perms                = null;
+        $empEmails            = null;
+        $empEmergencyContacts = null;
+        $empAddresses         = null;
+        $empPhones            = null;
+        $empDigital           = null;
+        $empLanguages         = null;
+        $empNationalities     = null;
+        $empCollections       = null;
+
         if (!empty($id)) {
             $empRow = $this->_model->getRecordById((int)$id);
             if ($empRow) {
                 $empForm->populate($empRow);
                 $empForm->getElement('submit')->setLabel('Update Profile');
+
+
+                $perms = $this->_resolveTabPermissions();                
+                $empEmails            = !empty($perms['empemail']['view']) ? (new Default_Model_Empemail())->getByEmployee((int)$id, false) : [];
+                $empEmergencyContacts = !empty($perms['empemergencycontact']['view']) ? (new Default_Model_Empemergencycontact())->getByEmployee((int)$id, false) : [];
+                $empAddresses         = !empty($perms['address']['view']) ? $this->_model->getAddressesByEmployee((int)$id) : [];
+                $empPhones            = !empty($perms['phonenumber']['view']) ? $this->_model->getPhonesByEmployee((int)$id) : [];
+                $empDigital           = !empty($perms['digitalpresence']['view']) ? $this->_model->getDigitalPresenceByEmployee((int)$id) : [];
+                $empLanguages         = !empty($perms['emplanguage']['view']) ? (new Default_Model_Emplanguage())->getByEmployee((int)$id, false) : [];
+                $empNationalities     = !empty($perms['empnationality']['view']) ? (new Default_Model_Empnationality())->getByEmployee((int)$id, false) : [];
+                $empCollections       = $this->_model->getProfileSubCollections((int)$id, $perms);
 
                 $headerData       = $this->_model->getProfileHeaderData((int)$id);
                 $hasPrimaryAssign = $this->_model->hasActivePrimaryAssignment((int)$id);
@@ -930,10 +1080,63 @@ class Default_EmployeeController extends Zend_Controller_Action
         }
 
         return [
-            'empForm'          => $empForm,
-            'personalForm'     => $personalForm,
-            'headerData'       => $headerData,
-            'hasPrimaryAssign' => $hasPrimaryAssign,
+            'empForm'              => $empForm,
+            'personalForm'         => $personalForm,
+            'headerData'           => $headerData,
+            'hasPrimaryAssign'     => $hasPrimaryAssign,
+            'perms'                => $perms,
+            'empEmails'            => $empEmails,
+            'empEmergencyContacts' => $empEmergencyContacts,
+            'empAddresses'         => $empAddresses,
+            'empPhones'            => $empPhones,
+            'empDigital'           => $empDigital,
+            'empLanguages'         => $empLanguages,
+            'empNationalities'     => $empNationalities,
+            'empCollections'       => $empCollections,
         ];
+    }
+
+    /**
+     * Resolve per-module CRUD ACL matrix for Employee Profile tabs (SSOT X.1).
+     *
+     * @return array
+     */
+    private function _resolveTabPermissions()
+    {
+        $menuMap = [
+            'empemail'            => defined('EMPEMAIL_MENU_ID') ? EMPEMAIL_MENU_ID : 435,
+            'phonenumber'         => defined('PHONENUMBER') ? PHONENUMBER : 287,
+            'address'             => defined('ADDRESS') ? ADDRESS : 296,
+            'empemergencycontact' => defined('EMPEMERGENCYCONTACT_MENU_ID') ? EMPEMERGENCYCONTACT_MENU_ID : 436,
+            'digitalpresence'     => defined('DIGITALPRESENCES') ? DIGITALPRESENCES : 295,
+            'empassignment'       => defined('EMP_ASSIGNMENT_MENU_ID') ? EMP_ASSIGNMENT_MENU_ID : 414,
+            'emplanguage'         => defined('EMPLANGUAGE_MENU_ID') ? EMPLANGUAGE_MENU_ID : 433,
+            'empeducation'        => defined('EMPEDUCATION_MENU_ID') ? EMPEDUCATION_MENU_ID : 424,
+            'empexperience'       => defined('EMPEXPERIENCE_MENU_ID') ? EMPEXPERIENCE_MENU_ID : 437,
+            'empskill'            => defined('EMPSKILL_MENU_ID') ? EMPSKILL_MENU_ID : 422,
+            'empcertification'    => defined('EMPCERTIFICATION_MENU_ID') ? EMPCERTIFICATION_MENU_ID : 423,
+            'empcompensation'     => defined('EMP_COMPENSATION_MENU_ID') ? EMP_COMPENSATION_MENU_ID : 418,
+            'empbankaccount'      => defined('EMPBANKACCOUNT_MENU_ID') ? EMPBANKACCOUNT_MENU_ID : 430,
+            'emppaymentcard'      => defined('EMPPAYMENTCARD_MENU_ID') ? EMPPAYMENTCARD_MENU_ID : 431,
+            'empnationality'      => defined('EMPNATIONALITY_MENU_ID') ? EMPNATIONALITY_MENU_ID : 434,
+            'empdocument'         => defined('EMPDOCUMENT_MENU_ID') ? EMPDOCUMENT_MENU_ID : 425,
+            'emprelationship'     => defined('EMPRELATIONSHIP_MENU_ID') ? EMPRELATIONSHIP_MENU_ID : 438,
+            'emphealthissue'      => defined('EMPHEALTHISSUE_MENU_ID') ? EMPHEALTHISSUE_MENU_ID : 426,
+            'empdisability'       => defined('EMPDISABILITY_MENU_ID') ? EMPDISABILITY_MENU_ID : 427,
+            'empmilitaryservice'  => defined('EMPMILITARYSERVICE_MENU_ID') ? EMPMILITARYSERVICE_MENU_ID : 428,
+            'empveteranstatus'    => defined('EMPVETERANSTATUS_MENU_ID') ? EMPVETERANSTATUS_MENU_ID : 429,
+        ];
+
+        $perms = [];
+        foreach ($menuMap as $key => $menuId) {
+            $perms[$key] = [
+                'view'   => (sapp_Global::_checkprivileges($menuId, $this->_loginuserGroup, $this->_loginuserRole, 'view') === 'Yes'),
+                'add'    => (sapp_Global::_checkprivileges($menuId, $this->_loginuserGroup, $this->_loginuserRole, 'add') === 'Yes'),
+                'edit'   => (sapp_Global::_checkprivileges($menuId, $this->_loginuserGroup, $this->_loginuserRole, 'edit') === 'Yes'),
+                'delete' => (sapp_Global::_checkprivileges($menuId, $this->_loginuserGroup, $this->_loginuserRole, 'delete') === 'Yes'),
+            ];
+        }
+
+        return $perms;
     }
 }

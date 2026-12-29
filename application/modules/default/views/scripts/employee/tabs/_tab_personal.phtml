@@ -264,6 +264,18 @@ $pForm      = $this->personalForm;
                 </div>
             </div>
 
+            <div class="row no-margin">
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->primary_language_id->getLabel()); ?></label>
+                    <div class="division"><?php echo $pForm->primary_language_id; ?></div>
+                </div>
+
+                <div class="new-form-ui clearb">
+                    <label><?php echo $this->escape($pForm->primary_nationality_id->getLabel()); ?></label>
+                    <div class="division"><?php echo $pForm->primary_nationality_id; ?></div>
+                </div>
+            </div>
+
             <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'description', '', 'fck_editor_height', '', []); ?>
 
             <?php if (!$isReadonly) : ?>

@@ -19,9 +19,267 @@
  *
  *
  ********************************************************************************/
+
+/**
+ * Employee Profile Qualifications, Languages & Skills Tab Partial
+ *
+ * Renders ACL-gated sub-grids for languages (`main_emp_language`), education
+ * (`main_emp_education`), prior work experience (`main_emp_experience`), skills
+ * (`main_emp_skill`), and certifications (`main_emp_certification`) using
+ * FontAwesome 4 action icons. Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$isReadonly     = !empty($this->readonly);
+$empId          = (int)($this->id ?? 0);
+$tp             = $this->tabPermissions ?? [];
+$languages      = $this->empLanguages ?? [];
+$collections    = $this->empCollections ?? [];
+$educations     = $collections['educations'] ?? [];
+$experiences    = $collections['experiences'] ?? [];
+$skills         = $collections['skills'] ?? [];
+$certifications = $collections['certifications'] ?? [];
 ?>
-<h4 class="emp-section-title">Qualifications, Languages &amp; Skills</h4>
-<div class="emp-empty-state">
-    <i class="fa fa-graduation-cap" style="font-size:20px; color:#26a69a; margin-bottom:8px;"></i><br />
-    Languages (`main_emp_language` in Batch 3), Prior Experience (`main_emp_experience` in Batch 4), and completed Education, Skills &amp; Certifications (`Batch 5`) will be mounted here.
-</div>
+
+<?php if ($empId <= 0) : ?>
+    <div class="emp-empty-state">Save the Employee Core Identity record first to manage qualifications, languages, experience, and skills.</div>
+<?php else : ?>
+
+    <?php if (!empty($tp['emplanguage']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Language Proficiencies (CEFR)</h4>
+            <?php if (!$isReadonly && !empty($tp['emplanguage']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'emplanguage/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Language</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($languages)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Language</th>
+                        <th>Reading</th>
+                        <th>Writing</th>
+                        <th>Speaking</th>
+                        <th>Listening</th>
+                        <th>Native</th>
+                        <th>Primary</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($languages as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'emplanguage/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['emplanguage']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'emplanguage/edit/id/' . (int)$row['id'] . '/return_emp_id/' . $empId; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['emplanguage']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('emplanguage/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['language_name']); ?></td>
+                            <td><?php echo $this->escape($row['reading_cefr']); ?></td>
+                            <td><?php echo $this->escape($row['writing_cefr']); ?></td>
+                            <td><?php echo $this->escape($row['speaking_cefr']); ?></td>
+                            <td><?php echo $this->escape($row['listening_cefr']); ?></td>
+                            <td><?php echo ((int)$row['is_native'] === 1) ? 'Yes' : 'No'; ?></td>
+                            <td><?php echo ((int)$row['is_primary'] === 1) ? '<strong style="color:#2e7d32;">Yes</strong>' : 'No'; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No language proficiencies recorded.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['empeducation']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Education &amp; Academic Qualifications</h4>
+            <?php if (!$isReadonly && !empty($tp['empeducation']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empeducation/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Education</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($educations)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Study Level</th>
+                        <th>Field of Study</th>
+                        <th>Institution</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Period</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($educations as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empeducation/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empeducation']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empeducation/edit/id/' . (int)$row['id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empeducation']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empeducation/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['study_level_name']); ?></td>
+                            <td><?php echo $this->escape($row['study_field_name']); ?></td>
+                            <td><?php echo $this->escape($row['institution_name']); ?></td>
+                            <td><?php echo $this->escape(!empty($row['score_achieved']) ? ($row['score_achieved'] . (!empty($row['score_max']) ? ' / ' . $row['score_max'] : '')) : '-'); ?></td>
+                            <td><?php echo $this->escape($row['status']); ?></td>
+                            <td><?php echo $this->escape(($row['start_date'] ?: '-') . ' to ' . ($row['end_date'] ?: 'Present')); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No education records found.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['empexperience']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Prior External Work Experience</h4>
+            <?php if (!$isReadonly && !empty($tp['empexperience']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empexperience/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Experience</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($experiences)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Company</th>
+                        <th>Designation</th>
+                        <th>Period</th>
+                        <th>Reference</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($experiences as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empexperience/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empexperience']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empexperience/edit/id/' . (int)$row['id'] . '/return_emp_id/' . $empId; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empexperience']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empexperience/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['company_name']); ?></td>
+                            <td><?php echo $this->escape($row['designation']); ?></td>
+                            <td><?php echo $this->escape($row['from_date'] . ' to ' . ($row['to_date'] ?: 'Present')); ?></td>
+                            <td><?php echo $this->escape($row['reference_name'] ?? '-'); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No prior work experience recorded.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['empskill']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Skills &amp; Competencies</h4>
+            <?php if (!$isReadonly && !empty($tp['empskill']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empskill/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Skill</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($skills)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Skill</th>
+                        <th>Source</th>
+                        <th>Measurement</th>
+                        <th>Competency</th>
+                        <th>Effective</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($skills as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empskill/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empskill']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empskill/edit/id/' . (int)$row['id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empskill']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empskill/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['skill_name']); ?></td>
+                            <td><?php echo $this->escape($row['source_name']); ?></td>
+                            <td><?php echo $this->escape(!empty($row['measurement_label']) ? $row['measurement_label'] : ($row['measurement_value'] ?: '-')); ?></td>
+                            <td><?php echo $this->escape($row['competency_name'] ?? '-'); ?></td>
+                            <td><?php echo $this->escape($row['effective_from'] . ' to ' . ($row['effective_to'] ?: 'Current')); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No skills recorded.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['empcertification']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Professional Certifications</h4>
+            <?php if (!$isReadonly && !empty($tp['empcertification']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empcertification/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Certification</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($certifications)) : ?>
+            <table class="grid" style="width:100%; background:#fff;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Certificate</th>
+                        <th>Provider</th>
+                        <th>Credential #</th>
+                        <th>Status</th>
+                        <th>Issued</th>
+                        <th>Expiry</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($certifications as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empcertification/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empcertification']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empcertification/edit/id/' . (int)$row['id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empcertification']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empcertification/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['certificate_name']); ?></td>
+                            <td><?php echo $this->escape($row['provider_name'] ?? '-'); ?></td>
+                            <td><?php echo $this->escape($row['credential_number'] ?? '-'); ?></td>
+                            <td><?php echo $this->escape($row['credential_status']); ?></td>
+                            <td><?php echo $this->escape($row['issued_date']); ?></td>
+                            <td><?php echo $this->escape($row['expiry_date'] ?: 'No Expiry'); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state">No professional certifications recorded.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+<?php endif; ?>

@@ -19,9 +19,267 @@
  *
  *
  ********************************************************************************/
+
+/**
+ * Employee Profile Contact & Communication Tab Partial
+ *
+ * Renders ACL-gated sub-grids for personal/alternate emails (`main_emp_email`),
+ * polymorphic phone numbers (`map_phone_owner`), physical addresses
+ * (`map_address_owner`), and emergency contacts (`main_emp_emergency_contact`)
+ * with FontAwesome 4 action icons. Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$isReadonly  = !empty($this->readonly);
+$empId       = (int)($this->id ?? 0);
+$tp          = $this->tabPermissions ?? [];
+$emails      = $this->empEmails ?? [];
+$phones      = $this->empPhones ?? [];
+$addresses   = $this->empAddresses ?? [];
+$emergencies = $this->empEmergencyContacts ?? [];
 ?>
-<h4 class="emp-section-title">Contact &amp; Communication</h4>
-<div class="emp-empty-state">
-    <i class="fa fa-address-book-o" style="font-size:20px; color:#26a69a; margin-bottom:8px;"></i><br />
-    Polymorphic Addresses, Phone Numbers, Additional Emails (`main_emp_email`), and Emergency Contacts (`main_emp_emergency_contact`) will be integrated here in <strong>Batch 3</strong>.
-</div>
+
+<?php if ($empId <= 0) : ?>
+    <div class="emp-empty-state">Save the Employee Core Identity record first to manage emails, phones, addresses, and emergency contacts.</div>
+<?php else : ?>
+
+    <?php if (!empty($tp['empemail']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Personal &amp; Alternate Emails</h4>
+            <?php if (!$isReadonly && !empty($tp['empemail']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empemail/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Email</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($emails)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Type</th>
+                        <th>Email Address</th>
+                        <th>Primary</th>
+                        <th>Verified</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($emails as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empemail/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empemail']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empemail/edit/id/' . (int)$row['id'] . '/return_emp_id/' . $empId; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empemail']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empemail/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['email_type']); ?></td>
+                            <td><?php echo $this->escape($row['email_address']); ?></td>
+                            <td><?php echo ((int)$row['is_primary'] === 1) ? '<strong style="color:#2e7d32;">Yes</strong>' : 'No'; ?></td>
+                            <td><?php echo ((int)$row['is_verified'] === 1) ? 'Yes' : 'No'; ?></td>
+                            <td><?php echo ((int)$row['isactive'] === 1) ? 'Active' : 'Inactive'; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No additional or personal emails recorded.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['phonenumber']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Phone Numbers</h4>
+            <?php if (!$isReadonly && !empty($tp['phonenumber']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'phonenumber/add'; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Manage Phones</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($phones)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Number</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Primary</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($phones as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'phonenumber/view/id/' . (int)$row['phone_id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['phonenumber']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'phonenumber/edit/id/' . (int)$row['phone_id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('employee/unlinkphone', <?php echo (int)$row['map_id']; ?>);" title="Unlink from Employee" class="emp-act-del"><i class="fa fa-unlink"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['number']); ?></td>
+                            <td><?php echo $this->escape($row['type_name']); ?></td>
+                            <td><?php echo $this->escape($row['category_name']); ?></td>
+                            <td><?php echo ((int)$row['is_primary'] === 1) ? 'Yes' : 'No'; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No phone numbers mapped to this employee.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['address']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Physical Addresses</h4>
+            <?php if (!$isReadonly && !empty($tp['address']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'address/add'; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Manage Addresses</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($addresses)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Street Address</th>
+                        <th>City / State / Country</th>
+                        <th>Flags</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($addresses as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'address/view/id/' . (int)$row['address_id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['address']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'address/edit/id/' . (int)$row['address_id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('employee/unlinkaddress', <?php echo (int)$row['map_id']; ?>);" title="Unlink from Employee" class="emp-act-del"><i class="fa fa-unlink"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['name']); ?></td>
+                            <td><?php echo $this->escape($row['address_type_name']); ?></td>
+                            <td><?php echo $this->escape(trim($row['address_line_1'] . ' ' . ($row['address_line_2'] ?? ''))); ?></td>
+                            <td><?php echo $this->escape($row['city_name'] . ', ' . $row['state_name'] . ', ' . $row['country_name'] . (!empty($row['postal_code']) ? ' ' . $row['postal_code'] : '')); ?></td>
+                            <td>
+                                <?php echo ((int)$row['is_primary'] === 1) ? 'Primary ' : ''; ?>
+                                <?php echo ((int)$row['is_permanent'] === 1) ? 'Permanent' : ''; ?>
+                                <?php echo ((int)$row['is_primary'] === 0 && (int)$row['is_permanent'] === 0) ? '-' : ''; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No physical addresses mapped to this employee.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['empemergencycontact']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Emergency Contacts</h4>
+            <?php if (!$isReadonly && !empty($tp['empemergencycontact']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empemergencycontact/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Emergency Contact</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($emergencies)) : ?>
+            <table class="grid" style="width:100%; background:#fff;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Priority</th>
+                        <th>Contact Name</th>
+                        <th>Relationship</th>
+                        <th>Primary Phone</th>
+                        <th>Email</th>
+                        <th>Primary</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($emergencies as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empemergencycontact/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empemergencycontact']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empemergencycontact/edit/id/' . (int)$row['id'] . '/return_emp_id/' . $empId; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empemergencycontact']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empemergencycontact/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo (int)$row['priority_order']; ?></td>
+                            <td><?php echo $this->escape($row['contact_name']); ?></td>
+                            <td><?php echo $this->escape($row['relationship_name'] ?? '-'); ?></td>
+                            <td><?php echo $this->escape($row['primary_phone']); ?></td>
+                            <td><?php echo $this->escape($row['email'] ?? '-'); ?></td>
+                            <td><?php echo ((int)$row['is_primary'] === 1) ? '<strong style="color:#2e7d32;">Yes</strong>' : 'No'; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state">No emergency contacts recorded.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+<?php endif; ?>
+
+<style>
+    .emp-row-actions {
+        white-space: nowrap;
+    }
+
+    .emp-row-actions a {
+        color: #26a69a;
+        margin-right: 8px;
+        font-size: 13px;
+        text-decoration: none;
+    }
+
+    .emp-row-actions a:hover {
+        color: #1e8b81;
+    }
+
+    .emp-row-actions a.emp-act-del {
+        color: #c62828;
+    }
+
+    .emp-row-actions a.emp-act-del:hover {
+        color: #8e0000;
+    }
+</style>
+
+<script type="text/javascript">
+    if (typeof window.deleteProfileSubRow !== 'function') {
+        window.deleteProfileSubRow = function(endpoint, id) {
+            if (!confirm('Are you sure you want to remove this record?')) {
+                return;
+            }
+            $.ajax({
+                url: base_url + '/' + endpoint + '/format/json',
+                type: 'POST',
+                data: {
+                    objid: id
+                },
+                dataType: 'json',
+                success: function(res) {
+                    if (res && res.msgtype === 'success') {
+                        window.location.reload();
+                    } else {
+                        alert((res && res.message) ? res.message : 'Action failed.');
+                    }
+                },
+                error: function() {
+                    alert('Server communication error.');
+                }
+            });
+        };
+    }
+</script>

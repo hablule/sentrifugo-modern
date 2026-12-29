@@ -523,6 +523,301 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
         return ($row) ? $row->toArray() : null;
     }
 
+    /**
+     * Retrieve polymorphic physical addresses mapped to an employee (`map_address_owner`).
+     *
+     * @param int $employeeId
+     * @return array
+     */
+    public function getAddressesByEmployee($employeeId)
+    {
+        $db = $this->getAdapter();
+        $select = $db->select()
+            ->from(['mao' => 'map_address_owner'], [
+                'map_id'       => 'mao.id',
+                'is_primary'   => 'mao.is_primary',
+                'is_permanent' => 'mao.is_permanent',
+            ])
+            ->joinInner(['a' => 'main_address'], 'mao.address_id = a.id', [
+                'address_id'     => 'a.id',
+                'code'           => 'a.code',
+                'name'           => 'a.name',
+                'address_line_1' => 'a.address_line_1',
+                'address_line_2' => 'a.address_line_2',
+                'address_line_3' => 'a.address_line_3',
+            ])
+            ->joinInner(['at' => 'main_address_type'], 'a.address_type_id = at.id', ['address_type_name' => 'at.name'])
+            ->joinInner(['c' => 'main_country'], 'a.country_id = c.id', ['country_name' => 'c.name'])
+            ->joinInner(['s' => 'main_state'], 'a.state_id = s.id', ['state_name' => 's.name'])
+            ->joinInner(['ci' => 'main_city'], 'a.city_id = ci.id', ['city_name' => 'ci.name'])
+            ->joinLeft(['pc' => 'main_postal_code'], 'a.postal_code_id = pc.id', ['postal_code' => 'pc.code'])
+            ->where('mao.owner_type = ?', 'Employee')
+            ->where('mao.owner_id = ?', (int)$employeeId)
+            ->where('mao.isactive != 5')
+            ->where('a.isactive != 5')
+            ->order(['mao.is_primary DESC', 'mao.is_permanent DESC', 'a.name ASC']);
+
+        return $db->fetchAll($select);
+    }
+
+    /**
+     * Retrieve digital presence handles owned by an employee (`main_digitalpresence`).
+     *
+     * @param int $employeeId
+     * @return array
+     */
+    public function getDigitalPresenceByEmployee($employeeId)
+    {
+        $db = $this->getAdapter();
+        $select = $db->select()
+            ->from(['dp' => 'main_digitalpresence'], [
+                'id'             => 'dp.id',
+                'digitaladdress' => 'dp.digitaladdress',
+                'isactive'       => 'dp.isactive',
+            ])
+            ->joinInner(['dm' => 'main_digitalmedia'], 'dp.digitalmedia_id = dm.id', ['media_name' => 'dm.name'])
+            ->joinInner(['dmt' => 'main_digitalmediatype'], 'dm.digitalmediatype_id = dmt.id', ['media_type_name' => 'dmt.name'])
+            ->joinInner(['dmc' => 'main_digitalmediacategory'], 'dm.digitalmediacategory_id = dmc.id', ['media_category_name' => 'dmc.name'])
+            ->where('dp.employee_id = ?', (int)$employeeId)
+            ->where('dp.isactive != 5')
+            ->order('dm.name ASC');
+
+        return $db->fetchAll($select);
+    }
+
+    /**
+     * Retrieve polymorphic phone numbers mapped to an employee (`map_phone_owner`).
+     *
+     * @param int $employeeId
+     * @return array
+     */
+    public function getPhonesByEmployee($employeeId)
+    {
+        $db = $this->getAdapter();
+        $select = $db->select()
+            ->from(['mpo' => 'map_phone_owner'], [
+                'map_id'     => 'mpo.id',
+                'is_primary' => 'mpo.is_primary',
+            ])
+            ->joinInner(['pn' => 'main_phone_number'], 'mpo.phone_number_id = pn.id', [
+                'phone_id' => 'pn.id',
+                'number'   => 'pn.number',
+            ])
+            ->joinInner(['pt' => 'main_phone_type'], 'pn.type_id = pt.id', ['type_name' => 'pt.name'])
+            ->joinInner(['pc' => 'main_phone_category'], 'pn.category_id = pc.id', ['category_name' => 'pc.name'])
+            ->where('mpo.owner_type = ?', 'Employee')
+            ->where('mpo.owner_id = ?', (int)$employeeId)
+            ->where('mpo.isactive != 5')
+            ->where('pn.isactive != 5')
+            ->order(['mpo.is_primary DESC', 'pn.number ASC']);
+
+        return $db->fetchAll($select);
+    }
+
+    /**
+     * Retrieve read-only profile sub-collections gated by per-module view privileges.
+     *
+     * @param int   $employeeId
+     * @param array $perms Structured ACL map: [$moduleKey => ['view' => bool, ...]]
+     * @return array
+     */
+    public function getProfileSubCollections($employeeId, array $perms = [])
+    {
+        $db    = $this->getAdapter();
+        $empId = (int)$employeeId;
+        $canView = function ($key) use ($perms) {
+            return empty($perms) || !empty($perms[$key]['view']);
+        };
+
+        $out = [
+            'assignments'    => [],
+            'experiences'    => [],
+            'educations'     => [],
+            'skills'         => [],
+            'certifications' => [],
+            'compensations'  => [],
+            'bank_accounts'  => [],
+            'payment_cards'  => [],
+            'documents'      => [],
+            'relationships'  => [],
+            'health_issues'  => [],
+            'disabilities'   => [],
+            'military'       => [],
+            'veteran_status' => [],
+        ];
+
+        $safeFetch = function (Zend_Db_Select $select) use ($db) {
+            try {
+                return $db->fetchAll($select);
+            } catch (\Throwable $e) {
+                error_log('Employee Profile SubCollection Error: ' . $e->getMessage());
+                return [];
+            }
+        };
+
+        if ($canView('empassignment')) {
+            $out['assignments'] = $safeFetch(
+                $db->select()
+                    ->from(['a' => 'main_emp_assignment'], ['id', 'assignment_type', 'allocated_fte', 'start_date', 'end_date', 'isactive'])
+                    ->joinInner(['p' => 'main_position'], 'a.position_id = p.id', [
+                        'position_code' => 'p.code',
+                        'position_name' => new Zend_Db_Expr("COALESCE(NULLIF(p.name, ''), jt.name)"),
+                    ])
+                    ->joinInner(['jt' => 'main_jobtitle'], 'p.jobtitle_id = jt.id', ['jobtitle_name' => 'jt.name'])
+                    ->joinInner(['et' => 'main_employment_type'], 'a.employment_type_id = et.id', ['employment_type_name' => 'et.name'])
+                    ->joinInner(['ar' => 'main_assignment_reason'], 'a.assignment_reason_id = ar.id', ['reason_name' => 'ar.name'])
+                    ->joinLeft(['tm' => 'main_team'], 'p.team_id = tm.id', [])
+                    ->joinLeft(['sec' => 'main_section'], 'p.section_id = sec.id', [])
+                    ->joinLeft(['dept' => 'main_department'], 'p.department_id = dept.id', [])
+                    ->joinLeft(['divn' => 'main_division'], 'p.division_id = divn.id', [])
+                    ->joinLeft(['bu' => 'main_businessunit'], 'p.businessunit_id = bu.id', [])
+                    ->joinLeft(['comp' => 'main_company'], 'p.company_id = comp.id', [
+                        'org_unit_name' => new Zend_Db_Expr("COALESCE(tm.name, sec.name, dept.name, divn.name, bu.name, comp.name, '')"),
+                    ])
+                    ->where('a.employee_id = ?', $empId)
+                    ->where('a.isactive != 5')
+                    ->order([new Zend_Db_Expr('a.end_date IS NULL DESC'), 'a.start_date DESC'])
+            );
+        }
+
+        if ($canView('empexperience')) {
+            $out['experiences'] = (new Default_Model_Empexperience())->getByEmployee($empId, false);
+        }
+
+        if ($canView('emprelationship')) {
+            $out['relationships'] = (new Default_Model_Emprelationship())->getByEmployee($empId, false);
+        }
+
+        if ($canView('empeducation')) {
+            $out['educations'] = $safeFetch(
+                $db->select()
+                    ->from(['ed' => 'main_emp_education'], ['id', 'status', 'start_date', 'end_date', 'score_achieved', 'score_max', 'isactive'])
+                    ->joinInner(['i' => 'main_institution'], 'ed.institution_id = i.id', ['institution_name' => 'i.name'])
+                    ->joinInner(['sl' => 'main_study_level'], 'ed.study_level_id = sl.id', ['study_level_name' => 'sl.name'])
+                    ->joinInner(['sf' => 'main_study_field'], 'ed.study_field_id = sf.id', ['study_field_name' => 'sf.name'])
+                    ->where('ed.employee_id = ?', $empId)
+                    ->where('ed.isactive != 5')
+                    ->order('ed.end_date DESC')
+            );
+        }
+
+        if ($canView('empskill')) {
+            $out['skills'] = $safeFetch(
+                $db->select()
+                    ->from(['es' => 'main_emp_skill'], ['id', 'measurement_value', 'acquired_since', 'effective_from', 'effective_to', 'isactive'])
+                    ->joinInner(['s' => 'main_skill'], 'es.skill_id = s.id', ['skill_name' => 's.name'])
+                    ->joinInner(['ss' => 'main_skill_source'], 'es.skill_source_id = ss.id', ['source_name' => 'ss.name'])
+                    ->joinLeft(['mi' => 'main_measurement_index'], 'es.measurement_index_id = mi.id', ['measurement_label' => 'mi.value'])
+                    ->joinLeft(['cl' => 'main_competency_level'], 'es.competency_level_id = cl.id', ['competency_name' => 'cl.name'])
+                    ->where('es.employee_id = ?', $empId)
+                    ->where('es.isactive != 5')
+                    ->order([new Zend_Db_Expr('es.effective_to IS NULL DESC'), 's.name ASC'])
+            );
+        }
+
+        if ($canView('empcertification')) {
+            $out['certifications'] = $safeFetch(
+                $db->select()
+                    ->from(['ec' => 'main_emp_certification'], ['id', 'credential_number', 'credential_status', 'issued_date', 'expiry_date', 'isactive'])
+                    ->joinInner(['c' => 'main_certificate'], 'ec.certificate_id = c.id', ['certificate_name' => 'c.name'])
+                    ->joinLeft(['cp' => 'main_certificate_provider'], 'ec.provider_id = cp.id', ['provider_name' => 'cp.name'])
+                    ->where('ec.employee_id = ?', $empId)
+                    ->where('ec.isactive != 5')
+                    ->order('ec.issued_date DESC')
+            );
+        }
+
+        if ($canView('empcompensation')) {
+            $out['compensations'] = $safeFetch(
+                $db->select()
+                    ->from(['ec' => 'main_emp_compensation'], ['id', 'base_amount', 'start_date', 'end_date', 'isactive'])
+                    ->joinInner(['pg' => 'main_pay_group'], 'ec.pay_group_id = pg.id', ['pay_group_name' => 'pg.name'])
+                    ->joinInner(['rb' => 'main_remunerationbasis'], 'ec.remunerationbasis_id = rb.id', ['basis_name' => 'rb.name'])
+                    ->joinInner(['cur' => 'main_currency'], 'ec.currency_id = cur.id', ['currency_code' => 'cur.code'])
+                    ->where('ec.employee_id = ?', $empId)
+                    ->where('ec.isactive != 5')
+                    ->order([new Zend_Db_Expr('ec.end_date IS NULL DESC'), 'ec.start_date DESC'])
+            );
+        }
+
+        if ($canView('empbankaccount')) {
+            $out['bank_accounts'] = $safeFetch(
+                $db->select()
+                    ->from(['ba' => 'main_emp_bank_account'], ['id', 'account_number', 'iban', 'is_default', 'isactive'])
+                    ->joinInner(['b' => 'main_bank'], 'ba.bank_id = b.id', ['bank_name' => 'b.name'])
+                    ->joinInner(['bat' => 'main_bank_account_type'], 'ba.bank_account_type_id = bat.id', ['account_type_name' => 'bat.name'])
+                    ->where('ba.employee_id = ?', $empId)
+                    ->where('ba.isactive != 5')
+                    ->order(['ba.is_default DESC', 'b.name ASC'])
+            );
+        }
+
+        if ($canView('emppaymentcard')) {
+            $out['payment_cards'] = $safeFetch(
+                $db->select()
+                    ->from(['pc' => 'main_emp_payment_card'], ['id', 'masked_card_number', 'card_last_four', 'issued_date', 'expiry_date', 'is_default', 'isactive'])
+                    ->joinInner(['mpc' => 'main_payment_card'], 'pc.payment_card_id = mpc.id', ['card_name' => 'mpc.name'])
+                    ->where('pc.employee_id = ?', $empId)
+                    ->where('pc.isactive != 5')
+                    ->order(['pc.is_default DESC', 'pc.expiry_date DESC'])
+            );
+        }
+
+        if ($canView('empdocument')) {
+            $out['documents'] = $safeFetch(
+                $db->select()
+                    ->from(['ed' => 'main_emp_document'], ['id', 'document_title', 'document_number', 'status_text', 'issued_date', 'expiry_date', 'isactive'])
+                    ->joinInner(['d' => 'main_document'], 'ed.document_id = d.id', ['document_name' => 'd.name'])
+                    ->joinLeft(['dp' => 'main_document_provider'], 'ed.document_provider_id = dp.id', ['provider_name' => 'dp.name'])
+                    ->joinLeft(['dsl' => 'main_document_status_list'], 'ed.document_status_list_id = dsl.id', ['status_label' => 'dsl.value'])
+                    ->where('ed.employee_id = ?', $empId)
+                    ->where('ed.isactive != 5')
+                    ->order('ed.issued_date DESC')
+            );
+        }
+
+        if ($canView('emphealthissue')) {
+            $out['health_issues'] = $safeFetch(
+                $db->select()
+                    ->from(['ehi' => 'main_emp_health_issue'], ['id', 'severity_value', 'condition_status', 'diagnosed_on', 'isactive'])
+                    ->joinInner(['hi' => 'main_health_issue'], 'ehi.health_issue_id = hi.id', ['issue_name' => 'hi.name'])
+                    ->joinLeft(['hsl' => 'main_health_severity_level'], 'ehi.severity_level_id = hsl.id', ['severity_label' => 'hsl.value'])
+                    ->where('ehi.employee_id = ?', $empId)
+                    ->where('ehi.isactive != 5')
+                    ->order('ehi.diagnosed_on DESC')
+            );
+        }
+
+        if ($canView('empdisability')) {
+            $out['disabilities'] = $safeFetch(
+                $db->select()
+                    ->from(['edis' => 'main_emp_disability'], ['id', 'onset_date', 'accommodation_required', 'accommodation_notes', 'isactive'])
+                    ->joinInner(['d' => 'main_disability'], 'edis.disability_id = d.id', ['disability_name' => 'd.name'])
+                    ->where('edis.employee_id = ?', $empId)
+                    ->where('edis.isactive != 5')
+                    ->order('d.name ASC')
+            );
+        }
+
+        if ($canView('empmilitaryservice')) {
+            $out['military'] = (new Default_Model_Empmilitaryservice())->getByEmployee($empId, false);
+        }
+
+        if ($canView('empveteranstatus')) {
+            $out['veteran_status'] = $safeFetch(
+                $db->select()
+                    ->from(['evs' => 'main_emp_veteran_status'], ['id', 'determination_source', 'effective_from', 'effective_to', 'isactive'])
+                    ->joinInner(['c' => 'main_country'], 'evs.country_id = c.id', ['country_name' => 'c.name'])
+                    ->joinInner(['vs' => 'main_veteran_status'], 'evs.veteran_status_id = vs.id', ['status_name' => 'vs.name'])
+                    ->where('evs.employee_id = ?', $empId)
+                    ->where('evs.isactive != 5')
+                    ->order([new Zend_Db_Expr('evs.effective_to IS NULL DESC'), 'evs.effective_from DESC'])
+            );
+        }
+
+        return $out;
+    }
+
     /* =================================================================================
      * GROUP 3: MODIFICATION & PERSISTENCE (Alphabetical)
      * ================================================================================= */

@@ -19,9 +19,256 @@
  *
  *
  ********************************************************************************/
+
+/**
+ * Employee Profile Welfare, Health & Military Tab Partial
+ *
+ * Renders ACL-gated sub-grids for family relationships (`main_emp_relationship`),
+ * health conditions (`main_emp_health_issue`), disabilities (`main_emp_disability`),
+ * military service (`main_emp_military_service`), and veteran status
+ * (`main_emp_veteran_status`) using FontAwesome 4 action icons.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$isReadonly    = !empty($this->readonly);
+$empId         = (int)($this->id ?? 0);
+$tp            = $this->tabPermissions ?? [];
+$collections   = $this->empCollections ?? [];
+$relationships = $collections['relationships'] ?? [];
+$healthIssues  = $collections['health_issues'] ?? [];
+$disabilities  = $collections['disabilities'] ?? [];
+$military      = $collections['military'] ?? [];
+$veteran       = $collections['veteran_status'] ?? [];
 ?>
-<h4 class="emp-section-title">Welfare, Dependents, Health &amp; Military Service</h4>
-<div class="emp-empty-state">
-    <i class="fa fa-heartbeat" style="font-size:20px; color:#26a69a; margin-bottom:8px;"></i><br />
-    Dependents &amp; Relationships (`main_emp_relationship` in Batch 4) and completed Health Issues, Disabilities, Military Service &amp; Veteran Status (`Batch 5`) will be mounted here.
-</div>
+
+<?php if ($empId <= 0) : ?>
+    <div class="emp-empty-state">Save the Employee Core Identity record first to manage dependents, health, disability, and military records.</div>
+<?php else : ?>
+
+    <?php if (!empty($tp['emprelationship']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Relationships, Dependents &amp; Beneficiaries</h4>
+            <?php if (!$isReadonly && !empty($tp['emprelationship']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'emprelationship/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Member</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($relationships)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Name</th>
+                        <th>Relationship</th>
+                        <th>DOB</th>
+                        <th>Dependent</th>
+                        <th>Beneficiary</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($relationships as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'emprelationship/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['emprelationship']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'emprelationship/edit/id/' . (int)$row['id'] . '/return_emp_id/' . $empId; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['emprelationship']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('emprelationship/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['fullname']); ?></td>
+                            <td><?php echo $this->escape($row['relationship_name']); ?></td>
+                            <td><?php echo $this->escape($row['dob'] ?? '-'); ?></td>
+                            <td><?php echo ((int)$row['is_dependent'] === 1) ? 'Yes' : 'No'; ?></td>
+                            <td><?php echo ((int)$row['is_beneficiary'] === 1) ? 'Yes' : 'No'; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No family or dependent records found.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['emphealthissue']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Health Conditions</h4>
+            <?php if (!$isReadonly && !empty($tp['emphealthissue']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'emphealthissue/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Health Issue</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($healthIssues)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Condition</th>
+                        <th>Severity</th>
+                        <th>Status</th>
+                        <th>Diagnosed On</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($healthIssues as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'emphealthissue/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['emphealthissue']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'emphealthissue/edit/id/' . (int)$row['id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['emphealthissue']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('emphealthissue/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['issue_name']); ?></td>
+                            <td><?php echo $this->escape(!empty($row['severity_label']) ? $row['severity_label'] : ($row['severity_value'] ?: '-')); ?></td>
+                            <td><?php echo $this->escape($row['condition_status']); ?></td>
+                            <td><?php echo $this->escape($row['diagnosed_on'] ?? '-'); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No health conditions recorded.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['empdisability']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Disabilities &amp; Accommodations</h4>
+            <?php if (!$isReadonly && !empty($tp['empdisability']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empdisability/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Disability</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($disabilities)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Disability</th>
+                        <th>Onset Date</th>
+                        <th>Accommodation Req.</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($disabilities as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empdisability/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empdisability']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empdisability/edit/id/' . (int)$row['id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empdisability']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empdisability/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['disability_name']); ?></td>
+                            <td><?php echo $this->escape($row['onset_date'] ?? '-'); ?></td>
+                            <td><?php echo ((int)$row['accommodation_required'] === 1) ? 'Yes' : 'No'; ?></td>
+                            <td><?php echo $this->escape($row['accommodation_notes'] ?? '-'); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No disability records found.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['empmilitaryservice']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Military Service</h4>
+            <?php if (!$isReadonly && !empty($tp['empmilitaryservice']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empmilitaryservice/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Service</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($military)) : ?>
+            <table class="grid" style="width:100%; background:#fff; margin-bottom:24px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Armed Force</th>
+                        <th>Branch</th>
+                        <th>Rank</th>
+                        <th>Period</th>
+                        <th>Discharge</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($military as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empmilitaryservice/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empmilitaryservice']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empmilitaryservice/edit/id/' . (int)$row['id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empmilitaryservice']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empmilitaryservice/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['armed_force_name']); ?></td>
+                            <td><?php echo $this->escape($row['branch_name']); ?></td>
+                            <td><?php echo $this->escape($row['rank_name'] ?? '-'); ?></td>
+                            <td><?php echo $this->escape($row['service_start_date'] . ' to ' . ($row['service_end_date'] ?: 'Serving')); ?></td>
+                            <td><?php echo $this->escape($row['discharge_name'] ?? '-'); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state" style="margin-bottom:24px;">No military service records found.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if (!empty($tp['empveteranstatus']['view'])) : ?>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 class="emp-section-title" style="margin:0; border:none;">Statutory Veteran Status</h4>
+            <?php if (!$isReadonly && !empty($tp['empveteranstatus']['add'])) : ?>
+                <a href="<?php echo BASE_URL . 'empveteranstatus/add/employee_id/' . $empId; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> Add Veteran Status</a>
+            <?php endif; ?>
+        </div>
+        <?php if (!empty($veteran)) : ?>
+            <table class="grid" style="width:100%; background:#fff;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th>Action</th>
+                        <th>Country</th>
+                        <th>Veteran Status</th>
+                        <th>Source</th>
+                        <th>Effective Period</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($veteran as $row) : ?>
+                        <tr>
+                            <td class="emp-row-actions">
+                                <a href="<?php echo BASE_URL . 'empveteranstatus/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                                <?php if (!$isReadonly && !empty($tp['empveteranstatus']['edit'])) : ?>
+                                    <a href="<?php echo BASE_URL . 'empveteranstatus/edit/id/' . (int)$row['id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                                <?php endif; ?>
+                                <?php if (!$isReadonly && !empty($tp['empveteranstatus']['delete'])) : ?>
+                                    <a href="javascript:void(0);" onclick="deleteProfileSubRow('empveteranstatus/delete', <?php echo (int)$row['id']; ?>);" title="Delete" class="emp-act-del"><i class="fa fa-trash"></i></a>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo $this->escape($row['country_name']); ?></td>
+                            <td><?php echo $this->escape($row['status_name']); ?></td>
+                            <td><?php echo $this->escape($row['determination_source']); ?></td>
+                            <td><?php echo $this->escape($row['effective_from'] . ' to ' . ($row['effective_to'] ?: 'Current')); ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php else : ?>
+            <div class="emp-empty-state">No statutory veteran status determinations recorded.</div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+<?php endif; ?>

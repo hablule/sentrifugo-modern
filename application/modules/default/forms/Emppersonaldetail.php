@@ -103,6 +103,16 @@ class Default_Form_Emppersonaldetail extends Zend_Form
             ->setAttrib('class', 'formDataElement')
             ->setRequired(false);
 
+        $primary_language_id = new Zend_Form_Element_Select('primary_language_id');
+        $primary_language_id->setLabel('Primary Language (Cached)')
+            ->setAttribs(['class' => 'formDataElement', 'disabled' => 'disabled'])
+            ->setRequired(false);
+
+        $primary_nationality_id = new Zend_Form_Element_Select('primary_nationality_id');
+        $primary_nationality_id->setLabel('Primary Nationality (Cached)')
+            ->setAttribs(['class' => 'formDataElement', 'disabled' => 'disabled'])
+            ->setRequired(false);
+
         /* --------------------------------------------------------------
          * TYPE: TEXT (Alphabetical)
          * -------------------------------------------------------------- */
@@ -149,9 +159,11 @@ class Default_Form_Emppersonaldetail extends Zend_Form
             $maritalstatus_id,
             $racecode_id,
             $religion_id,
+            $primary_language_id,
+            $primary_nationality_id,
             $celebrated_dob,
             $dob,
-            $primary_personal_email,
+            $primary_personal_email
         ]);
 
         $this->clearDecorators();

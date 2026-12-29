@@ -19,14 +19,72 @@
  *
  *
  ********************************************************************************/
+
+/**
+ * Employee Profile Job & Organizational Placement Tab Partial
+ *
+ * Renders ACL-gated effective-dated seat assignments (`main_emp_assignment`)
+ * with FontAwesome 4 action icons. Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$isReadonly  = !empty($this->readonly);
+$empId       = (int)($this->id ?? 0);
+$tp          = $this->tabPermissions ?? [];
+$assignments = $this->empCollections['assignments'] ?? [];
 ?>
-<h4 class="emp-section-title">Job &amp; Organizational Placement</h4>
-<div class="emp-empty-state">
-    <i class="fa fa-sitemap" style="font-size:20px; color:#26a69a; margin-bottom:8px;"></i><br />
-    Effective-dated seat assignment history (`main_emp_assignment`) will be mounted here in <strong>Batch 5</strong>.
-    <?php if (!empty($this->id)) : ?>
-        <div style="margin-top:10px;">
-            <a href="<?php echo BASE_URL . 'empassignment'; ?>" class="actbtn_btn" style="padding:5px 12px; font-size:12px;">Open Employee Assignments</a>
-        </div>
+
+<?php if ($empId <= 0) : ?>
+    <div class="emp-empty-state">Save the Employee Core Identity record first to manage seat assignments and org placement.</div>
+<?php elseif (!empty($tp['empassignment']['view'])) : ?>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h4 class="emp-section-title" style="margin:0; border:none;">Position &amp; Assignment History</h4>
+        <?php if (!$isReadonly && !empty($tp['empassignment']['add'])) : ?>
+            <a href="<?php echo BASE_URL . 'empassignment/add'; ?>" class="actbtn_btn" style="padding:4px 12px; font-size:12px;"><i class="fa fa-plus"></i> New Assignment</a>
+        <?php endif; ?>
+    </div>
+
+    <?php if (!empty($assignments)) : ?>
+        <table class="grid" style="width:100%; background:#fff;">
+            <thead>
+                <tr style="background:#f5f5f5;">
+                    <th>Action</th>
+                    <th>Position</th>
+                    <th>Org Unit</th>
+                    <th>Type</th>
+                    <th>Contract</th>
+                    <th>FTE</th>
+                    <th>Effective Period</th>
+                    <th>Reason</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($assignments as $row) : ?>
+                    <tr>
+                        <td class="emp-row-actions">
+                            <a href="<?php echo BASE_URL . 'empassignment/view/id/' . (int)$row['id']; ?>" title="View"><i class="fa fa-eye"></i></a>
+                            <?php if (!$isReadonly && !empty($tp['empassignment']['edit'])) : ?>
+                                <a href="<?php echo BASE_URL . 'empassignment/edit/id/' . (int)$row['id']; ?>" title="Edit"><i class="fa fa-edit"></i></a>
+                            <?php endif; ?>
+                        </td>
+                        <td><?php echo $this->escape($row['position_code'] . ' - ' . $row['position_name']); ?></td>
+                        <td><?php echo $this->escape($row['org_unit_name'] ?: '-'); ?></td>
+                        <td><?php echo $this->escape($row['assignment_type']); ?></td>
+                        <td><?php echo $this->escape($row['employment_type_name']); ?></td>
+                        <td><?php echo $this->escape($row['allocated_fte']); ?></td>
+                        <td><?php echo $this->escape($row['start_date'] . ' to ' . ($row['end_date'] ?: 'Current')); ?></td>
+                        <td><?php echo $this->escape($row['reason_name']); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php else : ?>
+        <div class="emp-empty-state">No position assignments recorded.</div>
     <?php endif; ?>
-</div>
+<?php endif; ?>
