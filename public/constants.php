@@ -679,7 +679,7 @@ defined('ASSETS_IMAGES') || define('ASSETS_IMAGES', realpath(dirname(__FILE__)) 
 defined('ASSETS_QRCODE_PATH') || define('ASSETS_QRCODE_PATH', realpath(dirname(__FILE__)) . '/uploads/assets/QR_Image/');
 // Used in creating zip files while user download employee documents.
 defined('DATE_CONSTANT') ? '' : define('DATE_CONSTANT', date('Y-m-d H:i:s'));
-defined('RELATION_TYPE_ENUM') || define('RELATION_TYPE_ENUM', array('ADOPTION' => 'ADOPTION', 'INLAW' => 'INLAW', 'EXTENDED' => 'EXTENDED', 'PARENT' => 'PARENT', 'SPOUSE' => 'SPOUSE', 'CHILD' => 'CHILD'));
+defined('RELATION_TYPE_ENUM') || define('RELATION_TYPE_ENUM', array('ADOPTION' => 'ADOPTION', 'INLAW' => 'INLAW', 'EXTENDED' => 'EXTENDED', 'PARENT' => 'PARENT', 'SPOUSE' => 'SPOUSE', 'CHILD' => 'CHILD', 'PARTNER' => 'PARTNER', 'OTHER' => 'OTHER'));
 defined('BLOOD_GROUP_ENUM') || define('BLOOD_GROUP_ENUM', array('A+', 'A-', 'B+', 'B-', 'AB+', 'O+', 'O-'));
 $paths = array(
     APP_LIBRARY_PATH,
@@ -899,3 +899,11 @@ defined('TITLE_MENU_ID') || define('TITLE_MENU_ID', 258);
 // Sprint I Batch 2: Employee Menu IDs
 defined('EMPLOYEE_MENU_ID') || define('EMPLOYEE_MENU_ID', 14);
 defined('SECURE_AVATAR_PATH') || define('SECURE_AVATAR_PATH', DATA_PATH . '/uploads/profile');
+
+defined('RELATIONSHIP_MENU_ID') || define('RELATIONSHIP_MENU_ID', 333);
+
+// Batch 4: Employee Experience & Relationships
+defined('EMPEXPERIENCE_MENU_ID')             || define('EMPEXPERIENCE_MENU_ID', 437);
+defined('EMPRELATIONSHIP_MENU_ID')           || define('EMPRELATIONSHIP_MENU_ID', 438);
+defined('EXPERIENCE_PREVIEW_UPLOAD_PATH')    || define('EXPERIENCE_PREVIEW_UPLOAD_PATH', realpath(dirname(__FILE__)) . '/uploads/experiencepreview');
+defined('RELATIONSHIP_PREVIEW_UPLOAD_PATH')  || define('RELATIONSHIP_PREVIEW_UPLOAD_PATH', realpath(dirname(__FILE__)) . '/uploads/relationshippreview');
