@@ -282,7 +282,7 @@ $pForm      = $this->personalForm;
                 <div class="new-form-ui-submit" style="margin-top: 15px;">
                     <div class="division">
                         <?php echo $this->form->submit; ?>
-                        <input onclick="window.location.href='<?php echo BASE_URL; ?>employee';" value="Cancel" type="button" class="reset" />
+                        <input onclick="window.location.href='<?php echo $this->escape($this->backUrl ?? (BASE_URL . 'employee')); ?>';" value="Cancel" type="button" class="reset" />
                     </div>
                 </div>
             <?php endif; ?>

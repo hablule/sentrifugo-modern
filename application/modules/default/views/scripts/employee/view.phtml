@@ -48,8 +48,16 @@ $canTab = [
     'compliance'     => ($empId <= 0) || !empty($tp['empnationality']['view']) || !empty($tp['empdocument']['view']),
     'welfare'        => ($empId <= 0) || !empty($tp['emprelationship']['view']) || !empty($tp['emphealthissue']['view']) || !empty($tp['empdisability']['view']) || !empty($tp['empmilitaryservice']['view']) || !empty($tp['empveteranstatus']['view']),
 ];
-$menuId         = defined('EMPLOYEE_MENU_ID') ? EMPLOYEE_MENU_ID : 14;
-$canEdit        = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes');
+$isSelfService = !empty($this->selfServiceMode);
+$canSelfEdit   = !empty($this->canSelfEdit);
+$isMyTeamView  = ($this->empflag === 'myemployees');
+$backUrl       = $this->backUrl ?? ($isMyTeamView ? (BASE_URL . 'employee/myteam') : (BASE_URL . 'employee'));
+$backLabel     = $isMyTeamView ? 'Back to My Team' : 'Back to Directory';
+$menuId        = defined('EMPLOYEE_MENU_ID') ? EMPLOYEE_MENU_ID : 14;
+$canEdit       = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes');
+$showEdit      = $isSelfService ? $canSelfEdit : (!$isMyTeamView && $canEdit);
+$editUrl       = $isSelfService ? (BASE_URL . 'employee/myprofile/mode/edit') : (BASE_URL . 'employee/edit/id/' . $empId);
+$editLabel     = $isSelfService ? 'Edit My Profile' : 'Edit Profile';
 ?>
 <link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
 <link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
@@ -58,9 +66,29 @@ $canEdit        = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup,
 <script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
 <script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
 
+<div id="message_container">
+    <?php if (!empty($this->messages)) : ?>
+        <div id="dispmsgemp">
+            <?php foreach ($this->messages as $message) :
+                if (is_array($message)) :
+                    $key = key($message); ?>
+                    <div class="ml-alert-1-<?php echo $this->escape($key); ?>">
+                        <div style="display:block;">
+                            <span class="style-1-icon <?php echo $this->escape($key); ?>"></span>
+                            <?php echo $this->escape($message[$key]); ?>
+                        </div>
+                    </div>
+            <?php endif;
+            endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>
+
 <?php if (isset($this->nodata) || empty($header)) : ?>
     <div class="ml-alert-1-info">
-        <div style="display:block;"><span class="style-1-icon info"></span>Employee record not found.</div>
+        <div style="display:block;"><span class="style-1-icon info"></span>
+            <?php echo !empty($this->noLinkedEmployee) ? 'No employee profile is linked to this user account.' : 'Employee record not found.'; ?>
+        </div>
     </div>
 <?php else :
     $avatarUrl   = BASE_URL . 'employee/avatar/id/' . $empId;
@@ -83,8 +111,8 @@ $canEdit        = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup,
         <div class="emp-sticky-meta">
             <div class="emp-sticky-item"><span>Emp Code</span><strong><?php echo $this->escape($header['code'] ?: ('#' . $empId)); ?></strong></div>
             <div class="emp-sticky-item"><span>Status</span><strong style="color:<?php echo $isActive ? '#2e7d32' : '#c62828'; ?>;"><?php echo $isActive ? 'Active' : 'Inactive'; ?></strong></div>
-            <?php if ($canEdit) : ?>
-                <input type="button" class="actbtn_btn" value="Edit Profile" onclick="window.location.href='<?php echo BASE_URL . 'employee/edit/id/' . $empId; ?>';" style="margin:0; padding:6px 14px; font-size:12px;" />
+            <?php if ($showEdit) : ?>
+                <input type="button" class="actbtn_btn" value="<?php echo $this->escape($editLabel); ?>" onclick="window.location.href='<?php echo $this->escape($editUrl); ?>';" style="margin:0; padding:6px 14px; font-size:12px;" />
             <?php endif; ?>
         </div>
     </div>
@@ -95,6 +123,11 @@ $canEdit        = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup,
             <span class="emp-status-badge <?php echo $isActive ? 'active' : 'inactive'; ?>">
                 <?php echo $isActive ? 'Active Employee' : 'Inactive Employee'; ?>
             </span>
+            <?php if (!empty($this->teamDepth)) : ?>
+                <span style="display:inline-block; margin-top:5px; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:600; color:#1e8b81; background:#e8f4f3; border:1px solid #b2dfdb;">
+                    <?php echo ((int)$this->teamDepth === 1) ? 'L1 Direct Report' : ('L' . (int)$this->teamDepth . ' Report'); ?>
+                </span>
+            <?php endif; ?>
         </div>
         <div class="emp-hero-details">
             <div class="emp-hero-title-row">
@@ -103,9 +136,11 @@ $canEdit        = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup,
                     <div class="emp-hero-role"><?php echo $this->escape($header['position_name'] ?: 'Position Unassigned'); ?></div>
                 </div>
                 <div style="display:flex; gap:8px;">
-                    <input onclick="window.location.href='<?php echo BASE_URL; ?>employee';" value="Back to Directory" type="button" class="reset" />
-                    <?php if ($canEdit) : ?>
-                        <input onclick="window.location.href='<?php echo BASE_URL . 'employee/edit/id/' . $empId; ?>';" value="Edit Profile" type="button" class="actbtn_btn" style="margin:0;" />
+                    <?php if (!$isSelfService) : ?>
+                        <input onclick="window.location.href='<?php echo $this->escape($backUrl); ?>';" value="<?php echo $this->escape($backLabel); ?>" type="button" class="reset" />
+                    <?php endif; ?>
+                    <?php if ($showEdit) : ?>
+                        <input onclick="window.location.href='<?php echo $this->escape($editUrl); ?>';" value="<?php echo $this->escape($editLabel); ?>" type="button" class="actbtn_btn" style="margin:0;" />
                     <?php endif; ?>
                 </div>
             </div>
@@ -244,6 +279,8 @@ $canEdit        = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup,
             $('.emp-tab-pane').hide().removeClass('active');
             $('#' + targetId).fadeIn('fast').addClass('active');
         });
+
+        setTimeout(function() { $('#dispmsgemp').fadeOut('slow'); }, 4000);
     });
 </script>
 

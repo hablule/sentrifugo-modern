@@ -50,6 +50,10 @@ $canTab = [
     'welfare'        => ($empId <= 0) || !empty($tp['emprelationship']['view']) || !empty($tp['emphealthissue']['view']) || !empty($tp['empdisability']['view']) || !empty($tp['empmilitaryservice']['view']) || !empty($tp['empveteranstatus']['view']),
 ];
 $popPerm          = $this->popConfigPermission ?? [];
+$isSelfService    = !empty($this->selfServiceMode);
+$backUrl          = $this->backUrl ?? ($isSelfService ? (BASE_URL . 'employee/myprofile') : (BASE_URL . 'employee'));
+$backLabel        = $isSelfService ? '← Back to My Profile' : '← Back to Directory';
+$saveEndpoint     = !empty($this->saveUrl) ? $this->saveUrl : 'employee/save/format/json';
 
 if (!isset($this->nodata)) {
     sapp_Global::generateClientValidations($this->form);
@@ -126,7 +130,7 @@ if (!isset($this->nodata)) {
                         <h3 class="emp-hero-name"><?php echo $this->escape($displayFullName); ?></h3>
                         <div class="emp-hero-role"><?php echo $this->escape($header['position_name'] ?: 'Position Unassigned'); ?></div>
                     </div>
-                    <a href="<?php echo BASE_URL . 'employee'; ?>" class="reset" style="padding: 6px 12px; font-size: 12px;">&larr; Back to Directory</a>
+                    <a href="<?php echo $this->escape($backUrl); ?>" class="reset" style="padding: 6px 12px; font-size: 12px;"><?php echo $this->escape($backLabel); ?></a>
                 </div>
                 <div class="emp-hero-grid">
                     <div class="emp-hero-point"><span>Employee Code</span><strong><?php echo $this->escape($header['code'] ?: ('#' . $empId)); ?></strong></div>
@@ -325,7 +329,7 @@ if (!isset($this->nodata)) {
             var formData = new FormData($form[0]);
 
             $.ajax({
-                url: base_url + '/employee/save/format/json',
+                url: base_url + '/<?php echo $this->escape($saveEndpoint); ?>',
                 type: 'POST',
                 data: formData,
                 processData: false,
@@ -347,7 +351,7 @@ if (!isset($this->nodata)) {
                 },
                 success: function(response) {
                     if (response && response.result === 'saved') {
-                        window.location.href = base_url + '/employee/edit/id/' + response.id;
+                        window.location.href = response.redirect ? response.redirect : (base_url + '/employee/edit/id/' + response.id);
                     } else {
                         var mainErr = (response && response.result === 'exception') ? response.message : 'Please correct the highlighted errors below.';
                         $('#message_container').html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>' + escapeEmpHtml(mainErr) + '</div></div>');

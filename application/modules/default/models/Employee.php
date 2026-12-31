@@ -106,7 +106,7 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
         $roleId = null,
         $allowedEmpIds = null,
         $managerEmpId = null,
-        $includeInactive = true
+        $statusFilter = 1
     ) {
         $db = $this->getAdapter();
 
@@ -158,15 +158,18 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
             ->where('e.isactive != 5')
             ->group('e.id');
 
-        if (!$includeInactive) {
-            $select->where('e.isactive = 1');
+        if ($statusFilter === 1 || $statusFilter === 0) {
+            $select->where('e.isactive = ?', (int)$statusFilter);
         }
 
         if ($managerEmpId !== null && (int)$managerEmpId > 0) {
             $select->where('e.reporting_manager_id = ?', (int)$managerEmpId);
         }
-
-        if (is_array($allowedEmpIds) && !empty($allowedEmpIds)) {
+        
+        if (is_array($allowedEmpIds)) {
+            if (empty($allowedEmpIds)) {
+                return ['rows' => [], 'total' => 0];
+            }
             $ids = array_values(array_unique(array_map('intval', $allowedEmpIds)));
             $select->where('e.id IN (?)', $ids);
         }
@@ -268,7 +271,7 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
      * @param int|null    $exParam1
      * @return array
      */
-    public function getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall, $exParam1 = null)
+    public function getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall, $exParam1 = null, $allowedEmpIds = null)
     {
         $db = $this->getAdapter();
         $searchQuery = '';
@@ -281,6 +284,17 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
             'reporting_manager_name' => 'mgr.userfullname',
         ];
 
+        $conditions = [];
+
+        if (is_array($allowedEmpIds)) {
+            if (empty($allowedEmpIds)) {
+                $conditions[] = '1 = 0';
+            } else {
+                $safeIds = implode(',', array_map('intval', $allowedEmpIds));
+                $conditions[] = "e.id IN ($safeIds)";
+            }
+        }
+
         if ($searchData !== '' && $searchData !== 'undefined') {
             $searchValues = json_decode($searchData, true);
             if (is_array($searchValues)) {
@@ -292,22 +306,23 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
 
                     if ($key === 'status_text') {
                         $dbVal = ($val === 'Active') ? 1 : 0;
-                        $searchQuery .= ' e.isactive = ' . (int)$dbVal . ' AND ';
+                        $conditions[] = 'e.isactive = ' . (int)$dbVal;
                     } elseif ($key === 'employment_type_name') {
-                        $searchQuery .= ' e.employment_type_id = ' . (int)$val . ' AND ';
+                        $conditions[] = 'e.employment_type_id = ' . (int)$val;
                     } elseif ($key === 'date_of_joining') {
                         $dbDate = sapp_Global::change_date(urldecode($val), 'database');
-                        $searchQuery .= ' e.date_of_joining = ' . $db->quote($dbDate) . ' AND ';
+                        $conditions[] = 'e.date_of_joining = ' . $db->quote($dbDate);
                     } elseif (isset($allowedSearchCols[$key])) {
                         $colExpr = $allowedSearchCols[$key];
-                        $searchQuery .= " $colExpr LIKE " . $db->quote('%' . $val . '%') . ' AND ';
+                        $conditions[] = "$colExpr LIKE " . $db->quote('%' . $val . '%');
                     }
 
                     $searchArray[$key] = $val;
                 }
-                $searchQuery = rtrim($searchQuery, ' AND ');
             }
         }
+
+        $searchQuery = implode(' AND ', $conditions);
 
         $tableHeaders = [
             'action'                 => 'Action',
@@ -818,6 +833,55 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
         return $out;
     }
 
+    /**
+     * Resolve downward reporting employees via cycle-safe iterative BFS.
+     * Returns an associative map [employee_id => depth_level] (1 = Direct Report).
+     *
+     * @param int  $managerEmpId
+     * @param bool $includeIndirect True for L1+, false for direct L1 reports only
+     * @return array
+     */
+    public function getDownwardReportIds($managerEmpId, $includeIndirect = true)
+    {
+        $rootId = (int)$managerEmpId;
+        if ($rootId <= 0) {
+            return [];
+        }
+
+        $db       = $this->getAdapter();
+        $visited  = [$rootId => true];
+        $result   = [];
+        $frontier = [$rootId];
+        $depth    = 1;
+
+        while (!empty($frontier) && $depth <= 20) {
+            $select = $db->select()
+                ->from($this->_name, ['id'])
+                ->where('reporting_manager_id IN (?)', $frontier)
+                ->where('isactive != 5');
+
+            $children     = $db->fetchCol($select);
+            $nextFrontier = [];
+
+            foreach ($children as $childId) {
+                $cid = (int)$childId;
+                if ($cid > 0 && !isset($visited[$cid])) {
+                    $visited[$cid]  = true;
+                    $result[$cid]   = $depth;
+                    $nextFrontier[] = $cid;
+                }
+            }
+
+            if (!$includeIndirect) {
+                break;
+            }
+            $frontier = $nextFrontier;
+            $depth++;
+        }
+
+        return $result;
+    }
+
     /* =================================================================================
      * GROUP 3: MODIFICATION & PERSISTENCE (Alphabetical)
      * ================================================================================= */
@@ -1217,7 +1281,7 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
             $role_id,
             $allowedIds,
             (!empty($managerid) ? (int)$managerid : null),
-            true
+            null
         );
 
         return $res['rows'];

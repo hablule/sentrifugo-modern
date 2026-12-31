@@ -39,6 +39,9 @@ $menuId      = defined('EMPLOYEE_MENU_ID') ? EMPLOYEE_MENU_ID : 14;
 $canAdd      = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'add') === 'Yes');
 $canEdit     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes');
 $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'view') === 'Yes');
+$isMyTeam    = ($this->empflag === 'myemployees');
+$teamScope   = ($this->teamScope === 'direct') ? 'direct' : 'all';
+$baseRoute   = $isMyTeam ? 'employee/myteam' : 'employee/index';
 ?>
 <link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
 <link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
@@ -69,6 +72,12 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
     <div class="profile-tabs-right-2" style="width: 100% !important; margin-bottom: 12px;">
         <div class="flt_left">
             <div class="view-toggles" style="display: inline-block; vertical-align: middle;">
+                <?php if ($isMyTeam) : ?>
+                    <div class="scope-toggles" style="display:inline-block; vertical-align:middle; margin-left:10px;">
+                        <a href="javascript:void(0);" onclick="toggleTeamScope('all')" class="toggle-btn <?php echo ($teamScope === 'all') ? 'active' : ''; ?>" title="Show Direct and Indirect Reports">All Downward (L1+)</a>
+                        <a href="javascript:void(0);" onclick="toggleTeamScope('direct')" class="toggle-btn <?php echo ($teamScope === 'direct') ? 'active' : ''; ?>" title="Show Direct Reports Only">Direct (L1)</a>
+                    </div>
+                <?php endif; ?>
                 <a href="javascript:void(0);" onclick="toggleEmpView('card')" class="toggle-btn <?php echo ($viewType === 'card') ? 'active' : ''; ?>" title="Card View">
                     <i class="fa fa-th-large"></i>
                 </a>
@@ -78,7 +87,7 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
             </div>
         </div>
 
-        <?php if ($viewType === 'card' && $canAdd) : ?>
+        <?php if ($viewType === 'card' && $canAdd && !$isMyTeam) : ?>
             <div class="flt_right">
                 <div class="actions_div">
                     <a href="<?php echo BASE_URL . 'employee/add'; ?>" class="sprite addrecord">Add Employee</a>
@@ -130,10 +139,21 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
                 </div>
             </div>
 
+            <?php $isactiveFilter = (string)($this->isactiveFilter ?? '1'); ?>
+            <div class="new-form-ui">
+                <div class="division">
+                    <select name="isactive_filter" id="isactive_filter">
+                        <option value="1" <?php echo ($isactiveFilter === '1') ? 'selected' : ''; ?>>Status: Active</option>
+                        <option value="0" <?php echo ($isactiveFilter === '0') ? 'selected' : ''; ?>>Status: Inactive</option>
+                        <option value="all" <?php echo ($isactiveFilter === 'all') ? 'selected' : ''; ?>>Status: All</option>
+                    </select>
+                </div>
+            </div>
+
             <div class="new-form-ui" style="width: initial;">
                 <div class="division">
                     <button onclick="empCardSearch();" type="button" class="actbtn_btn" style="margin: 0;">Search</button>
-                    <button onclick="window.location.href='<?php echo BASE_URL; ?>employee/index/view_type/card';" type="button" class="actbtn_btn reset" style="margin-top: 0;">Clear</button>
+                    <button onclick="window.location.href='<?php echo BASE_URL . $baseRoute . '/view_type/card' . ($isMyTeam ? '/scope/' . $teamScope : ''); ?>';" type="button" class="actbtn_btn reset" style="margin-top: 0;">Clear</button>
                 </div>
             </div>
         </div>
@@ -146,7 +166,7 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
             <?php if (!empty($this->employees)) : ?>
                 <?php echo $this->render('employee/getmoreemployees.ajax.phtml'); ?>
             <?php else : ?>
-                <p class="no-data">No Employees found.</p>
+                <p class="no-data"><?php echo $isMyTeam ? (($teamScope === 'direct') ? 'You have no direct reports.' : 'You have no direct or indirect reports.') : 'No Employees found.'; ?></p>
             <?php endif; ?>
         </div>
 
@@ -167,7 +187,7 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
                 echo $this->grid($this->dataArray[0]);
             } elseif ($this->call !== 'ajaxcall') {
                 echo "<div class='no-data' style='text-align: center; color: #7f8c8d; padding: 30px; border: 1px dashed #ccc; background: #f9f9f9; border-radius: 4px;'>";
-                echo "<i class='fa fa-users' style='font-size: 24px; margin-bottom: 10px;'></i><br>No Employees found.";
+                echo $isMyTeam ? (($teamScope === 'direct') ? 'You have no direct reports.' : 'You have no direct or indirect reports.') : 'No Employees found.';
                 echo '</div>';
             }
             ?>
@@ -193,6 +213,13 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
                 if ($viewLink.length) {
                     var match = $viewLink.attr('href').match(/\/id\/(\d+)/);
                     if (match && match[1]) {
+                        <?php if ($isMyTeam) : ?>
+                            var vHref = $viewLink.attr('href');
+                            if (vHref.indexOf('/context/myteam') === -1) {
+                                $viewLink.attr('href', vHref + '/context/myteam');
+                            }
+                            $tr.find('a[href*="/employee/edit/"], a[onclick*="deleterecord"]').hide();
+                        <?php endif; ?>
                         $tr.find('img').each(function() {
                             var src = $(this).attr('src') || '';
                             if (src.indexOf('uploads/profile') !== -1 || src.indexOf('profile_pic') !== -1 || src.indexOf('default-profile-pic') !== -1) {
@@ -208,7 +235,7 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
             syncGridAvatars();
         });
 
-        <?php if ($viewType === 'card' && $canAdd && $this->call !== 'ajaxcall') : ?>
+        <?php if ($viewType === 'card' && $canAdd && !$isMyTeam && $this->call !== 'ajaxcall') : ?>
             if (typeof AjaxUpload !== 'undefined' && $('#upload_custom_div').length) {
                 new AjaxUpload($('#upload_custom_div'), {
                     action: base_url + '/employee/uploadexcel',
@@ -245,7 +272,11 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
     }
 
     function toggleEmpView(type) {
-        window.location.href = base_url + '/employee/index/view_type/' + type;
+        window.location.href = base_url + '/<?php echo $baseRoute; ?>/view_type/' + type + '<?php echo $isMyTeam ? "/scope/" . $teamScope : ""; ?>';
+    }
+
+    function toggleTeamScope(scope) {
+        window.location.href = base_url + '/employee/myteam/view_type/<?php echo $viewType; ?>/scope/' + scope;
     }
 
     function toggleEmpSearchMode() {
@@ -258,7 +289,9 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
         var sVal = $('#search_val').val();
         var sStr = encodeURIComponent($.trim($('#search_str').val()));
         var rId = $('#role_id').val();
-        var url = base_url + '/employee/index/view_type/card';
+        var active = $('#isactive_filter').val() || '1';
+        var url = base_url + '/<?php echo $baseRoute; ?>/view_type/card<?php echo $isMyTeam ? "/scope/" . $teamScope : ""; ?>';
+        url += '/isactive/' + encodeURIComponent(active);
         if (sVal) url += '/search_val/' + encodeURIComponent(sVal);
         if (sStr && (sVal === 'emp_name' || sVal === 'emp_id')) url += '/search_str/' + sStr;
         if (rId && sVal === 'emp_role') url += '/role_id/' + encodeURIComponent(rId);
@@ -285,6 +318,9 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
                 search_val: '<?php echo $this->escape((string)$this->search_val); ?>',
                 search_str: '<?php echo $this->escape((string)$this->search_str); ?>',
                 role_id: '<?php echo $this->escape((string)$this->role_id); ?>',
+                empflag: '<?php echo $isMyTeam ? "myemployees" : ""; ?>',
+                scope: '<?php echo $this->escape($teamScope); ?>',
+                isactive: '<?php echo $this->escape((string)($this->isactiveFilter ?? '1')); ?>',
                 call: 'ajaxcall'
             },
             success: function(html) {
@@ -524,6 +560,19 @@ $canView     = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $t
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    .emp-depth-badge {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 6px;
+        font-size: 10px;
+        font-weight: 600;
+        color: #1e8b81;
+        background: #e8f4f3;
+        border: 1px solid #b2dfdb;
+        border-radius: 10px;
+        vertical-align: middle;
     }
 
     .view-more-btn {

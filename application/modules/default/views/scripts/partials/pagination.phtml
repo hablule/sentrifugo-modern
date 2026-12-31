@@ -34,10 +34,7 @@ if ($this->pageCount):
 	$controllerName = $request->getRequest()->getControllerName();
 	$actionName = $request->getRequest()->getActionName();
 	$show = 'yes';
-	if($controllerName == 'employee' && $actionName == 'index')
-		$show = 'no';
-	if($controllerName == 'myemployees' && $actionName == 'index')
-		$show = 'no';
+	
 ?>
 		
 	<div class="table-buttons">

@@ -104,6 +104,7 @@ class Default_EmployeeController extends Zend_Controller_Action
             ->addActionContext('getemprequi', 'json')
             ->addActionContext('getempreportingmanagers', 'html')
             ->addActionContext('getindividualempdetails', 'html')
+            ->addActionContext('myprofilesave', 'json')
             ->initContext();
     }
 
@@ -231,8 +232,14 @@ class Default_EmployeeController extends Zend_Controller_Action
 
             if ($viewType === 'card' && $call !== 'ajaxcall') {
                 $limit = defined('LIMIT') ? (int)LIMIT : 20;
-                $includeInactive = ($this->_loginuserRole == SUPERADMINROLE || $this->_loginuserGroup == HR_GROUP || $this->_loginuserGroup == MANAGEMENT_GROUP);
-                $cardRes = $this->_model->getCardDirectory($limit, 0, $searchVal, $searchStr, $roleId, $empids, null, $includeInactive);
+
+                $isactiveParam = (string)$request->getParam('isactive', '1');
+                if (!in_array($isactiveParam, ['1', '0', 'all'], true)) {
+                    $isactiveParam = '1';
+                }
+                $statusFilter = ($isactiveParam === 'all') ? null : (int)$isactiveParam;
+
+                $cardRes = $this->_model->getCardDirectory($limit, 0, $searchVal, $searchStr, $roleId, $empids, null, $statusFilter);
 
                 $this->view->employees      = $cardRes['rows'];
                 $this->view->totalcount     = $cardRes['total'];
@@ -240,6 +247,7 @@ class Default_EmployeeController extends Zend_Controller_Action
                 $this->view->limit          = $limit;
                 $this->view->offset         = $limit;
                 $this->view->remainingcount = max(0, $cardRes['total'] - count($cardRes['rows']));
+                $this->view->isactiveFilter = $isactiveParam;
             }
 
             $roleModel = new Default_Model_Roles();
@@ -292,14 +300,33 @@ class Default_EmployeeController extends Zend_Controller_Action
     public function viewAction()
     {
         $id    = (int)$this->getRequest()->getParam('id', 0);
+
+        $context = trim((string)$this->getRequest()->getParam('context', ''));
+        if ($context === 'myteam') {
+            $downwardMap = $this->_model->getDownwardReportIds($this->_loginEmployeeId, true);
+            if ($id <= 0 || !array_key_exists($id, $downwardMap)) {
+                $this->_helper->flashMessenger->addMessage(['error' => 'You are not authorized to view employees outside your reporting hierarchy.']);
+                $this->_redirect('employee/myteam');
+                return;
+            }
+            $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/employee/myteam';
+            $this->view->backUrl       = BASE_URL . 'employee/myteam';
+            $this->view->teamDepth     = (int)$downwardMap[$id];
+            $this->view->empflag       = 'myemployees';
+        } else {
+            $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/employee';
+            $this->view->backUrl       = BASE_URL . 'employee';
+        }
+
         $forms = $this->_prepareForms($id, true);
+
 
         $this->view->form                 = $forms['empForm'];
         $this->view->personalForm         = $forms['personalForm'];
         $this->view->headerData           = $forms['headerData'];
         $this->view->hasPrimaryAssign     = $forms['hasPrimaryAssign'];
 
-        
+
         $this->view->tabPermissions       = $forms['perms'];
         $this->view->empEmails            = $forms['empEmails'];
         $this->view->empEmergencyContacts = $forms['empEmergencyContacts'];
@@ -313,7 +340,160 @@ class Default_EmployeeController extends Zend_Controller_Action
         $this->view->id             = $id;
         $this->view->controllername = 'employee';
         $this->view->menu_id        = $this->_getMenuId();
+        $this->view->menu_id        = ($context === 'myteam' && defined('MYEMPLOYEES')) ? MYEMPLOYEES : $this->_getMenuId();
         $this->view->activeMenuUrl  = rtrim(BASE_URL, '/') . '/employee';
+    }
+
+    /**
+     * Render the logged-in user's own Employee Profile (read-only or self-edit per ACL).
+     *
+     * @return void
+     */
+    public function myprofileAction()
+    {
+        $empId       = (int)$this->_loginEmployeeId;
+        $myMenuId    = defined('MYDETAILS') ? (int)MYDETAILS : 32;
+        $mode        = trim((string)$this->getRequest()->getParam('mode', 'view'));
+        $canSelfEdit = (sapp_Global::_checkprivileges($myMenuId, $this->_loginuserGroup, $this->_loginuserRole, 'edit') === 'Yes');
+
+        $this->view->activeMenuUrl   = rtrim(BASE_URL, '/') . '/employee/myprofile';
+        $this->view->selfServiceMode = true;
+        $this->view->canSelfEdit     = $canSelfEdit;
+        $this->view->backUrl         = BASE_URL . 'employee/myprofile';
+        $this->view->menu_id         = $myMenuId;
+
+        if ($empId <= 0) {
+            $this->view->noLinkedEmployee = true;
+            $this->view->nodata           = true;
+            $this->render('view');
+            return;
+        }
+
+        $isEdit = ($mode === 'edit' && $canSelfEdit);
+        $forms  = $this->_prepareForms($empId, !$isEdit);
+
+        if ($isEdit) {
+            // Lock HR/system-controlled core fields during self-service edit
+            foreach (['code', 'primary_work_email', 'date_of_joining', 'employment_type_id', 'isactive'] as $locked) {
+                $el = $forms['empForm']->getElement($locked);
+                if ($el) {
+                    $el->setAttrib('disabled', 'disabled');
+                }
+            }
+            $this->_assignPopupPermissions();
+            $this->view->saveUrl          = 'employee/myprofilesave/format/json';
+            $this->view->hasPrimaryAssign = true;
+        }
+
+        $this->view->form         = $forms['empForm'];
+        $this->view->personalForm = $forms['personalForm'];
+        $this->view->headerData   = $forms['headerData'];
+
+        $this->view->hasPrimaryAssign     = $forms['hasPrimaryAssign'];
+        $this->view->tabPermissions       = $forms['perms'];
+        $this->view->empEmails            = $forms['empEmails'];
+        $this->view->empEmergencyContacts = $forms['empEmergencyContacts'];
+        $this->view->empAddresses         = $forms['empAddresses'];
+        $this->view->empPhones            = $forms['empPhones'];
+        $this->view->empDigital           = $forms['empDigital'];
+        $this->view->empLanguages         = $forms['empLanguages'];
+        $this->view->empNationalities     = $forms['empNationalities'];
+        $this->view->empCollections       = $forms['empCollections'];
+
+        $this->view->id           = $empId;
+        $this->view->messages     = $this->_helper->flashMessenger->getMessages();
+
+        $this->render($isEdit ? 'save' : 'view');
+    }
+
+    /**
+     * Render downward reporting hierarchy ("My Team") supporting L1 Direct / L1+ All toggle.
+     *
+     * @return void
+     */
+    public function myteamAction()
+    {
+        $request = $this->getRequest();
+        $session = new Zend_Session_Namespace('myteam_view_pref');
+
+        $requestedView = $request->getParam('view_type');
+        if ($requestedView === 'card' || $requestedView === 'grid') {
+            $session->view_type = $requestedView;
+        }
+        $viewType = $session->view_type ?? 'card';
+
+        $scope = ($request->getParam('scope') === 'direct') ? 'direct' : 'all';
+        $call  = (string)$request->getParam('call', '');
+        if ($call === 'ajaxcall') {
+            $this->_helper->layout->disableLayout();
+            $viewType = 'grid';
+        }
+
+        $downwardMap = $this->_model->getDownwardReportIds($this->_loginEmployeeId, ($scope === 'all'));
+        $allowedIds  = array_keys($downwardMap);
+
+        $searchData    = (string)$request->getParam('searchData', '');
+        $refresh       = (string)$request->getParam('refresh', '');
+        $dashboardcall = $request->getParam('dashboardcall');
+        $page          = (int)$request->getParam('page', 1);
+        $sort          = (string)$request->getParam('sort', 'ASC');
+        $by            = (string)$request->getParam('by', 'userfullname');
+        $perPage       = ($dashboardcall === 'Yes')
+            ? (int)$request->getParam('per_page', DASHBOARD_PERPAGE)
+            : (int)$request->getParam('per_page', PERPAGE);
+
+        if ($refresh === 'refresh') {
+            $sort = 'ASC';
+            $by   = 'userfullname';
+            $page = 1;
+            $searchData = '';
+        }
+
+        $dataTmp = $this->_model->getGrid($sort, $by, $perPage, $page, rtrim($searchData, ','), $call, $dashboardcall, null, $allowedIds);
+
+        $searchVal = $request->getParam('search_val', null);
+        $searchStr = $request->getParam('search_str', null);
+        $roleId    = $request->getParam('role_id', null);
+
+        if ($viewType === 'card' && $call !== 'ajaxcall') {
+            $limit = defined('LIMIT') ? (int)LIMIT : 20;
+
+            $isactiveParam = (string)$request->getParam('isactive', '1');
+            if (!in_array($isactiveParam, ['1', '0', 'all'], true)) {
+                $isactiveParam = '1';
+            }
+            $statusFilter = ($isactiveParam === 'all') ? null : (int)$isactiveParam;
+
+            if (!empty($allowedIds)) {
+                $cardRes = $this->_model->getCardDirectory($limit, 0, $searchVal, $searchStr, $roleId, $allowedIds, null, $statusFilter);
+            } else {
+                $cardRes = ['rows' => [], 'total' => 0];
+            }
+            $this->view->employees      = $cardRes['rows'];
+            $this->view->totalcount     = $cardRes['total'];
+            $this->view->empcount       = count($cardRes['rows']);
+            $this->view->limit          = $limit;
+            $this->view->offset         = $limit;
+            $this->view->remainingcount = max(0, $cardRes['total'] - count($cardRes['rows']));
+            $this->view->isactiveFilter = $isactiveParam;
+        }
+
+        $this->view->roles_arr           = (new Default_Model_Roles())->getRolesList('', false, false);
+        $this->view->popConfigPermission = [];
+        $this->view->viewType            = $viewType;
+        $this->view->empflag             = 'myemployees';
+        $this->view->teamScope           = $scope;
+        $this->view->teamDepthMap        = $downwardMap;
+        $this->view->search_val          = $searchVal;
+        $this->view->search_str          = $searchStr;
+        $this->view->role_id             = $roleId;
+        $this->view->dataArray           = [$dataTmp];
+        $this->view->call                = $call;
+        $this->view->messages            = $this->_helper->flashMessenger->getMessages();
+        $this->view->menu_id             = defined('MYEMPLOYEES') ? (int)MYEMPLOYEES : 34;
+        $this->view->activeMenuUrl       = rtrim(BASE_URL, '/') . '/employee/myteam';
+
+        $this->render('index');
     }
 
     /* =================================================================================
@@ -340,7 +520,7 @@ class Default_EmployeeController extends Zend_Controller_Action
         $this->view->personalForm         = $forms['personalForm'];
         $this->view->headerData           = $forms['headerData'];
         $this->view->hasPrimaryAssign     = $forms['hasPrimaryAssign'];
-        
+
         $this->view->tabPermissions       = $forms['perms'];
         $this->view->empEmails            = $forms['empEmails'];
         $this->view->empEmergencyContacts = $forms['empEmergencyContacts'];
@@ -625,6 +805,142 @@ class Default_EmployeeController extends Zend_Controller_Action
         ]);
     }
 
+    /**
+     * IDOR-proof self-service save endpoint for the logged-in user's own profile.
+     *
+     * @return void
+     */
+    public function myprofilesaveAction()
+    {
+        $request  = $this->getRequest();
+        $myMenuId = defined('MYDETAILS') ? (int)MYDETAILS : 32;
+
+        if (!$request->isPost()) {
+            $this->_helper->json(['result' => 'exception', 'message' => 'Invalid request method.']);
+            return;
+        }
+
+        if (sapp_Global::_checkprivileges($myMenuId, $this->_loginuserGroup, $this->_loginuserRole, 'edit') !== 'Yes') {
+            $this->_helper->json(['result' => 'exception', 'message' => 'You do not have permission to edit your profile.']);
+            return;
+        }
+
+        // Always enforce server-side session employee ID (never trust client POST id)
+        $empId    = (int)$this->_loginEmployeeId;
+        $existing = ($empId > 0) ? $this->_model->getRecordById($empId) : null;
+        if (!$existing) {
+            $this->_helper->json(['result' => 'exception', 'message' => 'No employee profile is linked to your account.']);
+            return;
+        }
+
+        $empForm      = new Default_Form_Employee();
+        $personalForm = new Default_Form_Emppersonaldetail();
+        $this->_populateDropdowns($empForm, $personalForm, $empId);
+        $empForm->removeElement('profileimg');
+
+        $lockedEmpFields = [
+            'code',
+            'primary_work_email',
+            'date_of_joining',
+            'employment_type_id',
+            'current_position_id',
+            'reporting_manager_id',
+            'backgroundchk_status',
+            'date_of_leaving',
+            'modeofentry',
+            'candidatereferredby',
+            'years_exp',
+            'isactive',
+        ];
+        foreach ($lockedEmpFields as $field) {
+            $el = $empForm->getElement($field);
+            if ($el) {
+                $el->setRequired(false)->clearValidators();
+            }
+        }
+        foreach (['primary_language_id', 'primary_nationality_id', 'primary_personal_email'] as $roField) {
+            $el = $personalForm->getElement($roField);
+            if ($el) {
+                $el->setRequired(false)->clearValidators();
+            }
+        }
+
+        $postData = $request->getPost();
+        if (!$empForm->isValid($postData) || !$personalForm->isValid($postData)) {
+            $this->_helper->json(array_merge($empForm->getMessages(), $personalForm->getMessages()));
+            return;
+        }
+
+        // Optional secure photo upload (outside web root)
+        $profileImgName = $existing['profileimg'] ?? null;
+        if (isset($_FILES['profileimg']) && $_FILES['profileimg']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $fileInfo = $_FILES['profileimg'];
+            $ext      = strtolower(pathinfo((string)$fileInfo['name'], PATHINFO_EXTENSION));
+            if ($fileInfo['error'] !== UPLOAD_ERR_OK || (int)$fileInfo['size'] > 2097152 || !in_array($ext, ['jpg', 'jpeg', 'png', 'gif'], true)) {
+                $this->_helper->json(['profileimg' => ['invalidFile' => 'Invalid profile photo (max 2MB; jpg, jpeg, png, gif only).']]);
+                return;
+            }
+            $uploadDir = defined('SECURE_AVATAR_PATH') ? SECURE_AVATAR_PATH : (DATA_PATH . '/uploads/profile');
+            if (!is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0777, true);
+            }
+            $safeName = 'emp_' . $empId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+            if (is_writable($uploadDir) && is_uploaded_file($fileInfo['tmp_name']) && move_uploaded_file($fileInfo['tmp_name'], $uploadDir . DIRECTORY_SEPARATOR . $safeName)) {
+                $profileImgName = $safeName;
+            }
+        }
+
+        $db        = Zend_Db_Table::getDefaultAdapter();
+        $startedTx = !$db->getConnection()->inTransaction();
+        if ($startedTx) {
+            $db->beginTransaction();
+        }
+
+        try {
+            $titleRaw  = trim((string)$request->getParam('title_id', ''));
+            $middleRaw = trim((string)$request->getParam('middlename', ''));
+            $descRaw   = trim((string)$request->getParam('description', ''));
+
+            $empData = [
+                'title_id'   => ($titleRaw !== '' && (int)$titleRaw > 0) ? (int)$titleRaw : null,
+                'firstname'  => trim((string)$request->getParam('firstname', '')),
+                'middlename' => ($middleRaw !== '') ? $middleRaw : null,
+                'lastname'   => trim((string)$request->getParam('lastname', '')),
+                'profileimg' => $profileImgName,
+                'description' => ($descRaw !== '') ? $descRaw : null,
+            ];
+            $this->_model->saveRecord($empData, $empId);
+
+            $dobRaw  = trim((string)$request->getParam('dob', ''));
+            $cdobRaw = trim((string)$request->getParam('celebrated_dob', ''));
+            $this->_personalModel->saveByEmployeeId($empId, [
+                'dob'              => ($dobRaw !== '') ? $dobRaw : null,
+                'celebrated_dob'   => ($cdobRaw !== '') ? $cdobRaw : null,
+                'gender_id'        => $this->_nullableInt($request->getParam('gender_id')),
+                'maritalstatus_id' => $this->_nullableInt($request->getParam('maritalstatus_id')),
+                'bloodgroup_id'    => $this->_nullableInt($request->getParam('bloodgroup_id')),
+                'ethniccode_id'    => $this->_nullableInt($request->getParam('ethniccode_id')),
+                'racecode_id'      => $this->_nullableInt($request->getParam('racecode_id')),
+                'religion_id'      => $this->_nullableInt($request->getParam('religion_id')),
+                'isactive'         => 1,
+            ]);
+
+            sapp_Global::logManager($myMenuId, 2, $this->_loginUserId, $empId);
+            if ($startedTx) {
+                $db->commit();
+            }
+
+            $this->_helper->flashMessenger->addMessage(['success' => 'Your profile has been updated successfully.']);
+            $this->_helper->json(['result' => 'saved', 'nomessage' => 'yes', 'redirect' => BASE_URL . 'employee/myprofile']);
+        } catch (\Throwable $e) {
+            if ($startedTx && $db->getConnection()->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('MyProfile Save Error: ' . $e->getMessage());
+            $this->_helper->json(['result' => 'exception', 'message' => 'System error occurred while updating your profile.']);
+        }
+    }
+
     /* =================================================================================
      * GROUP 4: REMOVAL & STATUS (Alphabetical)
      * ================================================================================= */
@@ -774,9 +1090,9 @@ class Default_EmployeeController extends Zend_Controller_Action
 
         $this->view->form                 = $forms['empForm'];
         $this->view->personalForm         = $forms['personalForm'];
-        $this->view->headerData           = $forms['headerData'];  
-        $this->view->hasPrimaryAssign     = $forms['hasPrimaryAssign'];      
-        
+        $this->view->headerData           = $forms['headerData'];
+        $this->view->hasPrimaryAssign     = $forms['hasPrimaryAssign'];
+
         $this->view->tabPermissions       = $forms['perms'];
         $this->view->empEmails            = $forms['empEmails'];
         $this->view->empEmergencyContacts = $forms['empEmergencyContacts'];
@@ -867,13 +1183,28 @@ class Default_EmployeeController extends Zend_Controller_Action
         $searchStr      = $request->getParam('search_str', null);
         $roleId         = $request->getParam('role_id', null);
         $empflag        = $request->getParam('empflag', null);
+        $scope          = ($request->getParam('scope') === 'direct') ? 'direct' : 'all';
 
         $access = Zend_Session::namespaceGet('access_control');
         $empids = !empty($access['empids']) ? array_filter(array_map('intval', explode(',', (string)$access['empids']))) : null;
-        $includeInactive = ($this->_loginuserRole == SUPERADMINROLE || $this->_loginuserGroup == HR_GROUP || $this->_loginuserGroup == MANAGEMENT_GROUP);
-        $managerEmpId    = ($empflag === 'myemployees') ? $this->_loginEmployeeId : null;
 
-        $cardRes = $this->_model->getCardDirectory($limit, $offset, $searchVal, $searchStr, $roleId, $empids, $managerEmpId, $includeInactive);
+        $isactiveParam = (string)$request->getParam('isactive', '1');
+        if (!in_array($isactiveParam, ['1', '0', 'all'], true)) {
+            $isactiveParam = '1';
+        }
+        $statusFilter = ($isactiveParam === 'all') ? null : (int)$isactiveParam;
+
+        $downwardMap     = [];
+
+        if ($empflag === 'myemployees') {
+            $downwardMap     = $this->_model->getDownwardReportIds($this->_loginEmployeeId, ($scope === 'all'));
+            $allowedIds      = array_keys($downwardMap);
+            $cardRes         = !empty($allowedIds)
+                ? $this->_model->getCardDirectory($limit, $offset, $searchVal, $searchStr, $roleId, $allowedIds, null, $statusFilter)
+                : ['rows' => [], 'total' => 0];
+        } else {
+            $cardRes = $this->_model->getCardDirectory($limit, $offset, $searchVal, $searchStr, $roleId, $empids, null, $statusFilter);
+        }
 
         $this->view->employees      = $cardRes['rows'];
         $this->view->dataArray      = [$cardRes['rows']];
@@ -883,6 +1214,7 @@ class Default_EmployeeController extends Zend_Controller_Action
         $this->view->inc_offset     = $offset + $limit;
         $this->view->remainingcount = max(0, $countRemaining - count($cardRes['rows']));
         $this->view->empflag        = $empflag;
+        $this->view->teamDepthMap   = $downwardMap;
 
         echo $this->view->render('employee/getmoreemployees.ajax.phtml');
     }
@@ -1023,7 +1355,7 @@ class Default_EmployeeController extends Zend_Controller_Action
                 $empForm->getElement('submit')->setLabel('Update Profile');
 
 
-                $perms = $this->_resolveTabPermissions();                
+                $perms = $this->_resolveTabPermissions();
                 $empEmails            = !empty($perms['empemail']['view']) ? (new Default_Model_Empemail())->getByEmployee((int)$id, false) : [];
                 $empEmergencyContacts = !empty($perms['empemergencycontact']['view']) ? (new Default_Model_Empemergencycontact())->getByEmployee((int)$id, false) : [];
                 $empAddresses         = !empty($perms['address']['view']) ? $this->_model->getAddressesByEmployee((int)$id) : [];

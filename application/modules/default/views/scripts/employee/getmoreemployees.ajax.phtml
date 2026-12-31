@@ -24,7 +24,7 @@
  * Employee Card View Partial
  *
  * Renders isolated `.emp-card` fragments for initial directory load and AJAX pagination.
- * Streams avatars via ACL-protected `employee/avatar/id/[id]` (ADR-08).
+ * Streams avatars via ACL-protected `employee/avatar/id/[id]`.
  *
  * @category   Application
  * @package    Default
@@ -34,15 +34,20 @@
  * @version    Sentrifugo-Modern v4.0
  */
 
-$menuId  = ($this->empflag === 'myemployees' && defined('MYEMPLOYEES')) ? MYEMPLOYEES : (defined('EMPLOYEE_MENU_ID') ? EMPLOYEE_MENU_ID : 14);
-$canView = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'view') === 'Yes');
-$canEdit = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes');
-$rows    = $this->employees ?? [];
+$isMyTeam = ($this->empflag === 'myemployees');
+$menuId   = ($isMyTeam && defined('MYEMPLOYEES')) ? MYEMPLOYEES : (defined('EMPLOYEE_MENU_ID') ? EMPLOYEE_MENU_ID : 14);
+$canView  = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'view') === 'Yes');
+$canEdit  = (!$isMyTeam && sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes');
+$rows     = $this->employees ?? [];
+$depthMap = is_array($this->teamDepthMap) ? $this->teamDepthMap : [];
 ?>
 <?php if (!empty($rows)) : ?>
     <?php foreach ($rows as $emp) :
         $empId      = (int)$emp['id'];
         $avatarUrl  = BASE_URL . 'employee/avatar/id/' . $empId;
+        $viewUrl    = $isMyTeam ? (BASE_URL . 'employee/view/id/' . $empId . '/context/myteam') : (BASE_URL . 'employee/view/id/' . $empId);
+        $depth      = ($isMyTeam && isset($depthMap[$empId])) ? (int)$depthMap[$empId] : 0;
+        $depthLabel = ($depth === 1) ? 'L1 Direct' : (($depth > 1) ? ('L' . $depth) : '');
         $position   = !empty($emp['position_name']) ? $emp['position_name'] : (!empty($emp['jobtitle_name']) ? $emp['jobtitle_name'] : 'Position Unassigned');
         $orgUnit    = !empty($emp['org_unit_name']) ? $emp['org_unit_name'] : (!empty($emp['department_name']) ? $emp['department_name'] : 'Org Unit Unassigned');
         $joining    = !empty($emp['date_of_joining']) ? sapp_Global::change_date($emp['date_of_joining'], 'view') : '-';
@@ -56,6 +61,12 @@ $rows    = $this->employees ?? [];
                 <div class="emp-card-meta">
                     <div class="emp-card-name" title="<?php echo $this->escape($emp['userfullname']); ?>">
                         <?php echo $this->escape($emp['userfullname']); ?>
+                        <?php if ($depthLabel !== '') : ?>
+                            <span class="emp-depth-badge"><?php echo $this->escape($depthLabel); ?></span>
+                        <?php endif; ?>
+                        <?php if ((int)$emp['isactive'] === 0) : ?>
+                            <span style="display:inline-block; margin-left:4px; padding:1px 6px; font-size:10px; font-weight:600; color:#c62828; background:#ffebee; border:1px solid #ffcdd2; border-radius:10px; vertical-align:middle;">Inactive</span>
+                        <?php endif; ?>
                     </div>
                     <div class="emp-card-position" title="<?php echo $this->escape($position); ?>">
                         <?php echo $this->escape($position); ?>
@@ -70,7 +81,7 @@ $rows    = $this->employees ?? [];
                     </a>
                     <ul id="empCardMenu-<?php echo $empId; ?>" class="emp-card-dropdown">
                         <?php if ($canView) : ?>
-                            <li><a href="<?php echo BASE_URL . 'employee/view/id/' . $empId; ?>"><i class="fa fa-eye"></i> View</a></li>
+                            <li><a href="<?php echo $viewUrl; ?>"><i class="fa fa-eye"></i> View</a></li>
                         <?php endif; ?>
                         <?php if ($canEdit) : ?>
                             <li><a href="<?php echo BASE_URL . 'employee/edit/id/' . $empId; ?>"><i class="fa fa-edit"></i> Edit</a></li>
@@ -78,7 +89,7 @@ $rows    = $this->employees ?? [];
                     </ul>
                 </div>
             </div>
-            <a href="<?php echo BASE_URL . 'employee/view/id/' . $empId; ?>" class="emp-card-body-link">
+            <a href="<?php echo $viewUrl; ?>" class="emp-card-body-link">
                 <div class="emp-card-body">
                     <ul>
                         <li title="Employee Code: <?php echo $this->escape($emp['code'] ?: ('#' . $empId)); ?>">
