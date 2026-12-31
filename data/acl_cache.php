@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-12-29 15:05:58 GMT
+ * Generated on: 2026-12-31 20:10:56 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -767,7 +767,12 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'myprofileaction' => true,
+        'myprofilesaveaction' => true,
+        'myteamaction' => true,
         'saveaction' => true,
+        'unlinkaddressaction' => true,
+        'unlinkphoneaction' => true,
         'uploadexcelaction' => true,
         'viewaction' => true,
       ),
@@ -1268,24 +1273,6 @@ return array (
         'addmoduleaction' => true,
         'createaction' => true,
       ),
-      'myemployees' => 
-      array (
-        'additionaldetailsviewaction' => true,
-        'comviewaction' => true,
-        'docviewaction' => true,
-        'downloadreportaction' => true,
-        'eduviewaction' => true,
-        'employeereportaction' => true,
-        'exportemployeereportaction' => true,
-        'expviewaction' => true,
-        'getempreportdataaction' => true,
-        'indexaction' => true,
-        'jobhistoryviewaction' => true,
-        'perviewaction' => true,
-        'skillsviewaction' => true,
-        'trainingviewaction' => true,
-        'viewaction' => true,
-      ),
       'myincident' => 
       array (
         'editaction' => true,
@@ -1650,8 +1637,11 @@ return array (
       array (
         'addaction' => true,
         'addpopupaction' => true,
+        'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'religion' => 
@@ -2860,7 +2850,12 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'myprofileaction' => true,
+        'myprofilesaveaction' => true,
+        'myteamaction' => true,
         'saveaction' => true,
+        'unlinkaddressaction' => true,
+        'unlinkphoneaction' => true,
         'viewaction' => true,
       ),
       'employeeleavetypes' => 
@@ -3199,35 +3194,6 @@ return array (
       array (
         'addmoduleaction' => true,
         'createaction' => true,
-      ),
-      'myemployees' => 
-      array (
-        'addaction' => true,
-        'additionaldetailseditaction' => true,
-        'additionaldetailsviewaction' => true,
-        'comeditaction' => true,
-        'comviewaction' => true,
-        'doceditaction' => true,
-        'docviewaction' => true,
-        'downloadreportaction' => true,
-        'editaction' => true,
-        'edueditaction' => true,
-        'eduviewaction' => true,
-        'employeereportaction' => true,
-        'expeditaction' => true,
-        'exportemployeereportaction' => true,
-        'expviewaction' => true,
-        'getempreportdataaction' => true,
-        'indexaction' => true,
-        'jobhistoryeditaction' => true,
-        'jobhistoryviewaction' => true,
-        'pereditaction' => true,
-        'perviewaction' => true,
-        'skillseditaction' => true,
-        'skillsviewaction' => true,
-        'trainingeditaction' => true,
-        'trainingviewaction' => true,
-        'viewaction' => true,
       ),
       'myincident' => 
       array (
@@ -4037,7 +4003,12 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'myprofileaction' => true,
+        'myprofilesaveaction' => true,
+        'myteamaction' => true,
         'saveaction' => true,
+        'unlinkaddressaction' => true,
+        'unlinkphoneaction' => true,
         'viewaction' => true,
       ),
       'feedforwardemployee' => 
@@ -4723,7 +4694,12 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'myprofileaction' => true,
+        'myprofilesaveaction' => true,
+        'myteamaction' => true,
         'saveaction' => true,
+        'unlinkaddressaction' => true,
+        'unlinkphoneaction' => true,
         'viewaction' => true,
       ),
       'employeeleavetypes' => 
@@ -4870,39 +4846,6 @@ return array (
       'menuredirector' => 
       array (
         'indexaction' => true,
-      ),
-      'mydetails' => 
-      array (
-        'additionaldetailseditaction' => true,
-        'addressdetailsaction' => true,
-        'assetdetailsviewaction' => true,
-        'communicationdetailsviewaction' => true,
-        'creditcardaction' => true,
-        'creditcarddetailsviewaction' => true,
-        'deleteaction' => true,
-        'disabilitydetailsviewaction' => true,
-        'indexaction' => true,
-        'personaldetailsviewaction' => true,
-        'visadetailsviewaction' => true,
-        'workeligibilitydetailsviewaction' => true,
-      ),
-      'myemployees' => 
-      array (
-        'additionaldetailsviewaction' => true,
-        'comviewaction' => true,
-        'docviewaction' => true,
-        'downloadreportaction' => true,
-        'eduviewaction' => true,
-        'employeereportaction' => true,
-        'exportemployeereportaction' => true,
-        'expviewaction' => true,
-        'getempreportdataaction' => true,
-        'indexaction' => true,
-        'jobhistoryviewaction' => true,
-        'perviewaction' => true,
-        'skillsviewaction' => true,
-        'trainingviewaction' => true,
-        'viewaction' => true,
       ),
       'myincident' => 
       array (
@@ -5319,7 +5262,12 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'myprofileaction' => true,
+        'myprofilesaveaction' => true,
+        'myteamaction' => true,
         'saveaction' => true,
+        'unlinkaddressaction' => true,
+        'unlinkphoneaction' => true,
         'viewaction' => true,
       ),
       'index' => 
@@ -5374,24 +5322,6 @@ return array (
       'menuredirector' => 
       array (
         'indexaction' => true,
-      ),
-      'myemployees' => 
-      array (
-        'additionaldetailsviewaction' => true,
-        'comviewaction' => true,
-        'docviewaction' => true,
-        'downloadreportaction' => true,
-        'eduviewaction' => true,
-        'employeereportaction' => true,
-        'exportemployeereportaction' => true,
-        'expviewaction' => true,
-        'getempreportdataaction' => true,
-        'indexaction' => true,
-        'jobhistoryviewaction' => true,
-        'perviewaction' => true,
-        'skillsviewaction' => true,
-        'trainingviewaction' => true,
-        'viewaction' => true,
       ),
       'paassessment' => 
       array (
@@ -5785,7 +5715,12 @@ return array (
         'indexaction' => true,
         'listviewaction' => true,
         'makeactiveinactiveaction' => true,
+        'myprofileaction' => true,
+        'myprofilesaveaction' => true,
+        'myteamaction' => true,
         'saveaction' => true,
+        'unlinkaddressaction' => true,
+        'unlinkphoneaction' => true,
         'uploadexcelaction' => true,
         'viewaction' => true,
       ),
@@ -5842,25 +5777,6 @@ return array (
       array (
         'indexaction' => true,
       ),
-      'myemployees' => 
-      array (
-        'additionaldetailsviewaction' => true,
-        'comviewaction' => true,
-        'docviewaction' => true,
-        'downloadreportaction' => true,
-        'eduviewaction' => true,
-        'employeereportaction' => true,
-        'emprptpdfaction' => true,
-        'exportemployeereportaction' => true,
-        'expviewaction' => true,
-        'getempreportdataaction' => true,
-        'indexaction' => true,
-        'jobhistoryviewaction' => true,
-        'perviewaction' => true,
-        'skillsviewaction' => true,
-        'trainingviewaction' => true,
-        'viewaction' => true,
-      ),
       'myincident' => 
       array (
         'editaction' => true,
@@ -5883,6 +5799,11 @@ return array (
       array (
         'editaction' => true,
         'getcandidatesaction' => true,
+        'indexaction' => true,
+        'viewaction' => true,
+      ),
+      'team' => 
+      array (
         'indexaction' => true,
         'viewaction' => true,
       ),
