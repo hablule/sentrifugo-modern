@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2026-12-31 20:10:56 GMT
+ * Generated on: 2027-01-01 00:32:43 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -1988,10 +1988,12 @@ return array (
       'user' => 
       array (
         'addaction' => true,
+        'addpopupaction' => true,
         'deleteaction' => true,
         'editaction' => true,
         'getmoreusersaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
         'saveaction' => true,
         'viewaction' => true,
       ),
@@ -2010,7 +2012,6 @@ return array (
         'adduserrolepopupaction' => true,
         'deleteaction' => true,
         'editaction' => true,
-        'getlatestusersaction' => true,
         'getmoreuserrolesaction' => true,
         'indexaction' => true,
         'makeactiveinactiveaction' => true,
@@ -3593,9 +3594,11 @@ return array (
       'user' => 
       array (
         'addaction' => true,
+        'addpopupaction' => true,
         'editaction' => true,
         'getmoreusersaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
         'saveaction' => true,
         'viewaction' => true,
       ),
@@ -5006,9 +5009,11 @@ return array (
       'user' => 
       array (
         'addaction' => true,
+        'addpopupaction' => true,
         'editaction' => true,
         'getmoreusersaction' => true,
         'indexaction' => true,
+        'makeactiveinactiveaction' => true,
         'saveaction' => true,
         'viewaction' => true,
       ),
