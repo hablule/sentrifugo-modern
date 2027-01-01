@@ -1,4 +1,4 @@
-# Single Source of Truth (SSOT) v7.1.0
+# Single Source of Truth (SSOT) v7.1.1
 
 This is the Complete and Latest Single Source of Truth (SSOT) for Sentrifugo-Modern 4.0 development, refactoring, and AI context injection.
 
@@ -188,6 +188,7 @@ All classes must adhere to the following structure:
     * It must delegate the actual saving and cascading path updates directly to the Model's recursive sync method (`$this->_model->updateNavPath($id, $path)` and `$this->_model->updateOrderPath($id, $path)`) within the main database transaction block.
 18. **Strict User vs. Employee ID Resolution**: Controllers **MUST** explicitly differentiate between a User ID (`main_user.id`, which controls login access) and an Employee ID (`main_employee.id`, which defines position in the org chart).
     * **Rule**: Any controller filtering data based on organizational hierarchy (e.g., "Show me assessments where I am the evaluator") **MUST** fetch the Employee ID via the `Default_Model_Users::getEmpFromUser()` method during `init()` and pass the Employee ID to the Model. Passing the User ID into HR hierarchy queries will result in catastrophic data misalignment.
+19. **Grid "+ Add" Dual-Purpose `editAction()` Guard**: Sentrifugo's `Zend_View_Helper_Grid` routes the `+ Add` toolbar button to `/<controller>/edit` with no `id` parameter (`id = 0`), rather than `/<controller>/add`. Therefore, `editAction()` **MUST** only trigger a "record not found" redirect when `$id > 0` and `getRecordById($id)` returns empty. When `$id === 0`, `editAction()` must prepare an empty form (`_prepareForm(null, false)`) and render `save`.
 
 ---
 
