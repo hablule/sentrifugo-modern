@@ -1150,20 +1150,7 @@ class Zend_View_Helper_Grid extends Zend_View_Helper_Abstract
 									</div>'];
 			}
 
-			if ($dataArray['objectname'] == 'schedule') {
-				$auth = Zend_Auth::getInstance();
-				if ($auth->hasIdentity()) {
-					$loginUserId = $auth->getStorage()->read()->id;
-					$loginuserGroup = $auth->getStorage()->read()->group_id;
-					$loginuserRole = $auth->getStorage()->read()->emprole;
-				}
-
-				$extra['action'] = ['name' => 'edit', 'value' => '<div class="grid-action-align">
-							
-								' . ((in_array('view', $actions_arr) ? $checkbox : '')) . '
-
-							</div>'];
-			}
+			
 
 			if ($dataArray['objectname'] == 'report') {
 
