@@ -186,7 +186,7 @@ All classes must adhere to the following structure:
     * The Controller must retrieve the parent's record to fetch its `nav_ids`/`order_path` string.
     * It must assemble the initial child path (defaulting to `,current_id` in case of `nav_ids` and padded `menuOrder` for `order_path`, if it is a top-level root node).
     * It must delegate the actual saving and cascading path updates directly to the Model's recursive sync method (`$this->_model->updateNavPath($id, $path)` and `$this->_model->updateOrderPath($id, $path)`) within the main database transaction block.
-18. **Strict User vs. Employee ID Resolution**: Controllers **MUST** explicitly differentiate between a User ID (`main_users.id`, which controls login access) and an Employee ID (`main_employee.id`, which defines position in the org chart).
+18. **Strict User vs. Employee ID Resolution**: Controllers **MUST** explicitly differentiate between a User ID (`main_user.id`, which controls login access) and an Employee ID (`main_employee.id`, which defines position in the org chart).
     * **Rule**: Any controller filtering data based on organizational hierarchy (e.g., "Show me assessments where I am the evaluator") **MUST** fetch the Employee ID via the `Default_Model_Users::getEmpFromUser()` method during `init()` and pass the Employee ID to the Model. Passing the User ID into HR hierarchy queries will result in catastrophic data misalignment.
 
 ---

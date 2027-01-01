@@ -84,7 +84,7 @@ class Default_IndexController extends Zend_Controller_Action
 		}
 	}
 
-	
+
 
 	public function signinAction()
 	{
@@ -113,214 +113,214 @@ class Default_IndexController extends Zend_Controller_Action
 	 */
 	public function loginpopupsaveAction()
 	{
-		try {				
-		
-				$emailParam = $this->getRequest()->getParam('username');
-				$opt = [
-					'custom' => [
-						'timeout' => $this->_options['auth']['timeout']
-					]
-				];
-				$options = [];
-				$options['username'] = $this->getRequest()->getParam('username');
-				$options['user_password'] = $this->getRequest()->getParam('password');
+		try {
 
-				$usersModel = new Default_Model_Users();
-				$userData = $usersModel->isActiveUser($options['username']);
-				//die(json_encode($userData));
-				$check = 0;
+			$emailParam = $this->getRequest()->getParam('username');
+			$opt = [
+				'custom' => [
+					'timeout' => $this->_options['auth']['timeout']
+				]
+			];
+			$options = [];
+			$options['username'] = $this->getRequest()->getParam('username');
+			$options['user_password'] = $this->getRequest()->getParam('password');
 
-				foreach ($userData as $user) {
-					$check = ($user['count'] != 0) ? 1 : 0;
+			$usersModel = new Default_Model_Users();
+			$userData = $usersModel->isActiveUser($options['username']);
+			//die(json_encode($userData));
+			$check = 0;
+
+			foreach ($userData as $user) {
+				$check = ($user['count'] != 0) ? 1 : 0;
+			}
+
+			if (!$check) {
+
+				$userStatusArr = $usersModel->getActiveStatus($options['username']);
+				if (!empty($userStatusArr)) {
+					$userStatus = $userStatusArr[0]['status'];
+					$islockaccount = $userStatusArr[0]['isaccountlock'];
+					if ($userStatus == 0)
+						$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee has been inactivated from the organization.");
+					else if ($userStatus == 2)
+						$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee has resigned from the organization.");
+					else if ($userStatus == 3)
+						$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee has left the organization.");
+					else if ($userStatus == 4)
+						$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee has been suspended from the organization.");
+					else if ($userStatus == 5)
+						$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee deleted.");
+					else if ($islockaccount == 1)
+						$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee has been locked.");
+					else
+						$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Not a valid employee.");
+				} else {
+					$this->_helper->getHelper("FlashMessenger")->addMessage("The username or password you entered is incorrect.");
 				}
 
-				if (!$check) {
+				$this->_redirect('index');
+			}
 
-					$userStatusArr = $usersModel->getActiveStatus($options['username']);
-					if (!empty($userStatusArr)) {
-						$userStatus = $userStatusArr[0]['status'];
-						$islockaccount = $userStatusArr[0]['isaccountlock'];
-						if ($userStatus == 0)
-							$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee has been inactivated from the organization.");
-						else if ($userStatus == 2)
-							$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee has resigned from the organization.");
-						else if ($userStatus == 3)
-							$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee has left the organization.");
-						else if ($userStatus == 4)
-							$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee has been suspended from the organization.");
-						else if ($userStatus == 5)
-							$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee deleted.");
-						else if ($islockaccount == 1)
-							$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Employee has been locked.");
-						else
-							$this->_helper->getHelper("FlashMessenger")->addMessage("Login failed. Not a valid employee.");
-					} else {
-						$this->_helper->getHelper("FlashMessenger")->addMessage("The username or password you entered is incorrect.");
-					}
+			/**
+			 * 	Start - To check if employee date of joining is greater than current date.
+			 */
 
+			$userDateOfJoining = $usersModel->getUserDateOfJoining($options['username']);
+
+			if (!empty($userDateOfJoining)) {
+				if (!$userDateOfJoining[0]['doj']) {
+					$this->_helper->getHelper("FlashMessenger")->addMessage("You will be able to login on or after " . sapp_Global::change_date($userDateOfJoining[0]['date_of_joining'], 'view'));
 					$this->_redirect('index');
 				}
+			}
+			/**
+			 * End
+			 */
+			//die(Zend_Debug::dump($userStatusArr));
 
-				/**
-				 * 	Start - To check if employee date of joining is greater than current date.
-				 */
+			$admin_data = $usersModel->returnuser($options['username']);
 
-				$userDateOfJoining = $usersModel->getUserDateOfJoining($options['username']);
+			$auth = Zend_Auth::getInstance();
 
-				if (!empty($userDateOfJoining)) {
-					if (!$userDateOfJoining[0]['doj']) {
-						$this->_helper->getHelper("FlashMessenger")->addMessage("You will be able to login on or after " . sapp_Global::change_date($userDateOfJoining[0]['date_of_joining'], 'view'));
-						$this->_redirect('index');
-					}
-				}
-				/**
-				 * End
-				 */
-				//die(Zend_Debug::dump($userStatusArr));
+			$db = $this->getInvokeArg('bootstrap')->getResource('db');
 
-				$admin_data = $usersModel->returnuser($options['username']);
+			$user = new Default_Model_Users($db);
 
-				$auth = Zend_Auth::getInstance();
+			$username = sapp_Global::escapeString($options['username']);
+			$authAdapter = null;
+			$result = null;
 
-				$db = $this->getInvokeArg('bootstrap')->getResource('db');
+			// Determine if the user is flagged strictly for primary LDAP
+			$isPrimaryLdapUser = $user->isLdapUser($username);
+			$hasLdapOption     = $user->hasLdapOption($username);
 
-				$user = new Default_Model_Users($db);
+			if ($isPrimaryLdapUser || $hasLdapOption) {
+				$options['ldap'] = $this->_options['ldap'];
+				$authAdapter = Login_Auth::_getAdapter('ldap', $options);
 
-				$username = sapp_Global::escapeString($options['username']);
-				$authAdapter = null;
-				$result = null;
+				$result = $auth->authenticate($authAdapter);
+			}
 
-				// Determine if the user is flagged strictly for primary LDAP
-				$isPrimaryLdapUser = $user->isLdapUser($username);
-				$hasLdapOption     = $user->hasLdapOption($username);
-				
-				if ($isPrimaryLdapUser || $hasLdapOption) {
-					$options['ldap'] = $this->_options['ldap'];
-					$authAdapter = Login_Auth::_getAdapter('ldap', $options);
-					
-					$result = $auth->authenticate($authAdapter);					
-				}
+			if ($result === null || (!$result->isValid() && !$isPrimaryLdapUser)) {
 
-				if ($result === null || (!$result->isValid() && !$isPrimaryLdapUser)) {	
+				// continue to DB auth
+				$options['db'] = $db;
+				$options['salt'] = $this->_options['auth']['salt'];
+				if ($isemail = filter_var($options['username'], FILTER_VALIDATE_EMAIL))
+					$authAdapter = Login_Auth::_getAdapter('email', $options);
+				else
+					$authAdapter = Login_Auth::_getAdapter('db', $options);
+				$result = $auth->authenticate($authAdapter);
+			}
 
-					// continue to DB auth
-					$options['db']= $db;
-					$options['salt']= $this->_options['auth']['salt'];
-					if($isemail = filter_var( $options['username'], FILTER_VALIDATE_EMAIL ))
-						$authAdapter= Login_Auth::_getAdapter('email', $options);
-					else
-						$authAdapter= Login_Auth::_getAdapter('db', $options);
-					$result = $auth->authenticate($authAdapter);
-				}
 
-				
-				if ($result->isValid()) {
+			if ($result->isValid()) {
 
-					$admin_data = $usersModel->getUserObject($options['username']);
-					$auth->getStorage()->write($admin_data);
-					$storage = $auth->getStorage()->read();
-					/***
+				$admin_data = $usersModel->getUserObject($options['username']);
+				$auth->getStorage()->write($admin_data);
+				$storage = $auth->getStorage()->read();
+				/***
 						Start - Session for time management role.
-					**/
+				 **/
 
-					
-					$tmRole = $usersModel->getUserTimemanagementRole($storage->id);
-					
-					$timeManagementRole = new Zend_Session_Namespace('tm_role');
-					if (empty($timeManagementRole->tmrole)) {
-						$timeManagementRole->tmrole = $tmRole;
-					}
-				
-					/***
+
+				$tmRole = $usersModel->getUserTimemanagementRole($storage->id);
+
+				$timeManagementRole = new Zend_Session_Namespace('tm_role');
+				if (empty($timeManagementRole->tmrole)) {
+					$timeManagementRole->tmrole = $tmRole;
+				}
+
+				/***
 						End - Session for time management role.
-					**/
-					$dataTmp = [];
+				 **/
+				$dataTmp = [];
 
-					$dataTmp['id'] = $storage->id ?: 0;
-					$dataTmp['emprole'] = $storage->emprole ?: 0;
-					$dataTmp['group_id'] = $storage->group_id ?: 0;
-					$dataTmp['username'] = $storage->username ?: 0;
-					$dataTmp['emailaddress'] = $storage->emailaddress ?: '';
-					$dataTmp['userfullname'] = $storage->userfullname ?: '';
-					$dataTmp['logindatetime'] = gmdate("Y-m-d H:i:s");
+				$dataTmp['id'] = $storage->id ?: 0;
+				$dataTmp['emprole'] = $storage->emprole ?: 0;
+				$dataTmp['group_id'] = $storage->group_id ?: 0;
+				$dataTmp['username'] = $storage->username ?: 0;
+				$dataTmp['emailaddress'] = $storage->emailaddress ?: '';
+				$dataTmp['userfullname'] = $storage->userfullname ?: '';
+				$dataTmp['logindatetime'] = gmdate("Y-m-d H:i:s");
 
-					if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR'] != '') {
-						$ip_address = $_SERVER['HTTP_X_FORWARDED_FOR'];
-					} else {
-						$ip_address = $_SERVER['REMOTE_ADDR'];
+				if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR'] != '') {
+					$ip_address = $_SERVER['HTTP_X_FORWARDED_FOR'];
+				} else {
+					$ip_address = $_SERVER['REMOTE_ADDR'];
+				}
+				if ($ip_address == '::1') {
+					$ip_address = '127.0.0.1';
+				}
+				$dataTmp['empipaddress'] = $ip_address;
+				$dataTmp['profileimg'] = $storage->profileimg ?: '';
+
+				$lastRecordId = $usersModel->addUserLoginLogManager($dataTmp);
+
+				$orgImg = $usersModel->getOrganizationImg();
+
+				$organizationImg = new Zend_Session_Namespace('organizationinfo');
+				if (empty($organizationImg->orgimg)) {
+					$organizationImg->orgimg = $orgImg;
+				}
+				$organizationImg->hideshowmainmenu ??= 1;
+
+
+				/*** Redirect to wizard if not complete - start ***/
+				if ($storage->emprole == SUPERADMINROLE) {
+
+					$wizard_model = new Default_Model_Wizard();
+					$wizardData = $wizard_model->getWizardData();
+					if (!empty($wizardData)) {
+						if ($wizardData['iscomplete'] == 1)
+							$this->_redirect('wizard');
 					}
-					if ($ip_address == '::1') {
-						$ip_address = '127.0.0.1';
+				}
+				/*** Redirect to wizard if not complete - end ***/
+
+				/*** Redirect to wizard if not complete - start ***/
+				if ($storage->group_id == HR_GROUP) {
+					$hrWizardModel = new Default_Model_Hrwizard();
+					$hrwizardData = $hrWizardModel->getHrwizardData();
+					if (!empty($hrwizardData)) {
+						if ($hrwizardData['iscomplete'] == 1)
+							$this->_redirect('hrwizard');
 					}
-					$dataTmp['empipaddress'] = $ip_address;
-					$dataTmp['profileimg'] = $storage->profileimg ?: '';
+				}
+				/*** Redirect to wizard if not complete - end ***/
 
-					$lastRecordId = $usersModel->addUserLoginLogManager($dataTmp);
+				/*** Previous URL redirection after login - start ***/
+				$prevUrl = new Zend_Session_Namespace('prevUrl');
 
-					$orgImg = $usersModel->getOrganizationImg();
-
-					$organizationImg = new Zend_Session_Namespace('organizationinfo');
-					if (empty($organizationImg->orgimg)) {
-						$organizationImg->orgimg = $orgImg;
-					}
-					$organizationImg->hideshowmainmenu ??= 1;
-
-
-					/*** Redirect to wizard if not complete - start ***/
-					if ($storage->emprole == SUPERADMINROLE) {
-
-						$wizard_model = new Default_Model_Wizard();
-						$wizardData = $wizard_model->getWizardData();
-						if (!empty($wizardData)) {
-							if ($wizardData['iscomplete'] == 1)
-								$this->_redirect('wizard');
-						}
-					}
-					/*** Redirect to wizard if not complete - end ***/
-
-					/*** Redirect to wizard if not complete - start ***/
-					if ($storage->group_id == HR_GROUP) {
-						$hrWizardModel = new Default_Model_Hrwizard();
-						$hrwizardData = $hrWizardModel->getHrwizardData();
-						if (!empty($hrwizardData)) {
-							if ($hrwizardData['iscomplete'] == 1)
-								$this->_redirect('hrwizard');
-						}
-					}
-					/*** Redirect to wizard if not complete - end ***/
-
-					/*** Previous URL redirection after login - start ***/
-					$prevUrl = new Zend_Session_Namespace('prevUrl');
-
-					if (isset($prevUrl->prevUrlObject) && $prevUrl->prevUrlObject[0] != '/index/logout') {
-						//header('Location:' . $prevUrl->prevUrlObject[0]);
-						Zend_Session::namespaceUnset('prevUrl');
+				if (isset($prevUrl->prevUrlObject) && $prevUrl->prevUrlObject[0] != '/index/logout') {
+					//header('Location:' . $prevUrl->prevUrlObject[0]);
+					Zend_Session::namespaceUnset('prevUrl');
 						//exit;
-						/*** Previous URL redirection after login - end ***/
-					} else {
-
-						$empids = sapp_Global::_employeeAccess($auth->getStorage()->read()->id);
-						$perm = sapp_Global::_employeePerm($auth->getStorage()->read()->id);
-						//sapp_Global::_employeePerm($auth->getStorage()->read()->id);
-
-						$access = new Zend_Session_Namespace('access_control');
-
-						$access->empids = $empids;
-						
-						$access->perm = $perm;
-						$GLOBALS['empids_globe'] = $empids;
-						Zend_Debug::dump($storage);
-
-						$this->_redirect('index/welcome');
-					}
+					/*** Previous URL redirection after login - end ***/
 				} else {
 
-					$this->_helper->getHelper("FlashMessenger")->addMessage("The username or password you entered is incorrect.");
-					$this->_redirect('index');
-				}
+					$empids = sapp_Global::_employeeAccess($auth->getStorage()->read()->id);
+					$perm = sapp_Global::_employeePerm($auth->getStorage()->read()->id);
+					//sapp_Global::_employeePerm($auth->getStorage()->read()->id);
 
+					$access = new Zend_Session_Namespace('access_control');
+
+					$access->empids = $empids;
+
+					$access->perm = $perm;
+					$GLOBALS['empids_globe'] = $empids;
+
+					$this->_redirect('index/welcome');
+				}
+			} else {
+
+				$this->_helper->getHelper("FlashMessenger")->addMessage("The username or password you entered is incorrect.");
+				$this->_redirect('index');
+			}
 		} catch (\Throwable $th) {
-			die();
+			error_log('Login Error: ' . $th->getMessage());
+			$this->_helper->getHelper('FlashMessenger')->addMessage('Unable to complete sign-in. Please try again.');
+			$this->_redirect('index');
 		}
 	}
 
@@ -336,7 +336,7 @@ class Default_IndexController extends Zend_Controller_Action
 
 		$this->_helper->json($res);
 	}
-	
+
 	/**
 	 * @name logoutAction
 	 *
@@ -403,9 +403,7 @@ class Default_IndexController extends Zend_Controller_Action
 	}
 
 
-	public function browserfailureAction()
-	{
-	}
+	public function browserfailureAction() {}
 
 
 	public function sendpasswordAction()
@@ -435,8 +433,8 @@ class Default_IndexController extends Zend_Controller_Action
 			$emailcount = $emailexists[0]['emailcount'];
 			$username = $emailexists[0]['userfullname'];
 			if ($emailcount > 0) {
-				$generatedPswd = uniqid();
-				$encodedPswd = md5($generatedPswd);
+				$generatedPswd = bin2hex(random_bytes(5));
+				$encodedPswd   = password_hash($generatedPswd, PASSWORD_DEFAULT);
 				$user->updatePwd($encodedPswd, $emailaddress);
 				$options['subject'] = APPLICATION_NAME . ' Password Change';
 				$options['header'] = APPLICATION_NAME . ' Password';
@@ -1802,9 +1800,7 @@ class Default_IndexController extends Zend_Controller_Action
 			}
 			$this->view->htmlcontent = $htmlcontent;
 		} catch (\Throwable $th) {
-			die("g3");
-			Zend_Debug::dump(debug_backtrace());
-			Zend_Debug::dump($th->getMessage());
+			error_log('Welcome Dashboard Error: ' . $th->getMessage());
 		}
 	}
 

@@ -111,57 +111,42 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 	public function getTodaysBirthdays($isOrganizationHead = '')
 	{
 		try {
+			$db     = $this->db;
+			$select = $db->select()
+				->from(['e' => 'main_employee'], ['e.id', 'e.userfullname', 'e.profileimg'])
+				->joinInner(['p' => 'main_emp_personaldetail'], 'p.employee_id = e.id', ['p.dob'])
+				->joinLeft(['u' => 'main_user'], 'u.employee_id = e.id AND u.isactive = 1', ['user_id' => 'u.id', 'u.username'])
+				->where('DAY(NOW()) = DAY(p.dob)')
+				->where('MONTH(NOW()) = MONTH(p.dob)')
+				->where('e.isactive = 1')
+				->where('p.isactive = 1');
 
-			$db = Zend_Db_Table::getDefaultAdapter();
-			$whereStr = '';
-			if ($isOrganizationHead != 1) {
-			}
-			$whereStr .= " and e.isactive = 1";
-			$qryStr = "select * from main_users where id in (Select p.emp_id from main_emp_personaldetail p inner join main_employee e on p.emp_id = e.id  where day(now()) = day(p.dob) and month(now()) = month(p.dob) " . $whereStr . ")";
-			$qry = $db->query($qryStr);
-			$res = $qry->fetchAll();
-			return $res;
-			//code...
+			return $db->fetchAll($select);
 		} catch (\Throwable $th) {
-			Zend_Debug::dump($th->getMessage());
-			die();
+			error_log('Widgets getTodaysBirthdays Error: ' . $th->getMessage());
+			return [];
 		}
 	}
 
 	public function getUpcomingBirthdays($isOrganizationHead = '')
 	{
 		try {
-			//code...
+			$db     = $this->db;
+			$select = $db->select()
+				->from(['p' => 'main_emp_personaldetail'], ['p.dob'])
+				->joinInner(['e' => 'main_employee'], 'p.employee_id = e.id', ['e.userfullname'])
+				->where('e.isactive = 1')
+				->where('p.isactive = 1')
+				->where('p.dob IS NOT NULL')
+				->where('DATE_ADD(p.dob, INTERVAL YEAR(CURDATE()) - YEAR(p.dob) + IF(DAYOFYEAR(CURDATE()) > DAYOFYEAR(p.dob), 1, 0) YEAR) BETWEEN DATE_ADD(CURDATE(), INTERVAL 1 DAY) AND DATE_ADD(CURDATE(), INTERVAL 5 DAY)')
+				->order(['DAY(p.dob) ASC', 'p.employee_id ASC']);
 
-			$db = Zend_Db_Table::getDefaultAdapter();
-			$whereStr = '';
-			if ($isOrganizationHead != 1) {
-			}
-			/**
-			 * 
-			 * Get list of empoyees whose birthdates are on coming next 5 days.
-			 * Add difference of years between user's date of birth and current year to user's date of birth
-			 * Then compare whether user's date of birth falls in between created date and next 5 days
-			 * @var String $qryStr
-			 */
-			$qryStr = 'SELECT e.userfullname, p.dob FROM  main_emp_personaldetail p  
-					inner join main_users u on p.emp_id = u.empid 
-					inner join employees_summary e on e.id = u.empid 
-
-					where  DATE_ADD(p.dob, 
-                	INTERVAL YEAR(CURDATE())-YEAR(p.dob)
-                         + IF(DAYOFYEAR(CURDATE()) > DAYOFYEAR(p.dob),1,0) YEAR)  
-            BETWEEN DATE_ADD(CURDATE(), INTERVAL 1 DAY) AND DATE_ADD(CURDATE(), INTERVAL 5 DAY) ' . $whereStr . '
-			order by DAY(p.dob) ASC, p.emp_id asc';
-			$qry = $db->query($qryStr);
-			$res = $qry->fetchAll();
-			return $res;
+			return $db->fetchAll($select);
 		} catch (\Throwable $th) {
-			Zend_Debug::dump($th->getMessage());
-			die("two");
+			error_log('Widgets getUpcomingBirthdays Error: ' . $th->getMessage());
+			return [];
 		}
 	}
-
 
 	public function format2($id = '')
 	{
@@ -205,12 +190,17 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 
 		if ($id != '') {
 			if ($id == 14 || $id == 34) {
-
-				$qryStr = "SELECT COUNT(r.user_id) param1,COUNT(case when r.isactive = 1 then r.user_id end) param2
-							FROM employees_summary  r ";
+				$select = $db->select()
+					->from(['e' => 'main_employee'], [
+						'param1' => new Zend_Db_Expr('COUNT(e.id)'),
+						'param2' => new Zend_Db_Expr('COUNT(CASE WHEN e.isactive = 1 THEN e.id END)'),
+					])
+					->where('e.isactive != 5');
 				if ($id == 34) {
-					$qryStr .= " where r.reporting_manager = " . $loginUserId;
+					$empId = (int)$db->fetchOne($db->select()->from('main_user', ['employee_id'])->where('id = ?', (int)$loginUserId));
+					$select->where('e.reporting_manager_id = ?', $empId);
 				}
+				return $db->fetchRow($select);
 			} else if ($id == 54) {
 				$str = '';
 				$str1 = '';
@@ -503,7 +493,7 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 					count(case when employeeId like '$users_code' then  employeeId end) users, 
 					count(case when employeeId like '$vendors_code' then employeeId end) vendors, 
 					count(case when employeeId like '$staffing_code' then employeeId end) staffing 
-					from main_users where emprole in(" . $ids . ") and isactive=1";
+					from main_user where emprole in(" . $ids . ") and isactive=1";
 					$res_array = $db->query($strQry3)->fetch();
 				}
 			} else if ($id == 41) {
@@ -790,7 +780,7 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 					$where = " isactive=1;";
 				} else if ($id == 69) {
 					$id_var =  " b.id ";
-					$table = " main_bgagencylist AS b INNER JOIN main_users AS u ON u.id = b.user_id   ";
+					$table = " main_bgagencylist AS b INNER JOIN main_user AS u ON u.id = b.user_id   ";
 					$where = " b.isactive = 1 and u.isactive = 1; ";
 				} else if ($id == 85) {
 					$id_var = " id ";
@@ -832,13 +822,13 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 				if ($id == 65) {
 					$qryStr = " SELECT COUNT(et.id) AS cnt FROM main_leaverequest AS l 
 							LEFT JOIN main_employeeleavetypes AS et ON et.id=l.leavetypeid 
-							LEFT JOIN main_users AS u ON u.id=l.rep_mang_id and u.id = l.user_id
+							LEFT JOIN main_user AS u ON u.id=l.rep_mang_id and u.id = l.user_id
 							WHERE (l.isactive = 1 AND l.rep_mang_id = " . $loginUserId . " AND l.leavestatus = 1 );";
 				} else if ($id == 45) {
 					$qryStr = " SELECT COUNT(l.id) AS cnt FROM main_leaverequest_summary AS l 
 								LEFT JOIN main_employeeleavetypes AS et ON et.id=l.leavetypeid 
-								LEFT JOIN main_users AS u ON u.id=l.rep_mang_id and u.id = l.user_id 
-								LEFT JOIN main_users AS mu ON mu.id=l.user_id 
+								LEFT JOIN main_user AS u ON u.id=l.rep_mang_id and u.id = l.user_id 
+								LEFT JOIN main_user AS mu ON mu.id=l.user_id 
 								WHERE (l.isactive = 1 AND l.leavestatus = 2 )";
 				} else if ($id == 161) {
 					$qryStr = " SELECT aer.appraisal_status as cnt
@@ -898,9 +888,10 @@ class Default_Model_Widgets extends Zend_Db_Table_Abstract
 		$db = Zend_Db_Table::getDefaultAdapter();
 
 		$qryStr = 'SELECT u.employeeId,u.emailaddress,j.jobtitlename,
-			if(u.contactnumber is null," ",u.contactnumber) as contact,u.profileimg,concat(if(p.prefix is null," ",p.prefix)," ",u.userfullname) as empname FROM main_employee e 
-			INNER JOIN main_users u ON e.user_id = u.id 
-			left JOIN main_prefix p ON e.prefix_id = p.id left JOIN main_jobtitles j ON j.id = u.jobtitle_id
+			if(u.contactnumber is null," ",u.contactnumber) as contact,u.profileimg,concat(if(p.prefix is null," ",p.prefix)," ",u.userfullname) as empname 
+			FROM main_employee e 
+			INNER JOIN main_user u ON e.user_id = u.id 
+			left JOIN main_title t ON e.title_id = t.id left JOIN main_jobtitles j ON j.id = u.jobtitle_id
 			WHERE e.user_id = "' . $loginUserId . '" AND u.isactive IN (1,2,3,4,0) AND u.userstatus ="old";';
 
 		$res = $db->query($qryStr)->fetch();
