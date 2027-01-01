@@ -1,173 +1,125 @@
 <?php
 
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
 /**
- * User Role Controller
+ * User Role Assignment Form
+ *
+ * Defines validation and field mappings for `map_user_role`.
+ * Refactored to comply with SSOT v7.1.0.
+ *
  * @category   Application
  * @package    Default
- * @subpackage Controllers
- * @author     Hablul Soft Solution < /hablul.in>
+ * @subpackage Forms
+ * @author     Hablul Soft Solution <https://hablul.in>
  * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
- * @version    Sentrifugo v3.2
- **/
+ * @version    Sentrifugo-Modern v4.0
+ */
 class Default_Form_Userrole extends Zend_Form
 {
     public function init()
     {
-       
-        /* --------------------------------------------------------------
-         * Form setup
-         * -------------------------------------------------------------- */
-        $this->setMethod('post')
-            ->setAttrib('id', 'userrole_form')
-            ->setAttrib('name', 'userrole');
+        $this->setMethod('post');
+        $this->setAttrib('id', 'formid');
+        $this->setAttrib('name', 'userrole');
 
-        // Request context (used for edit exclusions)
         $request = Zend_Controller_Front::getInstance()->getRequest();
-        $id      = (int)$request->getParam('id');
+        $idVal   = (int)$request->getParam('id', 0);
 
-        /* --------------------------------------------------------------
-         * Hidden: Primary Key
-         * -------------------------------------------------------------- */
-        $userrole_id = new Zend_Form_Element_Hidden('userrole_id');
+        $dateRegexValidator = [
+            'Regex',
+            true,
+            [
+                'pattern'  => '/^\d{4}-\d{2}-\d{2}$/',
+                'messages' => [
+                    Zend_Validate_Regex::NOT_MATCH => 'Date must follow YYYY-MM-DD format.',
+                ],
+            ],
+        ];
 
-        /* --------------------------------------------------------------
-         * User Select
-         * -------------------------------------------------------------- */
+        $idElement = new Zend_Form_Element_Hidden('id');
+        $idElement->setValue($idVal);
+
         $user_id = new Zend_Form_Element_Select('user_id');
-        $user_id->setLabel('User')
-            ->addMultiOption('', 'Select User')
+        $user_id->setLabel('System User')
             ->setAttrib('class', 'formDataElement')
-            ->setRegisterInArrayValidator(false)
             ->setRequired(true)
-            ->addValidator(
-                'NotEmpty',
-                false,
-                ['messages' => 'Please select a user.']
-            );
+            ->addValidator('NotEmpty', true, ['messages' => 'Please select a user.']);
 
-        /* 
-        // Prevent duplicate assignments (edit-safe)
-        $user_id->addValidator(
-            new Zend_Validate_Db_NoRecordExists(array(
-                'table'   => 'main_userrole',
-                'field'   => 'user_id',
-                'exclude' => $id
-                    ? array('field' => 'userrole_id', 'value' => $id)
-                    : null
-            ))
-        );
-        $user_id->getValidator('Db_NoRecordExists')
-            ->setMessage('A role has already been assigned to this user.'); 
-        */
-
-        /* --------------------------------------------------------------
-         * Role Select
-         * -------------------------------------------------------------- */
         $role_id = new Zend_Form_Element_Select('role_id');
         $role_id->setLabel('Role')
-            ->addMultiOption('', 'Select Role')
             ->setAttrib('class', 'formDataElement')
             ->setRequired(true)
-            ->addValidator(
-                'NotEmpty',
-                false,
-                ['messages' => 'Please select a role.']
-            );
+            ->addValidator('NotEmpty', true, ['messages' => 'Please select a role.']);
 
-        /* --------------------------------------------------------------
-         * Date From (Mandatory)
-         * -------------------------------------------------------------- */
-        $datefrom = new ZendX_JQuery_Form_Element_DatePicker('datefrom');
+        $datefrom = new Zend_Form_Element_Text('datefrom');
         $datefrom->setLabel('Valid From')
-            ->setAttribs([
-                'class'    => 'brdr_none formDataElement',
-                'readonly' => 'true',
-                'onfocus'  => 'this.blur()'
-            ])
-            ->setOptions(['class' => 'formDataElement'])
+            ->setAttribs(['class' => 'formDataElement datepicker-field', 'maxlength' => '10', 'placeholder' => 'YYYY-MM-DD'])
             ->setRequired(true)
-            ->addValidator(
-                'NotEmpty',
-                false,
-                ['messages' => 'Please select a start date.']
-            );
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('NotEmpty', true, ['messages' => 'Please select a start date.'])
+            ->addValidator('StringLength', false, ['max' => 10])
+            ->addValidator($dateRegexValidator[0], $dateRegexValidator[1], $dateRegexValidator[2]);
 
-        /* --------------------------------------------------------------
-         * Date To (Optional)
-         * -------------------------------------------------------------- */
-        $dateto = new ZendX_JQuery_Form_Element_DatePicker('dateto');
-        $dateto->setLabel('Valid To')
-            ->setAttribs([
-                'class'    => 'brdr_none formDataElement',
-                'readonly' => 'true',
-                'onfocus'  => 'this.blur()'
-            ]);
+        $dateto = new Zend_Form_Element_Text('dateto');
+        $dateto->setLabel('Valid To (Optional)')
+            ->setAttribs(['class' => 'formDataElement datepicker-field', 'maxlength' => '10', 'placeholder' => 'YYYY-MM-DD'])
+            ->setRequired(false)
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('StringLength', false, ['max' => 10])
+            ->addValidator($dateRegexValidator[0], $dateRegexValidator[1], $dateRegexValidator[2]);
 
-        /* --------------------------------------------------------------
-         * Description
-         * -------------------------------------------------------------- */
         $description = new Zend_Form_Element_Textarea('description');
         $description->setLabel('Description')
-            ->setAttribs([
-                'rows'  => 3,
-                'class' => 'formDataElement'
-            ])
-            ->addFilter(new Zend_Filter_StringTrim())
-            ->addValidator(
-                'Regex',
-                true,
-                [
-                    'pattern'  => '/^[a-zA-Z0-9\s\.\,\-]+$/',
-                    'messages' => [
-                        Zend_Validate_Regex::NOT_MATCH =>
-                        'Description contains invalid characters.'
-                    ]
-                ]
-            );
+            ->setAttribs(['class' => 'formDataElement fck_editor_height', 'rows' => 4, 'maxlength' => '255'])
+            ->addFilter('StringTrim')
+            ->addFilter('StripTags')
+            ->addValidator('StringLength', false, ['max' => 255]);
 
-        /* --------------------------------------------------------------
-         * Status
-         * -------------------------------------------------------------- */
         $isactive = new Zend_Form_Element_Checkbox('isactive');
         $isactive->setLabel('Active')
-            ->setCheckedValue('Y')
-            ->setUncheckedValue('N')
-            ->setValue('Y'); // Default Active
+            ->setCheckedValue('1')
+            ->setUncheckedValue('0')
+            ->setValue('1');
 
-        /* --------------------------------------------------------------
-         * Submit
-         * -------------------------------------------------------------- */
         $submit = new Zend_Form_Element_Submit('submit');
-        $submit->setAttribs([
-            'id'      => 'submitbutton',
-            'class'   => 'actbtn_btn',
-            'onclick' => 'saveUserRole()'
-        ])
-            ->setLabel('Save Role Assignment');
+        $submit->setLabel('Save')
+            ->setAttribs(['id' => 'submitbutton', 'class' => 'actbtn_btn']);
 
-        /* --------------------------------------------------------------
-         * Add elements
-         * -------------------------------------------------------------- */
         $this->addElements([
-            $userrole_id,
+            $idElement,
             $user_id,
             $role_id,
             $datefrom,
             $dateto,
             $description,
             $isactive,
-            $submit
+            $submit,
         ]);
 
-        /* --------------------------------------------------------------
-         * Decorators (Sentrifugo standard)
-         * -------------------------------------------------------------- */
-        $this->setElementDecorators(['ViewHelper']);
-
-        // DatePicker widgets
-        $this->setElementDecorators(
-            ['UiWidgetElement'],
-            ['datefrom', 'dateto']
-        );
+        $this->clearDecorators();
+        foreach ($this->getElements() as $element) {
+            $element->setDecorators(['ViewHelper']);
+        }
     }
 }

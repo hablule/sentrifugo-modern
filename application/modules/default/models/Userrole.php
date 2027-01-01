@@ -1,371 +1,314 @@
 <?php
 
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
 /**
- * User Role Model
- * 
+ * User Role Assignment Model
+ *
+ * Manages effective-dated RBAC role assignments (`map_user_role`) between
+ * `main_user` and `main_role`, supporting Card/Grid views and soft-delete
+ * reactivation safety. Refactored to comply with SSOT v7.1.0.
+ *
  * @category   Application
  * @package    Default
  * @subpackage Models
- * @author     Hablul Soft Solution < /hablul.in>
+ * @author     Hablul Soft Solution <https://hablul.in>
  * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
- * @version    Sentrifugo v3.2
- * 
- **/
+ * @version    Sentrifugo-Modern v4.0
+ */
 class Default_Model_Userrole extends Zend_Db_Table_Abstract
 {
-    protected $_name    = 'main_userrole';
-    protected $_primary = 'userrole_id';
+    /* -----------------------------------------------------------------------------
+     * ATTRIBUTES (Protected, Alphabetical)
+     * ----------------------------------------------------------------------------- */
 
-    /* ------------------------------------------------------------------
-     * Core CRUD
-     * ------------------------------------------------------------------ */
+    /** @var string Table name */
+    protected $_name = 'map_user_role';
+
+    /** @var string Primary key */
+    protected $_primary = 'id';
+
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL (Alphabetical)
+     * ================================================================================= */
 
     /**
-     * Save or Update User Role record
-     *
-     * @param array $data
-     * @param int|null $id
-     * @return int|string
+     * Retrieve all non-deleted user role records.
      */
-    public function saveRecord($data, $id = null)
+    public function getAllRecords($limit = null, $offset = null, $search_val = null, $search_str = null, $activeStatus = null)
     {
-        if (empty($id)) {
-            return $this->insert($data);
-        }
-
-        $this->update(
-            $data,
-            ['userrole_id = ?' => (int)$id]
-        );
-        return 'update';
+        return $this->getAllUserRoles($limit, $offset, $search_val, $search_str, $activeStatus);
     }
 
     /**
-     * Fetch record by primary key
+     * Retrieve user role assignments joined with user, employee, and role metadata.
      *
-     * @param int $id
-     * @return array|null
+     * @param int|null    $limit
+     * @param int|null    $offset
+     * @param string|null $search_val
+     * @param string|null $search_str
+     * @param int|null    $activeStatus
+     * @return array
+     */
+    public function getAllUserRoles($limit = null, $offset = null, $search_val = null, $search_str = null, $activeStatus = null)
+    {
+        $select = $this->select()
+            ->setIntegrityCheck(false)
+            ->from(['ur' => $this->_name], [
+                'id'          => 'ur.id',
+                'user_id'     => 'ur.user_id',
+                'role_id'     => 'ur.role_id',
+                'datefrom'    => 'ur.datefrom',
+                'dateto'      => 'ur.dateto',
+                'description' => 'ur.description',
+                'isactive'    => 'ur.isactive',
+            ])
+            ->joinInner(['r' => 'main_role'], 'ur.role_id = r.id', ['rolename' => 'r.name'])
+            ->joinInner(['u' => 'main_user'], 'ur.user_id = u.id', [
+                'username'    => 'u.username',
+                'employee_id' => 'u.employee_id',
+            ])
+            ->joinLeft(['e' => 'main_employee'], 'u.employee_id = e.id', [
+                'profileimg'   => 'e.profileimg',
+                'userfullname' => new Zend_Db_Expr("COALESCE(NULLIF(e.userfullname, ''), u.username)"),
+            ])
+            ->where('ur.isactive != 5');
+
+        if ($activeStatus !== null) {
+            $select->where('ur.isactive = ?', (int)$activeStatus);
+        }
+
+        if (!empty($search_val) && !empty($search_str)) {
+            $kw = '%' . trim((string)$search_str) . '%';
+            if ($search_val === 'user_name') {
+                $select->where("COALESCE(NULLIF(e.userfullname, ''), u.username) LIKE ? OR u.username LIKE ?", $kw);
+            } elseif ($search_val === 'role_name') {
+                $select->where('r.name LIKE ?', $kw);
+            }
+        }
+
+        $select->order(['userfullname ASC', 'r.name ASC']);
+
+        if ($limit !== null && $limit !== '') {
+            $select->limit((int)$limit, (int)$offset);
+        }
+
+        return $this->fetchAll($select)->toArray();
+    }
+
+    /**
+     * Count active/matching assignments for Card View pagination.
+     */
+    public function getCardCount($search_val = null, $search_str = null, $activeStatus = null)
+    {
+        $db = $this->getAdapter();
+        $select = $db->select()
+            ->from(['ur' => $this->_name], ['cnt' => new Zend_Db_Expr('COUNT(ur.id)')])
+            ->joinInner(['r' => 'main_role'], 'ur.role_id = r.id', [])
+            ->joinInner(['u' => 'main_user'], 'ur.user_id = u.id', [])
+            ->joinLeft(['e' => 'main_employee'], 'u.employee_id = e.id', [])
+            ->where('ur.isactive != 5');
+
+        if ($activeStatus !== null) {
+            $select->where('ur.isactive = ?', (int)$activeStatus);
+        }
+
+        if (!empty($search_val) && !empty($search_str)) {
+            $kw = '%' . trim((string)$search_str) . '%';
+            if ($search_val === 'user_name') {
+                $select->where("COALESCE(NULLIF(e.userfullname, ''), u.username) LIKE ? OR u.username LIKE ?", $kw);
+            } elseif ($search_val === 'role_name') {
+                $select->where('r.name LIKE ?', $kw);
+            }
+        }
+
+        return (int)$db->fetchOne($select);
+    }
+
+    /**
+     * Build DataGrid configuration for User Role Assignments.
+     */
+    public function getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall)
+    {
+        $db = $this->getAdapter();
+        $searchQuery = '';
+        $searchArray = [];
+
+        if ($searchData !== '' && $searchData !== 'undefined') {
+            $searchValues = json_decode($searchData, true);
+            if (is_array($searchValues)) {
+                foreach ($searchValues as $key => $val) {
+                    $val = trim((string)$val);
+                    if ($val === '') {
+                        continue;
+                    }
+                    if ($key === 'status_text') {
+                        $searchQuery .= ' ur.isactive = ' . (($val === 'Active') ? 1 : 0) . ' AND ';
+                    } elseif ($key === 'datefrom') {
+                        $searchQuery .= ' ur.datefrom >= ' . $db->quote(sapp_Global::change_date(urldecode($val), 'database')) . ' AND ';
+                    } elseif ($key === 'dateto') {
+                        $searchQuery .= ' ur.dateto <= ' . $db->quote(sapp_Global::change_date(urldecode($val), 'database')) . ' AND ';
+                    } elseif ($key === 'rolename') {
+                        $searchQuery .= ' r.name = ' . $db->quote($val) . ' AND ';
+                    } elseif ($key === 'userfullname') {
+                        $searchQuery .= " COALESCE(NULLIF(e.userfullname, ''), u.username) LIKE " . $db->quote('%' . $val . '%') . ' AND ';
+                    }
+                    $searchArray[$key] = $val;
+                }
+                $searchQuery = rtrim($searchQuery, ' AND ');
+            }
+        }
+
+        $tableHeaders = [
+            'action'       => 'Action',
+            'userfullname' => 'User / Employee',
+            'rolename'     => 'Role Name',
+            'datefrom'     => 'Valid From',
+            'dateto'       => 'Valid Until',
+            'status_text'  => 'Status',
+        ];
+
+        $roleModel  = new Default_Model_Roles();
+        $rolesList  = $roleModel->getRolesList('', false);
+        $roleFilter = [];
+        foreach ($rolesList as $r) {
+            $roleFilter[$r['name']] = $r['name'];
+        }
+
+        return [
+            'sort'           => $sort,
+            'by'             => $by,
+            'pageNo'         => $pageNo,
+            'perPage'        => $perPage,
+            'tablecontent'   => $this->getGridData($sort, $by, $pageNo, $perPage, $searchQuery),
+            'objectname'     => 'userrole',
+            'extra'          => [],
+            'tableheader'    => $tableHeaders,
+            'jsGridFnName'   => 'getAjaxgridData',
+            'jsFillFnName'   => '',
+            'searchArray'    => $searchArray,
+            'menuName'       => 'User Role Assignment',
+            'dashboardcall'  => $dashboardcall,
+            'call'           => $call,
+            'search_filters' => [
+                'datefrom'    => ['type' => 'datepicker'],
+                'dateto'      => ['type' => 'datepicker'],
+                'status_text' => [
+                    'type'        => 'select',
+                    'filter_data' => ['' => 'All', 'Active' => 'Active', 'Inactive' => 'Inactive'],
+                ],
+                'rolename' => [
+                    'type'        => 'select',
+                    'filter_data' => ['' => 'All'] + $roleFilter,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Build Zend_Db_Select query for User Role DataGrid (SSOT IV.20 raw DATE sort).
+     */
+    public function getGridData($sort, $by, $pageNo, $perPage, $searchQuery = '')
+    {
+        $sortDir = (strtoupper((string)$sort) === 'DESC') ? 'DESC' : 'ASC';
+        $orderMap = [
+            'userfullname' => 'userfullname',
+            'rolename'     => 'r.name',
+            'datefrom'     => 'ur.datefrom',
+            'dateto'       => 'ur.dateto',
+            'status_text'  => 'ur.isactive',
+        ];
+        $orderCol = $orderMap[$by] ?? 'userfullname';
+
+        $select = $this->select()
+            ->setIntegrityCheck(false)
+            ->from(['ur' => $this->_name], [
+                'id'          => 'ur.id',
+                'role_id'     => 'ur.role_id',
+                'user_id'     => 'ur.user_id',
+                'description' => 'ur.description',
+                'datefrom'    => new Zend_Db_Expr("DATE_FORMAT(ur.datefrom, '" . DATEFORMAT_MYSQL . "')"),
+                'dateto'      => new Zend_Db_Expr("COALESCE(DATE_FORMAT(ur.dateto, '" . DATEFORMAT_MYSQL . "'), 'Ongoing')"),
+                'status_text' => new Zend_Db_Expr("CASE WHEN ur.isactive = 1 THEN 'Active' ELSE 'Inactive' END"),
+            ])
+            ->joinInner(['r' => 'main_role'], 'ur.role_id = r.id', ['rolename' => 'r.name'])
+            ->joinInner(['u' => 'main_user'], 'ur.user_id = u.id', ['employee_id' => 'u.employee_id'])
+            ->joinLeft(['e' => 'main_employee'], 'u.employee_id = e.id', [
+                'profileimg'   => 'e.profileimg',
+                'userfullname' => new Zend_Db_Expr("COALESCE(NULLIF(e.userfullname, ''), u.username)"),
+            ])
+            ->where('ur.isactive != 5');
+
+        if (!empty($searchQuery)) {
+            $select->where($searchQuery);
+        }
+
+        $select->order("$orderCol $sortDir")->limitPage((int)$pageNo, (int)$perPage);
+        return $select;
+    }
+
+    /**
+     * Return [id => label] pairs.
+     */
+    public function getPairs($activeOnly = true)
+    {
+        $db = $this->getAdapter();
+        $select = $db->select()
+            ->from(['ur' => $this->_name], [
+                'id'    => 'ur.id',
+                'label' => new Zend_Db_Expr("CONCAT(u.username, ' - ', r.name)"),
+            ])
+            ->joinInner(['u' => 'main_user'], 'ur.user_id = u.id', [])
+            ->joinInner(['r' => 'main_role'], 'ur.role_id = r.id', [])
+            ->where('ur.isactive != 5')
+            ->order('u.username ASC');
+
+        if ($activeOnly) {
+            $select->where('ur.isactive = 1');
+        }
+
+        return $db->fetchPairs($select);
+    }
+
+    /**
+     * Retrieve a single non-deleted assignment by ID.
      */
     public function getRecordById($id)
     {
         $select = $this->select()
-            ->where('userrole_id = ?', (int)$id);
+            ->where('id = ?', (int)$id)
+            ->where('isactive != 5');
 
         $row = $this->fetchRow($select);
         return ($row) ? $row->toArray() : null;
     }
 
     /**
-     * Soft delete record (Sentrifugo standard: isactive = 5)
-     *
-     * @param int $id
-     * @return int
-     */
-    public function deleteRecord($id)
-    {
-        return $this->update(
-            ['isactive' => '5'],
-            ['userrole_id = ?' => (int)$id]
-        );
-    }
-
-    /* ------------------------------------------------------------------
-     * Grid & Listing (Sentrifugo ListView)
-     * ------------------------------------------------------------------ */
-
-    /**
-     * Grid data provider
-     */
-    public function getUserRoleGridData($sort, $by, $pageNo, $perPage, $searchQuery = '')
-    {
-        $where = "ur.isactive != '5'";
-        if (!empty($searchQuery)) {
-            $where .= " AND " . $searchQuery;
-        }
-
-        $select = $this->select()
-            ->setIntegrityCheck(false)
-            ->from(
-                ['ur' => $this->_name],
-                [
-                    'id' => 'ur.userrole_id',
-                    'role_id' => 'ur.role_id',
-                    'user_id' => 'ur.user_id',
-                    'description' => 'ur.description',
-                    'createdby' => 'ur.createdby',
-                    'createddate' => 'ur.createddate',
-                    'modifiedby' => 'ur.modifiedby',
-                    'modifieddate' => 'ur.modifieddate',
-                    'isactive' => 'ur.isactive',
-                    'datefrom' => 'DATE_FORMAT(ur.datefrom,"' . DATEFORMAT_MYSQL . '")',
-                    'dateto' => 'DATE_FORMAT(ur.dateto,"' . DATEFORMAT_MYSQL . '")',
-                    'status_text' => new Zend_Db_Expr(
-                        "CASE WHEN ur.isactive = 'Y' THEN 'Active' ELSE 'Inactive' END"
-                    )
-                ]
-            )
-            ->joinInner(
-                ['r' => 'main_role'],
-                'ur.role_id = r.id',
-                ['rolename' => 'r.name']
-            )
-            ->joinInner(
-                ['u' => 'main_users'],
-                'ur.user_id = u.id',
-                []
-            )
-            ->joinLeft(
-                ['e' => 'main_employee'],
-                'u.empid = e.id',
-                [
-                    'profileimg' => 'e.profileimg',
-                    // Fallback name logic (COALESCE handles missing employee records)
-                    'userfullname' => new Zend_Db_Expr("COALESCE(NULLIF(e.userfullname, ''), u.username)")
-                ]
-            )
-            ->where($where)
-            ->order("$by $sort")
-            ->limitPage((int)$pageNo, (int)$perPage);
-
-        return $select;
-    }
-
-    /**
-     * Functional Group: DataGrid & Listing Logic
-     * Alphabetically: getGrid
-     * 
-     * Centralized grid data provider for the User Role assignment list view.
-     * 
-     * @param string $sort          ASC or DESC
-     * @param string $by            Column to sort by
-     * @param int    $perPage       Records per page
-     * @param int    $pageNo        Current page number
-     * @param string $searchData    JSON string of filter values
-     * @param string $call          Type of call (e.g., 'ajaxcall')
-     * @param string $dashboardcall Whether this is a dashboard widget
-     * @return array
-     */
-    public function getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall)
-    {
-        $searchQuery = '';
-        $searchArray = [];
-
-        // 1. Process Search Filters from Grid
-        if ($searchData != '' && $searchData != 'undefined') {
-            $searchValues = json_decode($searchData, true);
-            if (!empty($searchValues)) {
-                foreach ($searchValues as $key => $val) {
-                    if ($key == 'status_text') {
-                        // Map UI 'Active'/'Inactive' back to DB 'Y'/'N'
-                        $searchQuery .= " ur.isactive like '%" . ($val == 'Active' ? 'Y' : 'N') . "%' AND ";
-                    } elseif ($key == 'datefrom') {
-                        $searchQuery .= " ur.datefrom >= '" . sapp_Global::change_date(urldecode($val), 'database') . "' AND ";
-                    } elseif ($key == 'dateto') {
-                        $searchQuery .= " ur.dateto <= '" . sapp_Global::change_date(urldecode($val), 'database') . "' AND ";
-                    } else {
-                        $searchQuery .= " " . $key . " like '%" . $val . "%' AND ";
-                    }
-                    $searchArray[$key] = $val;
-                }
-                $searchQuery = rtrim($searchQuery, " AND");
-            }
-        }
-
-        // 2. Define Table Column Mappings [DB Alias => UI Label]
-        $tableFields = [
-            'action'        => 'Action',
-            'userfullname'  => 'Full Name',
-            'rolename'      => 'Role Name',
-            'datefrom'      => 'Valid From',
-            'dateto'        => 'Valid Until',
-            'status_text'   => 'Status'
-        ];
-
-        // 3. Fetch Data using standard Sentrifugo paginated select
-        // Note: getUserRoleGridData must be defined in your model (as generated previously)
-        $tablecontent = $this->getUserRoleGridData($sort, $by, $pageNo, $perPage, $searchQuery);
-
-        // 4. Prepare Filters (Dropdowns for the grid header)
-        $role_model = new Default_Model_Roles();
-        $roles_list = $role_model->getRolesList('', false); // Fetch simple rolenames
-        $role_filter = [];
-        foreach ($roles_list as $r) {
-            $role_filter[$r['name']] = $r['name'];
-        }
-
-        $dataTmp = [
-            'sort'           => $sort,
-            'by'             => $by,
-            'pageNo'         => $pageNo,
-            'perPage'        => $perPage,
-            'tablecontent'   => $tablecontent,
-            'objectname'     => 'userrole', // Used for auto-building URLs: userrole/edit/id/X
-            'extra'          => [],
-            'tableheader'    => $tableFields,
-            'jsGridFnName'   => 'getAjaxgridData', // Core Sentrifugo JS function
-            'jsFillFnName'   => '',
-            'searchArray'    => $searchArray,
-            'menuName'       => 'User Role',
-            'dashboardcall'  => $dashboardcall,
-            'call'           => $call,
-            'search_filters' => [
-                'datefrom' => [
-                    'type' => 'datepicker'
-                ],
-                'dateto' => [
-                    'type' => 'datepicker'
-                ],
-                'status_text' => [
-                    'type'        => 'select',
-                    'filter_data' => ['' => 'All', 'Active' => 'Active', 'Inactive' => 'Inactive']
-                ],
-                'rolename' => [
-                    'type'        => 'select',
-                    'filter_data' => ['' => 'All'] + $role_filter
-                ]
-            ]
-        ];
-
-        return $dataTmp;
-    }
-
-    /**
-     * Get all user roles with pagination, search, and status mapping.
-     * 
-     * @param int|null    $limit         Number of records to fetch
-     * @param int|null    $offset        Starting record index
-     * @param string|null $search_val    Search category (user_name/role_name)
-     * @param string|null $search_str    Search keyword
-     * @param mixed|null  $activeStatus  Filter value from UI (1, 0, 'Y', or 'N')
-     * @return array
-     */
-    public function getAllUserRoles($limit = null, $offset = null, $search_val = null, $search_str = null, $activeStatus = null)
-    {
-        // 1. Input Mapping: Map UI filter values (1/0) to DB storage format (Y/N)
-        if ($activeStatus !== null) {
-            // If UI sends 1, '1', or 'Y', we query for 'Y'. Otherwise, we query for 'N'.
-            $activeStatus = (in_array($activeStatus, ['1', 1, 'Y'], true)) ? 'Y' : 'N';
-        }
-
-        $select = $this->select()
-            ->setIntegrityCheck(false)
-            ->from(
-                ['ur' => $this->_name],
-                [
-                    '*', // Select all original columns (userrole_id, role_id, user_id, etc.)
-                    // 2. Output Mapping: Transform 'Y'/'N' to 1/0 so Checkboxes are 'checked' automatically
-                    'isactive' => new Zend_Db_Expr("IF(ur.isactive = 'Y', 1, 0)")
-                ]
-            )
-            ->joinInner(
-                ['r' => 'main_role'],
-                'ur.role_id = r.id',
-                ['rolename' => 'r.name']
-            )
-            ->joinInner(
-                ['u' => 'main_users'],
-                'ur.user_id = u.id',
-                []
-            )
-            ->joinLeft(
-                ['e' => 'main_employee'],
-                'u.empid = e.id',
-                [
-                    'profileimg' => 'e.profileimg',
-                    // Fallback name logic (COALESCE handles missing employee records)
-                    'userfullname' => new Zend_Db_Expr("COALESCE(NULLIF(e.userfullname, ''), u.username)")
-                ]
-            );
-
-        // Apply status filter based on mapped 'Y'/'N'
-        if ($activeStatus !== null) {
-            $select->where('ur.isactive = ?', $activeStatus);
-        } else {
-            // Sentrifugo standard: Exclude soft-deleted records (status 5)
-            $select->where("ur.isactive != '5'");
-        }
-
-        // 3. Handle Search Filters
-        if (!empty($search_val) && !empty($search_str)) {
-            $search_str = trim($search_str);
-            if ($search_val == 'user_name') {
-                $select->where('e.userfullname LIKE ? OR u.username LIKE ?', '%' . $search_str . '%');
-            } else if ($search_val == 'role_name') {
-                $select->where('r.name LIKE ?', '%' . $search_str . '%');
-            }
-        }
-
-        // 4. Handle Sorting & Pagination
-        $select->order('e.userfullname ASC');
-
-        if ($limit !== null && $limit !== '') {
-            $select->limit($limit, (int)$offset);
-        }
-
-        return $this->fetchAll($select)->toArray();
-    }
-
-    /* ------------------------------------------------------------------
-     * Validation Helpers
-     * ------------------------------------------------------------------ */
-
-    /**
-     * Check if user already has a role (used during add/edit)
-     *
-     * @param int $userId
-     * @param int|null $excludeId
-     * @return Zend_Db_Table_Row_Abstract|null
-     */
-    public function checkUserExists($userId, $excludeId = null)
-    {
-        $select = $this->select()
-            ->where('user_id = ?', (int)$userId)
-            ->where('isactive != ?', '5');
-
-        if (!empty($excludeId)) {
-            $select->where('userrole_id != ?', (int)$excludeId);
-        }
-
-        return $this->fetchRow($select);
-    }
-
-    /**
-     * Check if a user-role combination exists
-     * @param int $userId
-     * @param int $roleId
-     * @param int|null $excludeId
-     * @return Zend_Db_Table_Row_Abstract|null
-     * 
-     */
-    public function checkUserRoleCombination($userId, $roleId, $excludeId = null)
-    {
-        $select = $this->select()
-            ->where('user_id = ?', (int)$userId)
-            ->where('role_id = ?', (int)$roleId);
-
-        // If editing, ignore the current record
-        if (!empty($excludeId)) {
-            $select->where('userrole_id != ?', (int)$excludeId);
-        }
-
-        return $this->fetchRow($select);
-    }
-
-    /* ------------------------------------------------------------------
-     * Role Logic (Date-Aware, ACL-Friendly)
-     * ------------------------------------------------------------------ */
-
-    /**
-     * Get active roles for a user (date & status aware)
-     *
-     * @param int $userId
-     * @return array
+     * Get active, date-valid roles for a user.
      */
     public function getActiveRolesByUserId($userId)
     {
         $select = $this->select()
             ->where('user_id = ?', (int)$userId)
-            ->where('isactive = ?', '1')
+            ->where('isactive = 1')
             ->where('datefrom <= CURDATE()')
             ->where('(dateto IS NULL OR dateto >= CURDATE())');
 
@@ -373,42 +316,149 @@ class Default_Model_Userrole extends Zend_Db_Table_Abstract
     }
 
     /**
-     * Check if user has a specific active role
-     * (ACL helper)
-     *
-     * @param int $userId
-     * @param int $roleId
-     * @return bool
+     * Check if user holds a specific active role on today's date.
      */
     public function userHasRole($userId, $roleId)
     {
         $select = $this->select()
-            ->from($this->_name, ['userrole_id'])
+            ->from($this->_name, ['id'])
             ->where('user_id = ?', (int)$userId)
             ->where('role_id = ?', (int)$roleId)
-            ->where('isactive = ?', '1')
+            ->where('isactive = 1')
             ->where('datefrom <= CURDATE()')
             ->where('(dateto IS NULL OR dateto >= CURDATE())');
 
         return (bool)$this->fetchRow($select);
     }
 
+    /* =================================================================================
+     * GROUP 3: MODIFICATION & PERSISTENCE (Alphabetical)
+     * ================================================================================= */
+
     /**
-     * Deactivate role assignment without deleting history
+     * Insert, update, or reactivate a soft-deleted (user_id, role_id) assignment safely (SSOT IV.21).
      *
-     * @param int $userRoleId
-     * @param int $loginUserId
-     * @return int
+     * @param array    $data
+     * @param int|null $id
+     * @return int|string
+     * @throws Exception
      */
-    public function deactivateUserRole($userRoleId, $loginUserId)
+    public function saveRecord(array $data, $id = null)
     {
-        return $this->update(
-            [
-                'isactive'      => '0',
-                'modifiedby'    => $loginUserId,
-                'modifieddate'  => new Zend_Db_Expr('NOW()')
-            ],
-            ['userrole_id = ?' => (int)$userRoleId]
+        $actorId  = Zend_Auth::getInstance()->getStorage()->read()->id ?? 0;
+        $now      = gmdate('Y-m-d H:i:s');
+        $dateFrom = !empty($data['datefrom']) ? $data['datefrom'] : null;
+        $dateTo   = !empty($data['dateto']) ? $data['dateto'] : null;
+
+        if ($dateFrom !== null && $dateTo !== null && $dateTo < $dateFrom) {
+            throw new Exception('Valid Until date cannot be earlier than Valid From date.');
+        }
+
+        if (!empty($id)) {
+            $data['modifiedby']   = (int)$actorId;
+            $data['modifieddate'] = $now;
+            $this->update($data, ['id = ?' => (int)$id]);
+            return 'update';
+        }
+
+        $userId = (int)$data['user_id'];
+        $roleId = (int)$data['role_id'];
+        $anyExisting = $this->fetchRow(
+            $this->select()->where('user_id = ?', $userId)->where('role_id = ?', $roleId)
         );
+
+        if ($anyExisting) {
+            if ((int)$anyExisting['isactive'] !== 5) {
+                throw new Exception('This user is already assigned to the selected role.');
+            }
+            $data['modifiedby']   = (int)$actorId;
+            $data['modifieddate'] = $now;
+            $this->update($data, ['id = ?' => (int)$anyExisting['id']]);
+            return (int)$anyExisting['id'];
+        }
+
+        $data['createdby']   = (int)$actorId;
+        $data['createddate'] = $now;
+        $this->insert($data);
+        return (int)$this->getAdapter()->lastInsertId($this->_name);
+    }
+
+    /* =================================================================================
+     * GROUP 4: REMOVAL & STATUS (Alphabetical)
+     * ================================================================================= */
+
+    /**
+     * Soft delete a user role assignment.
+     */
+    public function deleteRecord($id)
+    {
+        if ($this->checkInUse($id)) {
+            throw new Exception('Cannot delete the only active role for the primary Super Admin.');
+        }
+
+        $actorId = Zend_Auth::getInstance()->getStorage()->read()->id ?? 0;
+        return $this->update([
+            'isactive'     => 5,
+            'modifiedby'   => (int)$actorId,
+            'modifieddate' => gmdate('Y-m-d H:i:s'),
+        ], ['id = ?' => (int)$id]);
+    }
+
+    /**
+     * Toggle active/inactive status.
+     */
+    public function toggleStatus($id, $status)
+    {
+        $actorId = Zend_Auth::getInstance()->getStorage()->read()->id ?? 0;
+        return $this->update([
+            'isactive'     => ((int)$status === 1) ? 1 : 0,
+            'modifiedby'   => (int)$actorId,
+            'modifieddate' => gmdate('Y-m-d H:i:s'),
+        ], ['id = ?' => (int)$id]);
+    }
+
+    /* =================================================================================
+     * GROUP 5: INTEGRITY CHECKS (Alphabetical)
+     * ================================================================================= */
+
+    public function checkDuplicate($field, $value, $excludeId = null)
+    {
+        return null;
+    }
+
+    public function checkInUse($id)
+    {
+        $row = $this->getRecordById((int)$id);
+        if ($row && (int)$row['user_id'] === 1 && (int)$row['role_id'] === SUPERADMINROLE) {
+            return true;
+        }
+        return false;
+    }
+
+    public function checkUserExists($userId, $excludeId = null)
+    {
+        $select = $this->select()
+            ->where('user_id = ?', (int)$userId)
+            ->where('isactive != 5');
+
+        if (!empty($excludeId)) {
+            $select->where('id != ?', (int)$excludeId);
+        }
+
+        return $this->fetchRow($select);
+    }
+
+    public function checkUserRoleCombination($userId, $roleId, $excludeId = null)
+    {
+        $select = $this->select()
+            ->where('user_id = ?', (int)$userId)
+            ->where('role_id = ?', (int)$roleId)
+            ->where('isactive != 5');
+
+        if (!empty($excludeId)) {
+            $select->where('id != ?', (int)$excludeId);
+        }
+
+        return $this->fetchRow($select);
     }
 }

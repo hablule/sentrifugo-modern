@@ -1,141 +1,154 @@
 <?php
 
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
 /**
- * User Role Index View
- * handles the display of user role assignments with options to add, edit, and search
- * Displays User Role Index View with Card/Grid Toggle
- * 
+ * User Role Assignment Index View
+ *
+ * Renders dual Card View (with AJAX pagination) and DataGrid View for `map_user_role`.
+ * Refactored to comply with SSOT v7.1.0.
+ *
  * @category   Application
  * @package    Default
  * @subpackage Views
- * @author     Hablul Soft Solution < /hablul.in>
+ * @author     Hablul Soft Solution <https://hablul.in>
  * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
- * @version    Sentrifugo v3.2
- **/
-?>
+ * @version    Sentrifugo-Modern v4.0
+ */
 
+$viewType = $this->viewType ?? 'card';
+$menuId   = defined('USERROLE_MENU_ID') ? USERROLE_MENU_ID : 368;
+$canAdd   = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'add') === 'Yes');
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
 <script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
 <script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
 <script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
-<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH ?>css/screen.css">
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
 
-<?php
-$auth = Zend_Auth::getInstance();
-if ($auth->hasIdentity()) {
-    $loginUserId = $auth->getStorage()->read()->id;
-    $loginuserRole = $auth->getStorage()->read()->emprole;
-    $loginuserGroup = $auth->getStorage()->read()->group_id;
-}
-$viewType = $this->viewType;
-?>
-
-<?php if ($this->call != 'ajaxcall') : ?>
-    <!-- Header Actions & Messages -->
-    <div id="userrole_header">
-        <div class="profile-tabs-right-2" style="width: 100% !important; margin-bottom: 15px;">
-
-            <!-- Flash Messages -->
-            <?php if (count($this->messages)) : ?>
-                <div id="dispmsgrole" class="settingssuccess">
-                    <?php foreach ($this->messages as $message) : $key = key($message); ?>
-                        <div class="ml-alert-1-<?php echo $key; ?>">
+<?php if ($this->call !== 'ajaxcall') : ?>
+    <div id="message_container">
+        <?php if (!empty($this->messages)) : ?>
+            <div id="dispmsgrole" class="settingssuccess">
+                <?php foreach ($this->messages as $message) :
+                    if (is_array($message)) :
+                        $key = key($message); ?>
+                        <div class="ml-alert-1-<?php echo $this->escape($key); ?>">
                             <div style="display:block;">
-                                <span class="style-1-icon <?php echo $key; ?>"></span>
-                                <?php echo $message[$key]; ?>
+                                <span class="style-1-icon <?php echo $this->escape($key); ?>"></span>
+                                <?php echo $this->escape($message[$key]); ?>
                             </div>
                         </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-
-            <div class="flt_left">
-                <!-- View Toggle buttons -->
-                <div class="view-toggles" style="display: inline-block; vertical-align: middle;">
-                    <a href="javascript:void(0);" onclick="toggleView('card')" class="toggle-btn <?php echo ($viewType == 'card') ? 'active' : ''; ?>" title="Card View">
-                        <i class="fa fa-th-large"></i>
-                    </a>
-                    <a href="javascript:void(0);" onclick="toggleView('grid')" class="toggle-btn <?php echo ($viewType == 'grid') ? 'active' : ''; ?>" title="Grid View">
-                        <i class="fa fa-list"></i>
-                    </a>
-                </div>
-            </div>
-            <div class="flt_right">
-                <?php if ($viewType == 'card') : ?>
-                    <div class="actions_div">
-                        <?php if (in_array('userrole', $this->popConfigPermission)) : ?>
-                            <a href="<?php echo BASE_URL . 'userrole/add'; ?>" class="sprite addrecord">Assign Role</a>
-                        <?php endif; ?>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </div>
-
-
-
-        <!-- Search Bar -->
-        <div class="search_emp full-width">
-            <?php if ($viewType == 'card') : ?>
-                <div class="new-form-ui">
-                    <div class="division">
-                        <select name="search_val" id="search_val">
-                            <option value="">Search Category</option>
-                            <option value="user_name">User Name</option>
-                            <option value="role_name">Role Name</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="new-form-ui">
-                    <div class="division">
-                        <input type="text" placeholder="Search keyword..." name="search_str" id="search_str" value="<?php echo $this->search_str; ?>">
-                    </div>
-                </div>
-
-                <div class="new-form-ui" style="width: initial;">
-                    <div class="division">
-                        <button onclick="userrolesearch();" type="button" class="actbtn_btn" style="margin: 0;">Search</button>
-                        <button onclick="window.location.href='<?php echo BASE_URL; ?>userrole/index'" type="button" class="actbtn_btn reset" style="margin-top: 0;">Clear</button>
-                    </div>
-                </div>
-            <?php endif; ?>
-        </div>
-    </div>
-<?php endif; ?>
-
-<!-- Main Content Container -->
-<div id="userrole_container" class="full-width ">
-    <?php if ($viewType == 'card' && $this->call != 'ajaxcall') : ?>
-        <!-- CARD VIEW -->
-        <div class="list-container" id="more_userroles">
-            <?php if ($this->totalcount > 0) : ?>
-                <?php echo $this->render('userrole/getmoreuserroles.phtml'); ?>
-            <?php else : ?>
-                <p class='no-data'>No role assignments found.</p>
-            <?php endif; ?>
-        </div>
-
-        <!-- Card View Pagination State -->
-        <input type="hidden" id="offset" value="<?php echo $this->offset; ?>">
-        <input type="hidden" id="limit" value="<?php echo $this->limit; ?>">
-        <input type="hidden" id="count_remaining" value="<?php echo $this->remainingcount; ?>">
-
-        <?php if ($this->remainingcount > 0) : ?>
-            <div id="viewmorediv" onclick="viewmore();" class="view-more-btn">
-                View More..(<span id="remaining_text"><?php echo $this->remainingcount; ?></span> remaining)
+                <?php endif;
+                endforeach; ?>
             </div>
         <?php endif; ?>
+    </div>
 
-    <?php else : ?>
-        <!-- GRID VIEW (Handled by Sentrifugo Grid Helper) -->
-        <div id="msg" style="display:none;font-style: oblique; font-weight: bold; color: green;">
+    <div class="profile-tabs-right-2" style="width: 100% !important; margin-bottom: 12px;">
+        <div class="flt_left">
+            <div class="view-toggles" style="display: inline-block; vertical-align: middle;">
+                <a href="javascript:void(0);" onclick="toggleRoleView('card')" class="toggle-btn <?php echo ($viewType === 'card') ? 'active' : ''; ?>" title="Card View"><i class="fa fa-th-large"></i></a>
+                <a href="javascript:void(0);" onclick="toggleRoleView('grid')" class="toggle-btn <?php echo ($viewType === 'grid') ? 'active' : ''; ?>" title="Grid View"><i class="fa fa-list"></i></a>
+            </div>
         </div>
+
+        <?php if ($viewType === 'card' && $canAdd) : ?>
+            <div class="flt_right">
+                <div class="actions_div">
+                    <a href="<?php echo BASE_URL . 'userrole/add'; ?>" class="sprite addrecord">Assign Role</a>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($viewType === 'card') : ?>
+        <div class="search_emp full-width">
+            <div class="new-form-ui">
+                <div class="division">
+                    <select name="search_val" id="search_val">
+                        <option value="">Search Category</option>
+                        <option value="user_name" <?php echo ($this->search_val === 'user_name') ? 'selected' : ''; ?>>User / Employee Name</option>
+                        <option value="role_name" <?php echo ($this->search_val === 'role_name') ? 'selected' : ''; ?>>Role Name</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="new-form-ui">
+                <div class="division">
+                    <input type="text" placeholder="Search keyword..." name="search_str" id="search_str" value="<?php echo $this->escape((string)$this->search_str); ?>" />
+                </div>
+            </div>
+
+            <?php $isactiveFilter = (string)($this->isactiveFilter ?? '1'); ?>
+            <div class="new-form-ui">
+                <div class="division">
+                    <select name="isactive_filter" id="isactive_filter">
+                        <option value="1" <?php echo ($isactiveFilter === '1') ? 'selected' : ''; ?>>Status: Active</option>
+                        <option value="0" <?php echo ($isactiveFilter === '0') ? 'selected' : ''; ?>>Status: Inactive</option>
+                        <option value="all" <?php echo ($isactiveFilter === 'all') ? 'selected' : ''; ?>>Status: All</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="new-form-ui" style="width: initial;">
+                <div class="division">
+                    <button onclick="userroleCardSearch();" type="button" class="actbtn_btn" style="margin: 0;">Search</button>
+                    <button onclick="window.location.href='<?php echo BASE_URL; ?>userrole/index/view_type/card';" type="button" class="actbtn_btn reset" style="margin-top: 0;">Clear</button>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+<?php endif; ?>
+
+<div id="userrole_container" class="full-width">
+    <?php if ($viewType === 'card' && $this->call !== 'ajaxcall') : ?>
+        <div class="urole-card-grid" id="more_userroles">
+            <?php if (!empty($this->userroles)) : ?>
+                <?php echo $this->render('userrole/getmoreuserroles.phtml'); ?>
+            <?php else : ?>
+                <p class="no-data">No role assignments found.</p>
+            <?php endif; ?>
+        </div>
+
+        <input type="hidden" id="offset" value="<?php echo (int)$this->offset; ?>" />
+        <input type="hidden" id="limit" value="<?php echo (int)$this->limit; ?>" />
+        <input type="hidden" id="count_remaining" value="<?php echo (int)$this->remainingcount; ?>" />
+
+        <?php if ((int)$this->remainingcount > 0) : ?>
+            <div id="viewmorediv" onclick="loadMoreUserroles();" class="view-more-btn">
+                View More.. (<span id="remaining_text"><?php echo (int)$this->remainingcount; ?></span> remaining)
+            </div>
+        <?php endif; ?>
+    <?php else : ?>
+        <div id="msg" style="display:none; font-style: oblique; font-weight: bold; color: green;"></div>
         <div id="grid_userrole" class="all-grid-control">
             <?php
-            // Only renders the table if data exists
-            if (!empty($this->dataArray[0]['tablecontent'])) {
+            if (isset($this->dataArray[0]['tablecontent']) && !empty($this->dataArray[0]['tablecontent'])) {
                 echo $this->grid($this->dataArray[0]);
-            } else if ($this->call != 'ajaxcall') {
-                echo "<p class='no-data'>No role assignments found.</p>";
+            } elseif ($this->call !== 'ajaxcall') {
+                echo "<div class='no-data' style='text-align: center; color: #7f8c8d; padding: 30px; border: 1px dashed #ccc; background: #f9f9f9; border-radius: 4px;'>";
+                echo "<i class='fa fa-shield' style='font-size: 24px; margin-bottom: 10px;'></i><br>No Role Assignments found.";
+                echo '</div>';
             }
             ?>
         </div>
@@ -144,131 +157,88 @@ $viewType = $this->viewType;
 
 <script type="text/javascript">
     $(document).ready(function() {
-
-        // Initialize Materialize Dropdowns
-        $('.dropdown-button').dropdown({
-            constrain_width: false,
-            belowOrigin: true
-        });
-
-        // Auto-fade flash messages
         setTimeout(function() {
             $('#dispmsgrole').fadeOut('slow');
         }, 4000);
+        $(document).on('click', function() {
+            $('.urole-card-dropdown').hide();
+        });
     });
 
-    /**
-     * Toggle View Preference
-     */
-    function toggleView(type) {
+    function toggleUroleCardMenu(e, id) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $target = $('#uroleCardMenu-' + id);
+        var isVis = $target.is(':visible');
+        $('.urole-card-dropdown').hide();
+        if (!isVis) $target.show();
+    }
+
+    function toggleRoleView(type) {
         window.location.href = base_url + '/userrole/index/view_type/' + type;
     }
 
-    /**
-     * Search Logic
-     */
-    function userrolesearch() {
-        var s_val = $('#search_val').val();
-        var s_str = $('#search_str').val();
-        var v_type = '<?php echo $viewType; ?>';
-
-        // If Grid view, Sentrifugo Grid uses its own internal search. 
-        // This logic facilitates standard redirect search for Card view.
-        window.location.href = base_url + '/userrole/index/view_type/' + v_type + '/search_val/' + s_val + '/search_str/' + s_str;
+    function userroleCardSearch() {
+        var sVal = $('#search_val').val();
+        var sStr = encodeURIComponent($.trim($('#search_str').val()));
+        var active = $('#isactive_filter').val() || '1';
+        var url = base_url + '/userrole/index/view_type/card/isactive/' + encodeURIComponent(active);
+        if (sVal) url += '/search_val/' + encodeURIComponent(sVal);
+        if (sStr) url += '/search_str/' + sStr;
+        window.location.href = url;
     }
 
-    /**
-     * Card View AJAX Pagination
-     */
-    function viewmore() {
-        var limit = $('#limit').val();
-        var offset = $('#offset').val();
-        var count_rem = $('#count_remaining').val();
-        var s_val = $('#search_val').val();
-        var s_str = $('#search_str').val();
-
+    function loadMoreUserroles() {
+        var limit = parseInt($('#limit').val(), 10);
+        var offset = parseInt($('#offset').val(), 10);
+        var rem = parseInt($('#count_remaining').val(), 10);
         var $btn = $('#viewmorediv');
-        var originalHtml = $btn.html();
+        var orig = $btn.html();
+
         $btn.html('<i class="fa fa-spinner fa-spin"></i> Loading...').attr('onclick', '');
 
         $.ajax({
             url: base_url + '/userrole/getmoreuserroles',
             type: 'POST',
+            dataType: 'html',
             data: {
                 limit: limit,
                 offset: offset,
-                count_remaining: count_rem,
-                search_val: s_val,
-                search_str: s_str,
-                view_type: 'card',
+                count_remaining: rem,
+                search_val: '<?php echo $this->escape((string)$this->search_val); ?>',
+                search_str: '<?php echo $this->escape((string)$this->search_str); ?>',
+                isactive: '<?php echo $this->escape((string)$this->isactiveFilter); ?>',
                 call: 'ajaxcall'
             },
-            success: function(data) {
-                // Append the rendered partial
-                $('#more_userroles').append(data);
-
-                // Calculate new counts
-                var itemsAdded = $(data).filter('.list-item').length;
-                var newOffset = parseInt(offset) + parseInt(limit);
-                var newRemaining = count_rem - itemsAdded;
-
-                // Update DOM state
-                $('#offset').val(newOffset);
-                $('#count_remaining').val(newRemaining);
-                $('#remaining_text').text(newRemaining);
-
-                if (newRemaining <= 0) {
+            success: function(html) {
+                $('#more_userroles').append(html);
+                var added = $(html).filter('.urole-card').length;
+                var nextRem = Math.max(0, rem - added);
+                $('#offset').val(offset + limit);
+                $('#count_remaining').val(nextRem);
+                if (nextRem <= 0 || added === 0) {
                     $btn.hide();
                 } else {
-                    $btn.html(originalHtml).attr('onclick', 'viewmore();');
-                    $('#remaining_text').text(newRemaining);
+                    $btn.html(orig).attr('onclick', 'loadMoreUserroles();');
+                    $('#remaining_text').text(nextRem);
                 }
-
-                // Re-initialize dropdowns for new elements
-                $('.dropdown-button').dropdown({
-                    constrain_width: false,
-                    belowOrigin: true
-                });
             },
             error: function() {
-                $btn.html('Error loading. Click to retry.').attr('onclick', 'viewmore();');
+                $btn.html('Error loading. Click to retry.').attr('onclick', 'loadMoreUserroles();');
             }
         });
-    }
-
-    /**
-     * Soft Delete Handler
-     */
-    function deleteAssignment(id) {
-        if (confirm('Are you sure you want to delete this role assignment?')) {
-            $.ajax({
-                url: base_url + '/userrole/delete',
-                type: 'POST',
-                data: {
-                    objid: id,
-                    format: 'json'
-                },
-                success: function(res) {
-                    if (res.msgtype === 'success') {
-                        window.location.reload();
-                    } else {
-                        alert(res.message);
-                    }
-                }
-            });
-        }
     }
 </script>
 
 <style>
-    /* View Toggle Styling */
     .toggle-btn {
         padding: 8px 12px;
         background: #eee;
         border-radius: 4px;
         color: #666;
-        transition: 0.3s;
+        transition: 0.2s;
         margin-right: 5px;
+        display: inline-block;
     }
 
     .toggle-btn.active {
@@ -276,95 +246,149 @@ $viewType = $this->viewType;
         color: #fff;
     }
 
-    .toggle-btn:hover {
-        background: #ddd;
-    }
-
-    /* Card Layout Styling */
-    .list-container {
+    .urole-card-grid {
         display: flex;
         flex-wrap: wrap;
-        gap: 20px;
+        gap: 18px;
         clear: both;
-        margin-top: 20px;
+        margin-top: 15px;
+        width: 100%;
+        box-sizing: border-box;
     }
 
-    .list-item {
-        width: 31%;
-        border: 1px solid #eee;
+    .urole-card {
+        flex: 0 0 calc(33.333% - 12px);
+        max-width: calc(33.333% - 12px);
+        min-width: 0;
+        box-sizing: border-box;
+        border: 1px solid #e0e0e0;
         background: #fff;
         position: relative;
         border-radius: 4px;
-        overflow: hidden;
-        transition: box-shadow 0.3s;
     }
 
-    .list-item:hover {
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    }
-
-    .li-head {
-        padding: 15px;
-        border-bottom: 1px solid #f9f9f9;
+    .urole-card-head {
+        padding: 14px 36px 12px 14px;
+        border-bottom: 1px solid #eee;
         position: relative;
         display: flex;
         align-items: center;
+        gap: 12px;
     }
 
-    .li-avatar {
-        margin-right: 12px;
-    }
-
-    .li-avatar img {
-        border-radius: 10%;
-    }
-
-    .emp-name {
-        font-weight: bold;
-        color: #333;
+    .urole-card-avatar img {
+        width: 50px;
+        height: 50px;
+        border-radius: 4px;
+        object-fit: cover;
+        border: 1px solid #e0e0e0;
         display: block;
-        font-size: 14px;
     }
 
-    .emp-designation {
+    .urole-card-meta {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .urole-card-name {
+        font-weight: 600;
+        color: #2c3e50;
+        font-size: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .urole-card-sub {
         color: #26a69a;
         font-size: 12px;
-        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    .li-actions {
+    .urole-card-actions {
         position: absolute;
         right: 8px;
-        top: 8px;
+        top: 10px;
+        z-index: 10;
     }
 
-    .dottedbtn {
-        color: #999;
-        padding: 5px;
-    }
-
-    .li-body {
-        padding: 12px 15px;
-        background: #fdfdfd;
-        font-size: 12px;
+    .urole-card-menu-btn {
         color: #777;
+        padding: 4px 8px;
+        display: inline-block;
     }
 
-    .li-body p {
+    .urole-card-dropdown {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: 26px;
+        z-index: 60;
+        min-width: 115px;
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 3px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+        list-style: none;
+        padding: 4px 0;
         margin: 0;
     }
 
-    .li-body i {
-        margin-right: 8px;
-        width: 14px;
-        text-align: center;
+    .urole-card-dropdown li a {
+        display: block;
+        padding: 7px 12px;
+        font-size: 12px;
+        color: #333;
+        text-decoration: none;
     }
 
-    /* Pagination Button */
+    .urole-card-dropdown li a:hover {
+        background: #f3faf9;
+        color: #26a69a;
+    }
+
+    .urole-card-body {
+        padding: 12px 14px;
+        background: #fafafa;
+        font-size: 12px;
+        color: #555;
+        border-radius: 0 0 4px 4px;
+    }
+
+    .urole-card-body ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .urole-card-body li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 5px;
+        min-width: 0;
+    }
+
+    .urole-card-body i {
+        width: 14px;
+        text-align: center;
+        color: #26a69a;
+    }
+
+    .urole-card-body li span {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
     .view-more-btn {
         display: block;
         width: 220px;
-        margin: 30px auto;
+        margin: 25px auto;
         padding: 10px;
         text-align: center;
         background: #fff;
@@ -372,7 +396,6 @@ $viewType = $this->viewType;
         color: #26a69a;
         border-radius: 20px;
         cursor: pointer;
-        transition: 0.3s;
     }
 
     .view-more-btn:hover {
@@ -380,16 +403,17 @@ $viewType = $this->viewType;
         color: #fff;
     }
 
-    /* Mobile Responsiveness */
     @media (max-width: 992px) {
-        .list-item {
-            width: 48%;
+        .urole-card {
+            flex: 0 0 calc(50% - 9px);
+            max-width: calc(50% - 9px);
         }
     }
 
     @media (max-width: 600px) {
-        .list-item {
-            width: 100%;
+        .urole-card {
+            flex: 0 0 100%;
+            max-width: 100%;
         }
     }
 </style>

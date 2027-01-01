@@ -1,82 +1,98 @@
 <?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
 /**
- * Sentrifugo
+ * User Role Add Popup View
  *
- * PHP version 5
+ * Modal iframe view for assigning a role to a user inline.
+ * Refactored to comply with SSOT v7.1.0.
  *
- * @category   Sentrifugo
- * @package    Userrole
+ * @category   Application
+ * @package    Default
  * @subpackage Views
- * @author     Sentrifugo Team < /hablul.in>
+ * @author     Hablul Soft Solution <https://hablul.in>
  * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
- * @version    Sentrifugo v3.2
- **/
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
+sapp_Global::generateClientValidations($this->userrole_form);
 ?>
-<div class="popup-container">
-    <div class="popup-header">
-        <h4 class="modal-title">Assign User Role</h4>
-    </div>
-    
-    <div class="popup-body">
-        <!-- Sentrifugo standard error display -->
-        <?php if (!empty($this->msgarray)) : ?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/custompopup.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div style="padding: 15px;">
+    <?php if (isset($this->popup) && $this->popup === 'close') : ?>
+        <div class="ml-alert-1-success">
+            <div style="display:block;"><span class="style-1-icon success"></span>Role assignment <?php echo $this->escape($this->eventact); ?> successfully.</div>
+        </div>
+        <script type="text/javascript">
+            $(document).ready(function() {
+                setTimeout(function() {
+                    parent.window.location.reload();
+                }, 1200);
+            });
+        </script>
+    <?php else : ?>
+        <?php if (!empty($this->msgarray['error'])) : ?>
             <div class="ml-alert-1-error">
-                <div style="display:block;">
-                    <span class="style-1-icon error"></span>
-                    Please correct the errors highlighted below.
-                </div>
+                <div style="display:block;"><span class="style-1-icon error"></span><?php echo $this->escape($this->msgarray['error']); ?></div>
             </div>
         <?php endif; ?>
 
-        <form id="userrole_popup_form" method="post" action="<?php echo $this->userrole_form->getAction(); ?>">
-            <div class="new-form-ui">
+        <form name="<?php echo $this->escape($this->userrole_form->getName()); ?>" id="<?php echo $this->escape($this->userrole_form->getId()); ?>" action="<?php echo $this->escape($this->userrole_form->getAction()); ?>" method="<?php echo $this->escape($this->userrole_form->getMethod()); ?>">
+            <div class="total-form-controller" style="box-shadow: none; border: none; padding: 0;">
                 <div class="division">
-                    <div class="form-row">
-                        <label>Employee <span class="required">*</span></label>
-                        <?php echo $this->userrole_form->user_id; ?>
-                        <span class="error_msg"><?php echo $this->msgarray['user_id'] ?? ''; ?></span>
+                    <div class="new-form-ui clearb"><label class="required"><?php echo $this->escape($this->userrole_form->user_id->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->userrole_form->user_id; ?></div><span class="errors"><?php echo $this->escape($this->msgarray['user_id'] ?? ''); ?></span>
                     </div>
-
-                    <div class="form-row">
-                        <label>Role <span class="required">*</span></label>
-                        <?php echo $this->userrole_form->role_id; ?>
-                        <span class="error_msg"><?php echo $this->msgarray['role_id'] ?? ''; ?></span>
+                    <div class="new-form-ui clearb"><label class="required"><?php echo $this->escape($this->userrole_form->role_id->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->userrole_form->role_id; ?></div><span class="errors"><?php echo $this->escape($this->msgarray['role_id'] ?? ''); ?></span>
                     </div>
-
-                    <div class="form-row">
-                        <label>Date From <span class="required">*</span></label>
-                        <?php echo $this->userrole_form->datefrom; ?>
-                        <span class="error_msg"><?php echo $this->msgarray['datefrom'] ?? ''; ?></span>
+                    <div class="new-form-ui clearb"><label class="required"><?php echo $this->escape($this->userrole_form->datefrom->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->userrole_form->datefrom; ?></div><span class="errors"><?php echo $this->escape($this->msgarray['datefrom'] ?? ''); ?></span>
                     </div>
-
-                    <div class="form-row">
-                        <label>Description</label>
-                        <?php echo $this->userrole_form->description; ?>
-                    </div>
-
-                    <div class="form-row action-row text-right">
-                        <button type="submit" class="actbtn_btn">Assign Role</button>
-                        <button type="button" class="actbtn_btn reset" onclick="parent.$.colorbox.close();">Cancel</button>
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->userrole_form, 'description', '', 'fck_editor_height', '', []); ?>
+                    <div class="new-form-ui-submit" style="margin-top: 15px;">
+                        <div class="division">
+                            <input type="submit" name="submit" id="submitbutton" value="Assign Role" class="actbtn_btn" />
+                            <button type="button" class="reset" onclick="parent.closeiframepopup('userrole', 'cancel');">Cancel</button>
+                        </div>
                     </div>
                 </div>
             </div>
         </form>
-    </div>
+        <script type="text/javascript">
+            $(document).ready(function() {
+                $('#description').jqte();
+                if ($.isFunction($.fn.datepicker)) {
+                    $('.datepicker-field').datepicker({
+                        dateFormat: 'yy-mm-dd',
+                        changeMonth: true,
+                        changeYear: true
+                    });
+                }
+            });
+        </script>
+    <?php endif; ?>
 </div>
-
-<script type="text/javascript">
-    $(document).ready(function() {
-        // Handle Success logic: Refresh parent and close popup
-        <?php if ($this->popup == 'close') : ?>
-            parent.window.location.reload(); // Or use parent.refreshgrid() if using Sentrifugo grids
-            parent.$.colorbox.close();
-        <?php endif; ?>
-
-        // Re-init datepicker for the dynamic content
-        $('.datepicker').datepicker({
-            dateFormat: 'mm/dd/yy',
-            changeMonth: true,
-            changeYear: true
-        });
-    });
-</script>

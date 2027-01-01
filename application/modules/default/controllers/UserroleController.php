@@ -1,367 +1,324 @@
 <?php
 
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
 /**
  * User Role Controller
- * Controller for User Role Management
- * Handles role assignments to users in Sentrifugo 3.2
+ *
+ * Manages CRUD, Card/Grid views, popup assignment, and status toggles
+ * for `map_user_role`. Refactored to comply with SSOT v7.1.0.
+ *
  * @category   Application
  * @package    Default
  * @subpackage Controllers
- * @author     Hablul Soft Solution < /hablul.in>
+ * @author     Hablul Soft Solution <https://hablul.in>
  * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
- * @version    Sentrifugo v3.2
- **/
+ * @version    Sentrifugo-Modern v4.0
+ */
 class Default_UserroleController extends Zend_Controller_Action
 {
     protected $_loginUserId;
-    protected $_loginuserRole;
     protected $_loginuserGroup;
+    protected $_loginuserRole;
     protected $_model;
     protected $_options;
 
-    /* --------------------------------------------------------------
-     * Pre-dispatch (Ajax contexts)
-     * -------------------------------------------------------------- */
-    public function preDispatch()
-    {
-        $ajaxContext = $this->_helper->getHelper('AjaxContext');
-        $ajaxContext->addActionContext('makeactiveinactive', 'json')->initContext();
-        $ajaxContext->addActionContext('delete', 'json')->initContext();
-        $ajaxContext->addActionContext('getmoreuserroles', 'html')->initContext();
-    }
+    /* =================================================================================
+     * GROUP 1: INITIALIZATION & LIFECYCLE
+     * ================================================================================= */
 
-    /* --------------------------------------------------------------
-     * Init
-     * -------------------------------------------------------------- */
     public function init()
     {
-        $this->_model   = new Default_Model_Userrole();
         $this->_options = $this->getInvokeArg('bootstrap')->getOptions();
+        $this->_model   = new Default_Model_Userrole();
 
         $auth = Zend_Auth::getInstance();
         if ($auth->hasIdentity()) {
             $user = $auth->getStorage()->read();
-            $this->_loginUserId    = $user->id;
+            $this->_loginUserId    = (int)$user->id;
             $this->_loginuserRole  = $user->emprole;
             $this->_loginuserGroup = $user->group_id;
 
             $this->view->loginuserRole  = $this->_loginuserRole;
             $this->view->loginuserGroup = $this->_loginuserGroup;
         }
-
-        require_once APPLICATION_PATH . '/modules/default/library/utilClasses/Util.php';
     }
 
-    /* --------------------------------------------------------------
-     * Index (List View)
-     * -------------------------------------------------------------- */
+    public function preDispatch()
+    {
+        $session = sapp_Global::_readSession();
+        if (!isset($session)) {
+            if ($this->getRequest()->isXmlHttpRequest()) {
+                die(Zend_Json::encode(['login' => 'failed']));
+            }
+            $this->_redirect('');
+        }
+
+        $ajaxContext = $this->_helper->getHelper('AjaxContext');
+        $ajaxContext->addActionContext('save', 'json')
+            ->addActionContext('delete', 'json')
+            ->addActionContext('makeactiveinactive', 'json')
+            ->initContext();
+    }
+
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL
+     * ================================================================================= */
 
     public function indexAction()
     {
         try {
-            // 1. Initialize session for view preference (Card vs Grid)
+            $request = $this->getRequest();
             $session = new Zend_Session_Namespace('userrole_view_pref');
-            $viewType = $this->_getParam('view_type', ($session->view_type ?: 'card'));
-            $session->view_type = $viewType;
-            $this->view->viewType = $viewType;
 
-            // 2. Handle AJAX Layout and Parameters
-            $call = $this->_getParam('call');
-            if ($call == 'ajaxcall') {
+            $requestedView = $request->getParam('view_type');
+            if ($requestedView === 'card' || $requestedView === 'grid') {
+                $session->view_type = $requestedView;
+            }
+            $viewType = $session->view_type ?? 'card';
+
+            $call = (string)$request->getParam('call', '');
+            if ($call === 'ajaxcall') {
                 $this->_helper->layout->disableLayout();
+                $viewType = 'grid';
             }
 
-            $refresh = $this->_getParam('refresh');
-            $dashboardcall = $this->_getParam('dashboardcall');
+            $searchData    = (string)$request->getParam('searchData', '');
+            $refresh       = (string)$request->getParam('refresh', '');
+            $dashboardcall = $request->getParam('dashboardcall');
+            $page          = (int)$request->getParam('page', 1);
 
-            // 3. Grid Pagination and Sorting Logic
-            if ($refresh == 'refresh') {
-                $sort = 'ASC';
-                $by = 'userfullname'; // Standard sorting for new records
-                $pageNo = 1;
+            $sort    = (string)$request->getParam('sort', 'ASC');
+            $by      = (string)$request->getParam('by', 'userfullname');
+            $perPage = ($dashboardcall === 'Yes')
+                ? (int)$request->getParam('per_page', DASHBOARD_PERPAGE)
+                : (int)$request->getParam('per_page', PERPAGE);
+
+            if ($refresh === 'refresh') {
+                $sort       = 'ASC';
+                $by         = 'userfullname';
+                $page       = 1;
                 $searchData = '';
-                $perPage = ($dashboardcall == 'Yes') ? DASHBOARD_PERPAGE : PERPAGE;
-            } else {
-                $sort = $this->_getParam('sort', 'ASC');
-                $by = $this->_getParam('by', 'userfullname');
-                $pageNo = $this->_getParam('page', 1);
-
-                if ($dashboardcall == 'Yes') {
-                    $perPage = $this->_getParam('per_page', DASHBOARD_PERPAGE);
-                } else {
-                    $perPage = $this->_getParam('per_page', PERPAGE);
-                }
-
-                $searchData = $this->_getParam('searchData');
             }
 
-            // 4. Permission Check (Sentrifugo Pattern)
-            $popConfigPermission = [];
-            if (sapp_Global::_checkprivileges(USERROLE_MENU_ID, $this->_loginuserGroup, $this->_loginuserRole, 'add') == 'Yes') {
-                array_push($popConfigPermission, 'userrole');
+            $dataTmp = $this->_model->getGrid($sort, $by, $perPage, $page, rtrim($searchData, ','), $call, $dashboardcall);
+
+            $searchVal = $request->getParam('search_val', null);
+            $searchStr = $request->getParam('search_str', null);
+
+            $isactiveParam = (string)$request->getParam('isactive', '1');
+            if (!in_array($isactiveParam, ['1', '0', 'all'], true)) {
+                $isactiveParam = '1';
             }
-            $this->view->popConfigPermission = $popConfigPermission;
+            $statusFilter = ($isactiveParam === 'all') ? null : (int)$isactiveParam;
 
-            // 5. Fetch Data for the automated Grid Helper ($this->grid())
-            // This prepares the headers, filters, and paginated row content
-            $data = [];
-            $dataTmp = $this->_model->getGrid($sort, $by, $perPage, $pageNo, $searchData, $call, $dashboardcall);
-            array_push($data, $dataTmp);
+            if ($viewType === 'card' && $call !== 'ajaxcall') {
+                $limit        = defined('LIMIT') ? (int)LIMIT : 20;
+                $rows         = $this->_model->getAllUserRoles($limit, 0, $searchVal, $searchStr, $statusFilter);
+                $totalRecords = $this->_model->getCardCount($searchVal, $searchStr, $statusFilter);
 
-            $this->view->dataArray = $data; // Accessed in view as $this->dataArray[0]
-
-            // 6. Fetch Data for the Manual Card View (If Active)
-            // Note: We only fetch full card data if not in a grid AJAX call to save memory
-            if ($viewType == 'card' && $call != 'ajaxcall') {
-                $limit = LIMIT;
-                $offset = 0;
-
-                $search_val = $this->_getParam('search_val', null);
-                $search_str = $this->_getParam('search_str', null);
-
-                // Fetch initial batch for Card View
-                $this->view->userroles = $this->_model->getAllUserRoles($limit, $offset, $search_val, $search_str);
-                $totalRecords = $this->_model->getAllUserRoles('', '', $search_val, $search_str);
-
-                $totalcount = count($totalRecords);
-                $currentCount = count($this->view->userroles);
-
-                $this->view->totalcount = $totalcount;
-                $this->view->limit = $limit;
-                $this->view->offset = $offset + $limit;
-                $this->view->remainingcount = $totalcount - $currentCount;
+                $this->view->userroles      = $rows;
+                $this->view->totalcount     = $totalRecords;
+                $this->view->limit          = $limit;
+                $this->view->offset         = $limit;
+                $this->view->remainingcount = max(0, $totalRecords - count($rows));
             }
 
-            $this->view->call = $call;
-            $this->view->messages = $this->_helper->flashMessenger->getMessages();
-        } catch (Exception $e) {
-            // Error handling matching Sentrifugo standards
-            $this->view->rowexist = "norows";
-            if (APPLICATION_ENV == 'development') {
+            $this->view->isactiveFilter = $isactiveParam;
+
+            $this->view->viewType      = $viewType;
+            $this->view->search_val    = $searchVal;
+            $this->view->search_str    = $searchStr;
+            $this->view->dataArray     = [$dataTmp];
+            $this->view->call          = $call;
+            $this->view->messages      = $this->_helper->flashMessenger->getMessages();
+            $this->view->menu_id       = $this->_getMenuId();
+            $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/userrole';
+        } catch (\Throwable $e) {
+            error_log('Userrole Index Error: ' . $e->getMessage());
+            if (APPLICATION_ENV === 'development') {
                 Zend_Debug::dump($e->getMessage());
             }
         }
     }
 
-    /* --------------------------------------------------------------
-     * Add Action (Entry point)
-     * -------------------------------------------------------------- */
-    public function addAction()
-    {
-        $this->_checkPermission('add');
-
-        $form = $this->_prepareForm();
-
-        $this->view->form = $form;
-        $this->view->id   = 0;
-        $this->render('save');
-    }
-
-    /* --------------------------------------------------------------
-     * Edit Action (Entry point)
-     * -------------------------------------------------------------- */
-    public function editAction()
-    {
-        $this->_checkPermission('edit');
-
-        $id = (int)$this->_getParam('id');
-
-        $form = $this->_prepareForm($id);
-
-        $this->view->form = $form;
-        $this->view->userrole_id = $id;
-        $this->view->id = $id;
-        $this->render('save');
-    }
-
-    /* --------------------------------------------------------------
-     * Save Action (The POST Processor)
-     * -------------------------------------------------------------- */
-    public function saveAction()
-    {
-        if (!$this->getRequest()->isPost()) {
-            return $this->_redirect('userrole/index');
-        }
-
-        $id   = (int)$this->_getParam('id');
-        $form = $this->_prepareForm($id);
-        $msgarray = [];
-
-        if ($form->isValid($this->_request->getPost())) {
-            $params = $this->_request->getPost();
-
-            // --- NEW: COMPOSITE VALIDATION CHECK ---
-            $existing = $this->_model->checkUserRoleCombination($params['user_id'], $params['role_id'], $id);
-            if ($existing) {
-                // Assign the error to the user_id field so it highlights in red on the UI
-                $msgarray['user_id'] = "This user is already assigned to this specific role.";
-                $msgarray['role_id'] = "This role is already assigned to this specific user.";
-            } else {
-                $db = Zend_Db_Table::getDefaultAdapter();
-                $db->beginTransaction();
-
-                try {
-                    $data = $this->_mapPostData($params);
-
-                    if ($id > 0) {
-                        $this->_model->saveRecord($data, $id);
-                        $logAction = 2; // Update
-                        $message   = 'Role assignment updated successfully.';
-                    } else {
-                        $data['createdby']   = $this->_loginUserId;
-                        $data['createddate'] = gmdate('Y-m-d H:i:s');
-                        $id = $this->_model->saveRecord($data);
-                        $logAction = 1; // Add
-                        $message   = 'Role assigned successfully.';
-                    }
-
-                    sapp_Global::logManager(USERROLE_MENU_ID, $logAction, $this->_loginUserId, $id);
-                    $db->commit();
-
-                    $this->_helper->flashMessenger->addMessage(['success' => $message]);
-                    return $this->_redirect('userrole/index');
-                } catch (Exception $e) {
-                    $db->rollBack();
-                    $msgarray['error'] = $e->getMessage();
-                }
-            }
-        } else {
-            $messages = $form->getMessages();
-            $msgarray = [];
-
-            // Flatten the nested array into simple strings
-            foreach ($messages as $field => $errors) {
-                // This takes the first error message for each field
-                $msgarray[$field] = current($errors);
-            }
-
-            $this->view->msgarray = $msgarray;
-        }
-
-        // If validation fails, re-render the save view
-        $this->view->form     = $form;
-        $this->view->msgarray = $msgarray;
-        $this->view->id       = $id;
-        $this->render('save');
-    }
-
-    /* --------------------------------------------------------------
-     * View Action (Read-Only)
-     * -------------------------------------------------------------- */
     public function viewAction()
     {
-        $this->_checkPermission('view');
-
-        $id = (int)$this->_getParam('id');
-        $record = $this->_model->getRecordById($id);
-
-        if (!$record) {
-            $this->view->rowexist = "norows";
-        } else {
-            $form = $this->_prepareForm();
-            $record['datefrom'] = sapp_Global::change_date($record['datefrom'], 'view');
-            $record['dateto']   = (!empty($record['dateto'])) ? sapp_Global::change_date($record['dateto'], 'view') : '';
-
-            $form->populate($record);
-
-            // Disable all elements for view mode
-            foreach ($form->getElements() as $element) {
-                $element->setAttrib('disabled', 'disabled');
-            }
-            $form->removeElement('submit');
-
-            $this->view->form = $form;
-            $this->view->id = $id;
-            $this->view->rowexist = "rows";
-        }
+        $id = (int)$this->getRequest()->getParam('id', 0);
+        $this->view->form           = $this->_prepareForm($id, true);
+        $this->view->id             = $id;
         $this->view->controllername = 'userrole';
+        $this->view->menu_id        = $this->_getMenuId();
+        $this->view->activeMenuUrl  = rtrim(BASE_URL, '/') . '/userrole';
     }
 
-    /* --------------------------------------------------------------
-     * Delete (AJAX Soft-Delete)
-     * -------------------------------------------------------------- */
-    public function deleteAction()
+    /* =================================================================================
+     * GROUP 3: MODIFICATION & PERSISTENCE
+     * ================================================================================= */
+
+    public function addAction()
     {
-        $id = (int)$this->_getParam('objid');
-        $response = ['msgtype' => 'error', 'message' => 'Invalid request'];
+        $this->view->form          = $this->_prepareForm(null, false);
+        $this->view->id            = 0;
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/userrole';
+        $this->render('save');
+    }
 
-        if ($id) {
-            try {
-                $this->_model->saveRecord([
-                    'isactive'      => '5', // Sentrifugo delete status
-                    'modifiedby'    => $this->_loginUserId,
-                    'modifieddate'  => gmdate('Y-m-d H:i:s')
-                ], $id);
+    public function editAction()
+    {
+        $id = (int)$this->getRequest()->getParam('id', 0);
+        $this->view->form          = $this->_prepareForm($id, false);
+        $this->view->id            = $id;
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/userrole';
+        $this->render('save');
+    }
 
-                sapp_Global::logManager(USERROLE_MENU_ID, 3, $this->_loginUserId, $id);
-                $response = ['msgtype' => 'success', 'message' => 'Assignment deleted successfully.'];
-            } catch (Exception $e) {
-                $response['message'] = $e->getMessage();
+    public function saveAction()
+    {
+        $request = $this->getRequest();
+        if (!$request->isPost()) {
+            $this->_helper->json(['result' => 'exception', 'message' => 'Invalid request method.']);
+            return;
+        }
+
+        $id       = (int)$request->getParam('id', 0);
+        $existing = ($id > 0) ? $this->_model->getRecordById($id) : null;
+        if ($id > 0 && !$existing) {
+            $this->_helper->json(['result' => 'exception', 'message' => 'Role assignment record not found.']);
+            return;
+        }
+
+        $form = $this->_prepareForm(($id > 0 ? $id : null), false);
+        if ($existing) {
+            $form->getElement('user_id')->setRequired(false)->clearValidators();
+        }
+
+        if ($form->isValid($request->getPost())) {
+            $userId = $existing ? (int)$existing['user_id'] : (int)$request->getParam('user_id');
+            $roleId = (int)$request->getParam('role_id');
+
+            if ($this->_model->checkUserRoleCombination($userId, $roleId, ($id > 0 ? $id : null))) {
+                $this->_helper->json([
+                    'role_id' => ['duplicate' => 'This user is already assigned to the selected role.'],
+                ]);
+                return;
             }
+
+            $db        = Zend_Db_Table::getDefaultAdapter();
+            $startedTx = !$db->getConnection()->inTransaction();
+            if ($startedTx) {
+                $db->beginTransaction();
+            }
+
+            try {
+                $dateToRaw = trim((string)$request->getParam('dateto', ''));
+                $descRaw   = trim((string)$request->getParam('description', ''));
+
+                $data = [
+                    'user_id'     => $userId,
+                    'role_id'     => $roleId,
+                    'datefrom'    => trim((string)$request->getParam('datefrom', '')),
+                    'dateto'      => ($dateToRaw !== '') ? $dateToRaw : null,
+                    'description' => ($descRaw !== '') ? $descRaw : null,
+                    'isactive'    => (int)$request->getParam('isactive', 1),
+                ];
+
+                $actionFlag = ($id > 0) ? 2 : 1;
+                $savedId    = $this->_model->saveRecord($data, ($id > 0 ? $id : null));
+                $recordId   = ($id > 0) ? $id : (int)$savedId;
+
+                sapp_Global::logManager($this->_getMenuId(), $actionFlag, $this->_loginUserId, $recordId);
+
+                if ($startedTx) {
+                    $db->commit();
+                }
+
+                $msg = ($actionFlag === 1) ? 'added' : 'updated';
+                $this->_helper->flashMessenger->addMessage(['success' => "Role assignment $msg successfully."]);
+                $this->_helper->json(['result' => 'saved', 'nomessage' => 'yes']);
+            } catch (\Throwable $e) {
+                if ($startedTx && $db->getConnection()->inTransaction()) {
+                    $db->rollBack();
+                }
+                error_log('Userrole Save Error: ' . $e->getMessage());
+                $this->_helper->json(['result' => 'exception', 'message' => $e->getMessage()]);
+            }
+        } else {
+            $this->_helper->json($form->getMessages());
         }
-        $this->_helper->json($response);
     }
 
-    /* --------------------------------------------------------------
-     * Toggle Active Status (AJAX)
-     * -------------------------------------------------------------- */
-    public function makeactiveinactiveAction()
-    {
-        try {
-            $id = (int)$this->_getParam('id');
-            $this->_model->saveRecord(
-                ['isactive' => $this->_getParam('status')],
-                $id
-            );
-
-            sapp_Global::logManager(USERROLE_MENU_ID, 4, $this->_loginUserId, $id);
-            $this->_helper->json(['result' => 'yes']);
-        } catch (Exception $e) {
-            $this->_helper->json(['result' => 'no']);
-        }
-    }
-
-    /* --------------------------------------------------------------
-     * Popup Modal Action
-     * -------------------------------------------------------------- */
     public function adduserrolepopupAction()
     {
         Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . '/layouts/scripts/popup/');
 
-        $uid  = $this->_getParam('uid');
-        $form = $this->_prepareForm();
+        $uid      = (int)$this->getRequest()->getParam('uid', 0);
+        $form     = $this->_prepareForm(null, false);
         $msgarray = [];
 
         $form->setAction(BASE_URL . 'userrole/adduserrolepopup/uid/' . $uid);
-
-        if ($uid) {
+        $form->getElement('submit')->setAttrib('onclick', null);
+        if ($uid > 0) {
             $form->user_id->setValue($uid)->setAttrib('disabled', 'disabled');
         }
 
         if ($this->getRequest()->isPost()) {
-            $post = $this->_request->getPost();
-            if ($uid) $post['user_id'] = $uid;
+            $post = $this->getRequest()->getPost();
+            if ($uid > 0) {
+                $post['user_id'] = $uid;
+                $form->user_id->setRequired(false)->clearValidators();
+            }
 
             if ($form->isValid($post)) {
-                if ($this->_model->checkUserExists($post['user_id'])) {
-                    $msgarray['user_id'] = 'This user already has a role assigned.';
+                $targetUserId = ($uid > 0) ? $uid : (int)$post['user_id'];
+                $targetRoleId = (int)$post['role_id'];
+
+                if ($this->_model->checkUserRoleCombination($targetUserId, $targetRoleId)) {
+                    $msgarray['role_id'] = 'This role is already assigned to this user.';
                 } else {
-                    $db = Zend_Db_Table::getDefaultAdapter();
-                    $db->beginTransaction();
+                    $db        = Zend_Db_Table::getDefaultAdapter();
+                    $startedTx = !$db->getConnection()->inTransaction();
+                    if ($startedTx) {
+                        $db->beginTransaction();
+                    }
                     try {
-                        $data = $this->_mapPostData($form->getValues());
-                        $data['createdby']   = $this->_loginUserId;
-                        $data['createddate'] = gmdate('Y-m-d H:i:s');
-                        $data['isactive']    = '1';
-
-                        $id = $this->_model->saveRecord($data);
-                        sapp_Global::logManager(USERROLE_MENU_ID, 1, $this->_loginUserId, $id);
-                        $db->commit();
-
+                        $dateToRaw = trim((string)($post['dateto'] ?? ''));
+                        $newId = (int)$this->_model->saveRecord([
+                            'user_id'     => $targetUserId,
+                            'role_id'     => $targetRoleId,
+                            'datefrom'    => trim((string)$post['datefrom']),
+                            'dateto'      => ($dateToRaw !== '') ? $dateToRaw : null,
+                            'description' => trim((string)($post['description'] ?? '')) ?: null,
+                            'isactive'    => (int)($post['isactive'] ?? 1),
+                        ]);
+                        sapp_Global::logManager($this->_getMenuId(), 1, $this->_loginUserId, $newId);
+                        if ($startedTx) {
+                            $db->commit();
+                        }
                         $this->view->eventact = 'added';
                         $this->view->popup    = 'close';
-                    } catch (Exception $e) {
-                        $db->rollBack();
+                    } catch (\Throwable $e) {
+                        if ($startedTx && $db->getConnection()->inTransaction()) {
+                            $db->rollBack();
+                        }
                         $msgarray['error'] = $e->getMessage();
                     }
                 }
@@ -372,154 +329,113 @@ class Default_UserroleController extends Zend_Controller_Action
             }
         }
 
-        $this->view->msgarray       = $msgarray;
-        $this->view->userrole_form  = $form;
+        $this->view->msgarray      = $msgarray;
+        $this->view->userrole_form = $form;
     }
 
-    /* --------------------------------------------------------------
-     * AJAX Helper Actions
-     * -------------------------------------------------------------- */
-    public function getmoreuserrolesAction()
+    /* =================================================================================
+     * GROUP 4: REMOVAL & STATUS
+     * ================================================================================= */
+
+    public function deleteAction()
     {
-        // 1. Security & Context
-        $auth = Zend_Auth::getInstance();
-        if (!$auth->hasIdentity()) {
-            echo "Session Expired";
-            exit;
+        $id = (int)$this->getRequest()->getParam('objid', 0);
+        if ($id > 0) {
+            try {
+                $this->_model->deleteRecord($id);
+                sapp_Global::logManager($this->_getMenuId(), 3, $this->_loginUserId, $id);
+                $this->_helper->json(['msgtype' => 'success', 'message' => 'Assignment deleted successfully.']);
+            } catch (\Throwable $e) {
+                $this->_helper->json(['msgtype' => 'error', 'message' => $e->getMessage()]);
+            }
+        } else {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid request.']);
         }
-
-        
-        $loginuserRole = $auth->getStorage()->read()->emprole;
-        $loginuserGroup = $auth->getStorage()->read()->group_id;
-
-        // Replace USERROLE_MENU_ID with your actual ID
-        if (sapp_Global::_checkprivileges(USERROLE_MENU_ID, $loginuserGroup, $loginuserRole, 'view') != 'Yes') {
-            echo "<div class='ml-alert-1-error'>You do not have permission to view more records.</div>";
-            exit;
-        }
-
-
-        $this->_helper->layout->disableLayout();
-        
-        // 2. Extract Parameters
-        $limit           = $this->_getParam('limit', LIMIT);
-        $offset          = $this->_getParam('offset', 0);
-        $count_remaining = $this->_getParam('count_remaining', 0);
-        $search_val      = $this->_getParam('search_val');
-        $search_str      = $this->_getParam('search_str');
-        $viewType        = $this->_getParam('view_type', 'card');
-
-        // 3. Fetch Data batch
-        $dataTmp = $this->_model->getAllUserRoles($limit, $offset, $search_val, $search_str);
-        
-        // 4. Update view variables for the partial
-        $this->view->userroles = $dataTmp;
-        $this->view->viewType  = $viewType;
-        
-        // Calculate the new remaining count for the JS success handler
-        $itemsAdded = count($dataTmp);
-        $this->view->remainingcount = $count_remaining - $itemsAdded;
-        
-        // 5. Render the partial fragment
-        // This file contains ONLY the <div> card or <tr> row logic
-        $this->render('getmoreuserroles');
     }
 
-    public function getlatestusersAction()
+    public function makeactiveinactiveAction()
+    {
+        try {
+            $id     = (int)$this->getRequest()->getParam('id', 0);
+            $status = (int)$this->getRequest()->getParam('status', 0);
+
+            $this->_model->toggleStatus($id, $status);
+            sapp_Global::logManager($this->_getMenuId(), 4, $this->_loginUserId, $id);
+            $this->_helper->json(['result' => 'yes']);
+        } catch (\Throwable $e) {
+            error_log('Userrole Toggle Status Error: ' . $e->getMessage());
+            $this->_helper->json(['result' => 'no']);
+        }
+    }
+
+    /* =================================================================================
+     * GROUP 5: AJAX & INTERNAL HELPERS
+     * ================================================================================= */
+
+    public function getmoreuserrolesAction()
     {
         $this->_helper->layout->disableLayout();
         $this->_helper->viewRenderer->setNoRender(true);
-        $users = (new Default_Model_Usermanagement())->getUsersList();
-        $this->_helper->json($users);
+        $request = $this->getRequest();
+
+        $limit          = (int)$request->getParam('limit', defined('LIMIT') ? LIMIT : 20);
+        $offset         = (int)$request->getParam('offset', 0);
+        $countRemaining = (int)$request->getParam('count_remaining', 0);
+        $searchVal      = $request->getParam('search_val', null);
+        $searchStr      = $request->getParam('search_str', null);
+
+        $isactiveParam = (string)$request->getParam('isactive', '1');
+        $statusFilter  = ($isactiveParam === 'all') ? null : ((int)$isactiveParam === 0 ? 0 : 1);
+        $rows = $this->_model->getAllUserRoles($limit, $offset, $searchVal, $searchStr, $statusFilter);
+
+        $this->view->userroles      = $rows;
+        $this->view->remainingcount = max(0, $countRemaining - count($rows));
+        $this->view->isactiveFilter = $isactiveParam;
+
+        echo $this->view->render('userrole/getmoreuserroles.phtml');
     }
 
-    /* --------------------------------------------------------------
-     * PRIVATE HELPERS
-     * -------------------------------------------------------------- */
-
-    private function _checkPermission($type)
+    private function _getMenuId()
     {
-        if (sapp_Global::_checkprivileges(USERROLE_MENU_ID, $this->_loginuserGroup, $this->_loginuserRole, $type) !== 'Yes') {
-            return $this->_redirect('error');
+        if (defined('USERROLE_MENU_ID')) {
+            return (int)USERROLE_MENU_ID;
         }
+        return defined('USERROLE') ? (int)USERROLE : 368;
     }
 
-    /**
-     * Form Factory: Initializes form, sets defaults, and locks fields for existing records.
-     * 
-     * @param int|null $id The record ID (if editing)
-     * @return Default_Form_Userrole
-     */
-    private function _prepareForm($id = null)
+    private function _prepareForm($id = null, $readonly = false)
     {
-        $form = new Default_Form_Userrole();
-        $userModel = new Default_Model_Usermanagement();
-        $roleModel = new Default_Model_Roles();
+        $form      = new Default_Form_Userrole();
+        $userPairs = (new Default_Model_User())->getPairs(true);
+        $form->user_id->addMultiOption('', 'Select System User')->addMultiOptions($userPairs);
 
-        $util = new utlis();
+        $rolesList = (new Default_Model_Roles())->getRolesList('', false, false);
+        $rolePairs = [];
+        foreach ($rolesList as $r) {
+            $rolePairs[(int)$r['id']] = $r['name'];
+        }
+        $form->role_id->addMultiOption('', 'Select Role')->addMultiOptions($rolePairs);
 
-        // 1. Populate Dropdowns
-        // The keys are IDs (hidden from user), and the values are Names (visible to user)
-        $form->user_id = $util->populate_select($form->user_id, $userModel->getUsersList(), 'id', 'name', 'Select User');
-        $form->role_id = $util->populate_select($form->role_id, $roleModel->getRolesList('', false, false), 'id', 'name', 'Select Role');
-
-
-        // 2. Logic for Existing Record (Modification)
-        if ($id && (int)$id > 0) {
-            // Fetch the existing data to set defaults
-            $record = $this->_model->getRecordById($id);
-
+        if (!empty($id)) {
+            $record = $this->_model->getRecordById((int)$id);
             if ($record) {
-
-                // Populate and format dates for View
-                $record['datefrom'] = sapp_Global::change_date($record['datefrom'], 'view');
-                if (!empty($record['dateto'])) {
-                    $record['dateto'] = sapp_Global::change_date($record['dateto'], 'view');
+                $form->populate($record);
+                $form->getElement('submit')->setLabel('Update');
+                if (!$readonly) {
+                    $form->user_id->setAttrib('disabled', 'disabled');
                 }
-
-                $form->setDefaults($record);
-
-
-                // Set User field to Read-Only (Disabled visually)
-                $form->user_id->setAttrib('disabled', 'disabled');
-
-                // This ensures 'user_id' is present in the POST data
-                $userIdHidden = new Zend_Form_Element_Hidden('userIdHidden');
-
-                $form->addElement($userIdHidden);
-
-                $form->userIdHidden->setValue($record['user_id']);
-                $form->userIdHidden->setName('user_id');  // Overrides the name for the POST array
-
             } else {
-                // Record not found, redirect back to index
-                $this->_helper->flashMessenger->addMessage(['error' => 'Record not found.']);
-                return $this->_redirect('userrole/index');
+                $this->view->nodata = true;
             }
-
-            $form->setAttrib('action', BASE_URL . 'userrole/save/id/' . $id);
-            $form->submit->setLabel('Update');
         }
-        // 3. Logic for New Entry
-        else {
-            $form->setAttrib('action', BASE_URL . 'userrole/save');
-            $form->submit->setLabel('Save');
+
+        if ($readonly) {
+            foreach ($form->getElements() as $el) {
+                $el->setAttrib('disabled', 'disabled');
+            }
+            $form->removeElement('submit');
         }
 
         return $form;
-    }
-
-    private function _mapPostData($params)
-    {
-        return [
-            'user_id'      => $params['user_id'],
-            'role_id'      => $params['role_id'],
-            'description'  => $params['description'],
-            'datefrom'     => sapp_Global::change_date($params['datefrom'], 'database'),
-            'dateto'       => !empty($params['dateto']) ? sapp_Global::change_date($params['dateto'], 'database') : null,
-            'isactive'     => $params['isactive'] ?? '1',
-            'modifiedby'   => $this->_loginUserId,
-            'modifieddate' => gmdate('Y-m-d H:i:s')
-        ];
     }
 }
