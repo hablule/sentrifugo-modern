@@ -907,3 +907,12 @@ defined('EMPEXPERIENCE_MENU_ID')             || define('EMPEXPERIENCE_MENU_ID', 
 defined('EMPRELATIONSHIP_MENU_ID')           || define('EMPRELATIONSHIP_MENU_ID', 438);
 defined('EXPERIENCE_PREVIEW_UPLOAD_PATH')    || define('EXPERIENCE_PREVIEW_UPLOAD_PATH', realpath(dirname(__FILE__)) . '/uploads/experiencepreview');
 defined('RELATIONSHIP_PREVIEW_UPLOAD_PATH')  || define('RELATIONSHIP_PREVIEW_UPLOAD_PATH', realpath(dirname(__FILE__)) . '/uploads/relationshippreview');
+
+
+// Sprint G Batch 1: Time & Schedule Configuration Menu IDs
+defined('ATTENDANCE_MENU_ID')    || define('ATTENDANCE_MENU_ID', 226);
+defined('TIME_SCHEDULE_MENU_ID') || define('TIME_SCHEDULE_MENU_ID', 242);
+defined('TIMECATEGORY_MENU_ID')  || define('TIMECATEGORY_MENU_ID', 356);
+defined('SHIFT_MENU_ID')         || define('SHIFT_MENU_ID', 227);
+defined('SCHEDULE_MENU_ID')      || define('SCHEDULE_MENU_ID', 228);
+

@@ -1,0 +1,207 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Shift Read-Only View
+ *
+ * Displays Work Shift configuration along with a visual 24h/48h timeline bar.
+ * Complies with SSOT v7.1.1.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$categoryMeta = $this->categoryMeta ?? [];
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<style type="text/css">
+    .sh-form-row {
+        clear: both;
+        width: 100%;
+        display: block;
+    }
+
+    .sh-form-row::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+</style>
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (isset($this->nodata)) : ?>
+                <div class="ml-alert-1-info">
+                    <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <?php if (!isset($this->nodata)) :
+            $catId      = (int) $this->form->time_category_id->getValue();
+            $catColor   = $categoryMeta[$catId]['color_hex'] ?? '#26A69A';
+            $startStr   = substr((string) $this->form->start_time->getValue(), 0, 5);
+            $endStr     = substr((string) $this->form->end_time->getValue(), 0, 5);
+            $isNight    = ((int) $this->form->is_overnight->getValue() === 1);
+            $isFlex     = ((int) $this->form->is_flexible->getValue() === 1);
+            $expHrs     = round(((int) $this->form->expected_work_minutes->getValue()) / 60, 2);
+            list($sH, $sM) = array_map('intval', explode(':', $startStr ?: '09:00'));
+            list($eH, $eM) = array_map('intval', explode(':', $endStr ?: '17:30'));
+            $sMin       = ($sH * 60) + $sM;
+            $eMin       = ($eH * 60) + $eM;
+            $axis       = $isNight ? 2880 : 1440;
+            $effEnd     = $isNight ? (1440 + $eMin) : $eMin;
+            $leftPct    = round(($sMin / $axis) * 100, 2);
+            $widthPct   = round((max(30, $effEnd - $sMin) / $axis) * 100, 2);
+        ?>
+            <div class="total-form-controller">
+                <div class="division">
+
+                    <div style="clear:both; background:#f9fbfb; border:1px solid #dce9e8; border-radius:4px; padding:12px 16px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <strong style="font-size:12px; color:#546e7a; text-transform:uppercase;">Shift Window Visualization</strong>
+                            <span style="font-size:12px; color:#455a64; font-weight:600;">
+                                <?php echo $this->escape($startStr . ' - ' . $endStr . ($isNight ? ' (+1d)' : '')); ?> &bull; <?php echo $this->escape($expHrs); ?>h expected
+                            </span>
+                        </div>
+                        <div style="position:relative; height:28px; background:#eceff1; border-radius:4px; overflow:hidden; border:1px solid #cfd8dc;">
+                            <div style="position:absolute; top:3px; height:20px; border-radius:3px; left:<?php echo $leftPct; ?>%; width:<?php echo $widthPct; ?>%; background-color:<?php echo $this->escape($catColor); ?>; color:#fff; font-size:11px; line-height:20px; padding:0 8px; font-weight:600;">
+                                <?php echo $this->escape($this->form->code->getValue()); ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->code; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->name->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->name; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->time_category_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->time_category_id; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->start_time->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->start_time; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->end_time->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->end_time; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->is_overnight->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->is_overnight; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->is_flexible->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->is_flexible; ?></div>
+                        </div>
+                    </div>
+
+                    <?php if ($isFlex) : ?>
+                        <div class="sh-form-row">
+                            <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->core_start_time->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->core_start_time; ?></div>
+                            </div>
+                            <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->core_end_time->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->core_end_time; ?></div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="sh-form-row">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->expected_work_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->expected_work_minutes; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->minimum_work_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->minimum_work_minutes; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->break_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->break_minutes; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->is_paid_break->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->is_paid_break; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->grace_in_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->grace_in_minutes; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->grace_out_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->grace_out_minutes; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->early_in_limit_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->early_in_limit_minutes; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->late_out_limit_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->late_out_limit_minutes; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->allow_auto_checkin->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->allow_auto_checkin; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->allow_auto_checkout->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->allow_auto_checkout; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row" style="margin-top: 8px;">
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+                    </div>
+
+                    <div class="new-form-ui-submit" style="clear: both;">
+                        <div class="division">
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>shift';" value="Back to List" type="button" class="reset" />
+                            <?php if (sapp_Global::_checkprivileges(SHIFT_MENU_ID, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes') : ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>shift/edit/id/<?php echo (int) $this->id; ?>';" value="Edit" type="button" class="reset" />
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#description').jqte();
+        $('.jqte_editor').attr('contenteditable', 'false');
+    });
+</script>

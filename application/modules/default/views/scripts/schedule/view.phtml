@@ -1,0 +1,204 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Schedule Read-Only View
+ *
+ * Displays Work Schedule header settings and the visual Cycle Roster Matrix.
+ * Complies with SSOT v7.1.1.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$childSlots = $this->childSlots ?? [];
+$workDays   = 0;
+$restDays   = 0;
+$totalMins  = 0;
+foreach ($childSlots as $sl) {
+    if ((int) $sl['is_working_day'] === 1) {
+        $workDays++;
+        foreach (($sl['shifts'] ?? []) as $sh) {
+            $totalMins += (int) $sh['expected_work_minutes'];
+        }
+    } else {
+        $restDays++;
+    }
+}
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<style type="text/css">
+    .sch-form-row {
+        clear: both;
+        width: 100%;
+        display: block;
+    }
+
+    .sch-form-row::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+
+    .sch-ro-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    .sch-ro-card {
+        background: #fff;
+        border: 1px solid #dce4e4;
+        border-radius: 4px;
+        padding: 10px 12px;
+    }
+
+    .sch-ro-card.rest {
+        background: #f7f9fa;
+        border-style: dashed;
+    }
+</style>
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (isset($this->nodata)) : ?>
+                <div class="ml-alert-1-info">
+                    <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <?php if (!isset($this->nodata)) : ?>
+            <div class="total-form-controller">
+                <div class="division">
+
+                    <div class="sch-form-row">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->code; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->name->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->name; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->cycle_type->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->cycle_type; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->cycle_length_days->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->cycle_length_days; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="sch-form-row">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->anchor_date->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->anchor_date; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->effective_from->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->effective_from; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->effective_to->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->effective_to; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="sch-form-row" style="margin-top: 6px;">
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+                    </div>
+
+                    <div style="clear: both; margin-top: 20px; background: #f9fbfb; border: 1px solid #dce9e8; border-radius: 4px; padding: 14px 16px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #e0eceb; padding-bottom:8px;">
+                            <strong style="font-size: 13px; color: #26a69a;">Configured Cycle Roster</strong>
+                            <span style="font-size: 12px; font-weight: 600; color: #455a64;">
+                                <?php echo (int) count($childSlots); ?> Days &bull; <?php echo (int) $workDays; ?> Working &bull; <?php echo (int) $restDays; ?> Rest &bull; <?php echo $this->escape(number_format($totalMins / 60, 2)); ?>h Total
+                            </span>
+                        </div>
+
+                        <div class="sch-ro-grid">
+                            <?php if (!empty($childSlots)) : foreach ($childSlots as $sl) :
+                                    $isWork = ((int) $sl['is_working_day'] === 1);
+                            ?>
+                                    <div class="sch-ro-card <?php echo !$isWork ? 'rest' : ''; ?>">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid #f0f0f0;">
+                                            <strong style="font-size:13px; color:#263238;"><?php echo $this->escape($sl['slot_label']); ?></strong>
+                                            <span style="font-size:11px; padding:2px 8px; border-radius:10px; font-weight:600; <?php echo $isWork ? 'background:#e0f2f1; color:#00695c;' : 'background:#eceff1; color:#607d8b;'; ?>">
+                                                <?php echo $isWork ? 'Working' : 'Rest Day'; ?>
+                                            </span>
+                                        </div>
+                                        <?php if (!$isWork) : ?>
+                                            <div style="font-size:11px; color:#78909c; font-style:italic;">Scheduled Rest / Off Day</div>
+                                            <?php elseif (!empty($sl['shifts'])) : foreach ($sl['shifts'] as $sh) : ?>
+                                                <div style="padding:5px 8px; border-radius:3px; color:#fff; font-size:11px; font-weight:600; margin-bottom:5px; background-color:<?php echo $this->escape($sh['color_hex'] ?: '#26A69A'); ?>;">
+                                                    <?php echo $this->escape($sh['code']); ?>
+                                                    <span style="display:block; font-weight:400; font-size:10px; opacity:0.92;">
+                                                        <?php echo $this->escape($sh['start_time'] . ' - ' . $sh['end_time'] . ((int) $sh['is_overnight'] === 1 ? ' (+1d)' : '')); ?>
+                                                    </span>
+                                                </div>
+                                            <?php endforeach;
+                                        else : ?>
+                                            <div style="font-size:11px; color:#e53935;">No shifts mapped</div>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endforeach;
+                            else : ?>
+                                <div style="color:#90a4ae; font-style:italic;">No cycle slots configured.</div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <div class="new-form-ui-submit" style="clear: both; margin-top: 20px;">
+                        <div class="division">
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>schedule';" value="Back to List" type="button" class="reset" />
+                            <?php if (sapp_Global::_checkprivileges(SCHEDULE_MENU_ID, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes') : ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>schedule/edit/id/<?php echo (int) $this->id; ?>';" value="Edit" type="button" class="reset" />
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#description').jqte();
+        $('.jqte_editor').attr('contenteditable', 'false');
+        if ($.isFunction($.fn.select2)) {
+            $('#cycle_type').select2({
+                width: '100%'
+            });
+        }
+    });
+</script>

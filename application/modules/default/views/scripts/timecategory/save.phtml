@@ -1,0 +1,244 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Timecategory Save View
+ *
+ * Add/Edit form featuring interactive color swatch presets and live badge preview
+ * aligned with Sentrifugo's visual language.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
+sapp_Global::generateClientValidations($this->form);
+$currentColor = $this->form->color_hex->getValue() ?: '#26A69A';
+$currentCode  = $this->form->code->getValue() ?: 'CODE';
+$currentName  = $this->form->name->getValue() ?: 'Category Preview';
+$presetColors = ['#26A69A', '#3F51B5', '#FB8C00', '#8E24AA', '#1E88E5', '#43A047', '#E53935', '#546E7A'];
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<style type="text/css">
+    .tc-color-studio {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .tc-color-picker {
+        width: 38px !important;
+        height: 34px !important;
+        padding: 2px !important;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        cursor: pointer;
+        background: #fff;
+    }
+
+    .tc-swatches {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-top: 6px;
+        flex-wrap: wrap;
+    }
+
+    .tc-swatch {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid #fff;
+        box-shadow: 0 0 0 1px #ccc;
+        transition: transform 0.15s ease;
+    }
+
+    .tc-swatch:hover,
+    .tc-swatch.active {
+        transform: scale(1.15);
+        box-shadow: 0 0 0 2px #26a69a;
+    }
+
+    .tc-preview-card {
+        margin: 12px 0 18px 0;
+        padding: 12px 16px;
+        background: #f9fbfb;
+        border: 1px solid #e0eceb;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .tc-badge-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 16px;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    }
+
+    .tc-badge-code {
+        background: rgba(255, 255, 255, 0.22);
+        padding: 2px 7px;
+        border-radius: 10px;
+        font-size: 11px;
+        letter-spacing: 0.4px;
+    }
+</style>
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (!empty($this->msgarray)) : ?>
+                <?php if (isset($this->msgarray['error'])) : ?>
+                    <div class="ml-alert-1-error">
+                        <div style="display:block;"><span class="style-1-icon error"></span><?php echo $this->escape($this->msgarray['error']); ?></div>
+                    </div>
+                <?php else : ?>
+                    <div class="ml-alert-1-error">
+                        <div style="display:block;"><span class="style-1-icon error"></span>Please correct the highlighted errors below.</div>
+                    </div>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+
+        <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+            <?php echo $this->form->id; ?>
+
+            <div class="total-form-controller">
+                <div class="division">
+
+                    <div class="tc-preview-card">
+                        <div>
+                            <strong style="font-size: 12px; color: #607d8b; text-transform: uppercase; letter-spacing: 0.5px;">Live Roster Badge Preview</strong>
+                            <div style="font-size: 12px; color: #7f8c8d; margin-top: 2px;">Displayed on Shift Cards &amp; Work Schedule Matrices</div>
+                        </div>
+                        <span id="tc_badge_preview" class="tc-badge-pill" style="background-color: <?php echo $this->escape($currentColor); ?>;">
+                            <span id="tc_preview_code" class="tc-badge-code"><?php echo $this->escape($currentCode); ?></span>
+                            <span id="tc_preview_name"><?php echo $this->escape($currentName); ?></span>
+                        </span>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->code; ?></div>
+                            <span class="errors" id="errors-<?php echo $this->escape($this->form->code->getId()); ?>"><?php echo $this->escape($this->msgarray['code'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->name->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->name; ?></div>
+                            <span class="errors" id="errors-<?php echo $this->escape($this->form->name->getId()); ?>"><?php echo $this->escape($this->msgarray['name'] ?? ''); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->color_hex->getLabel()); ?></label>
+                            <div class="division">
+                                <div class="tc-color-studio">
+                                    <input type="color" id="color_picker_input" class="tc-color-picker" value="<?php echo $this->escape($currentColor); ?>" title="Choose Category Color" />
+                                    <div style="flex: 1; min-width: 110px;"><?php echo $this->form->color_hex; ?></div>
+                                </div>
+                                <div class="tc-swatches">
+                                    <?php foreach ($presetColors as $hex) : ?>
+                                        <span class="tc-swatch <?php echo (strcasecmp($hex, $currentColor) === 0) ? 'active' : ''; ?>" data-color="<?php echo $this->escape($hex); ?>" style="background-color: <?php echo $this->escape($hex); ?>;" title="<?php echo $this->escape($hex); ?>"></span>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                            <span class="errors" id="errors-<?php echo $this->escape($this->form->color_hex->getId()); ?>"><?php echo $this->escape($this->msgarray['color_hex'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                            <span class="errors" id="errors-<?php echo $this->escape($this->form->isactive->getId()); ?>"><?php echo $this->escape($this->msgarray['isactive'] ?? ''); ?></span>
+                        </div>
+                    </div>
+
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                    <div class="new-form-ui-submit">
+                        <div class="division">
+                            <?php echo $this->form->submit; ?>
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>timecategory';" value="Cancel" type="button" class="reset" />
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#description').jqte();
+
+        function updateBadgePreview() {
+            var codeVal = $.trim($('#code').val()) || 'CODE';
+            var nameVal = $.trim($('#name').val()) || 'Category Preview';
+            var colorVal = $.trim($('#color_hex').val());
+
+            $('#tc_preview_code').text(codeVal.toUpperCase());
+            $('#tc_preview_name').text(nameVal);
+
+            if (/^#[0-9A-Fa-f]{6}$/.test(colorVal)) {
+                $('#tc_badge_preview').css('background-color', colorVal);
+                $('#color_picker_input').val(colorVal);
+                $('.tc-swatch').removeClass('active').filter('[data-color="' + colorVal.toUpperCase() + '"]').addClass('active');
+            }
+        }
+
+        $('#color_picker_input').on('input change', function() {
+            $('#color_hex').val($(this).val().toUpperCase());
+            updateBadgePreview();
+        });
+
+        $('.tc-swatch').on('click', function() {
+            var hex = $(this).data('color');
+            $('#color_hex').val(hex);
+            updateBadgePreview();
+        });
+
+        $('#code, #name, #color_hex').on('input keyup change', updateBadgePreview);
+    });
+</script>

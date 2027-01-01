@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2027-01-01 00:32:43 GMT
+ * Generated on: 2027-01-01 22:28:24 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -881,13 +881,6 @@ return array (
         'indexaction' => true,
         'makeactiveinactiveaction' => true,
         'saveaction' => true,
-        'viewaction' => true,
-      ),
-      'fingerprintconfig' => 
-      array (
-        'addaction' => true,
-        'editaction' => true,
-        'indexaction' => true,
         'viewaction' => true,
       ),
       'fiscalyear' => 
@@ -1783,6 +1776,18 @@ return array (
         'saveaction' => true,
         'viewaction' => true,
       ),
+      'schedule' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'getshiftsaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
       'scheduleinterviews' => 
       array (
         'addaction' => true,
@@ -1832,6 +1837,17 @@ return array (
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'viewaction' => true,
+      ),
+      'shift' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'shortlistedcandidates' => 
@@ -1953,6 +1969,17 @@ return array (
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'viewaction' => true,
+      ),
+      'timecategory' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'timeformat' => 
@@ -2187,11 +2214,6 @@ return array (
     ),
     'schedule' => 
     array (
-      'attendancereport' => 
-      array (
-        'indexaction' => true,
-        'printreportaction' => true,
-      ),
       'manageremployeeovertime' => 
       array (
         'editpopupaction' => true,
@@ -2214,28 +2236,6 @@ return array (
         'editaction' => true,
         'indexaction' => true,
         'viewaction' => true,
-      ),
-      'timeschedule' => 
-      array (
-        'addpopupaction' => true,
-        'editaction' => true,
-        'getreportaction' => true,
-        'getscheduleaction' => true,
-        'getschedulecycleaction' => true,
-        'getschedulesaction' => true,
-        'indexaction' => true,
-        'viewaction' => true,
-      ),
-      'timetable' => 
-      array (
-        'addpopupaction' => true,
-        'addtimeaction' => true,
-        'deleteaction' => true,
-        'editaction' => true,
-        'getshiftnameaction' => true,
-        'indexaction' => true,
-        'viewaction' => true,
-        'viewallaction' => true,
       ),
     ),
     'services' => 
@@ -3483,6 +3483,18 @@ return array (
         'saveaction' => true,
         'viewaction' => true,
       ),
+      'schedule' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'getshiftsaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
       'scheduleinterviews' => 
       array (
         'editaction' => true,
@@ -3531,6 +3543,17 @@ return array (
         'indexaction' => true,
         'viewaction' => true,
       ),
+      'shift' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
       'shortlistedcandidates' => 
       array (
         'indexaction' => true,
@@ -3567,6 +3590,17 @@ return array (
         'deleteaction' => true,
         'editaction' => true,
         'indexaction' => true,
+        'viewaction' => true,
+      ),
+      'timecategory' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'timezone' => 
@@ -3799,28 +3833,6 @@ return array (
         'editaction' => true,
         'indexaction' => true,
         'viewaction' => true,
-      ),
-      'timeschedule' => 
-      array (
-        'addpopupaction' => true,
-        'editaction' => true,
-        'getreportaction' => true,
-        'getscheduleaction' => true,
-        'getschedulecycleaction' => true,
-        'getschedulesaction' => true,
-        'indexaction' => true,
-        'viewaction' => true,
-      ),
-      'timetable' => 
-      array (
-        'addpopupaction' => true,
-        'addtimeaction' => true,
-        'deleteaction' => true,
-        'editaction' => true,
-        'getshiftnameaction' => true,
-        'indexaction' => true,
-        'viewaction' => true,
-        'viewallaction' => true,
       ),
     ),
     'services' => 
@@ -4126,11 +4138,34 @@ return array (
         'updatestatusaction' => true,
         'viewaction' => true,
       ),
+      'schedule' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'getshiftsaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
       'scheduleinterviews' => 
       array (
         'editaction' => true,
         'getcandidatesaction' => true,
         'indexaction' => true,
+        'viewaction' => true,
+      ),
+      'shift' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'shortlistedcandidates' => 
@@ -4141,6 +4176,17 @@ return array (
       'team' => 
       array (
         'indexaction' => true,
+        'viewaction' => true,
+      ),
+      'timecategory' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
     ),
@@ -4274,29 +4320,6 @@ return array (
         'editaction' => true,
         'indexaction' => true,
         'viewaction' => true,
-      ),
-      'timeschedule' => 
-      array (
-        'addpopupaction' => true,
-        'deleteaction' => true,
-        'editaction' => true,
-        'getreportaction' => true,
-        'getscheduleaction' => true,
-        'getschedulecycleaction' => true,
-        'getschedulesaction' => true,
-        'indexaction' => true,
-        'viewaction' => true,
-      ),
-      'timetable' => 
-      array (
-        'addpopupaction' => true,
-        'addtimeaction' => true,
-        'deleteaction' => true,
-        'editaction' => true,
-        'getshiftnameaction' => true,
-        'indexaction' => true,
-        'viewaction' => true,
-        'viewallaction' => true,
       ),
     ),
     'services' => 
@@ -4948,6 +4971,17 @@ return array (
         'updatestatusaction' => true,
         'viewaction' => true,
       ),
+      'schedule' => 
+      array (
+        'addaction' => true,
+        'addpopupaction' => true,
+        'editaction' => true,
+        'getshiftsaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
+      ),
       'scheduleinterviews' => 
       array (
         'addaction' => true,
@@ -5364,6 +5398,15 @@ return array (
       'policydocuments' => 
       array (
         'indexaction' => true,
+        'viewaction' => true,
+      ),
+      'schedule' => 
+      array (
+        'editaction' => true,
+        'getshiftsaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'scheduleinterviews' => 
@@ -5798,6 +5841,15 @@ return array (
       'policydocuments' => 
       array (
         'indexaction' => true,
+        'viewaction' => true,
+      ),
+      'schedule' => 
+      array (
+        'editaction' => true,
+        'getshiftsaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
         'viewaction' => true,
       ),
       'scheduleinterviews' => 

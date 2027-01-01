@@ -1,0 +1,870 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Shift Save View
+ *
+ * Interactive Add/Edit form featuring a draggable dual-handle 24h/48h Shift Timeline
+ * Slider, popover Hour/Minute time picker, quick presets, auto-duration calculator,
+ * flexible core-hours toggle, and on-the-fly Time Category popup.
+ * Complies with SSOT v7.1.1.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray   = isset($this->msgarray) ? $this->msgarray : [];
+$categoryMetaJson = json_encode($this->categoryMeta ?? []);
+sapp_Global::generateClientValidations($this->form);
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<style type="text/css">
+    .sh-form-row {
+        clear: both;
+        width: 100%;
+        display: block;
+        overflow: visible;
+    }
+
+    .sh-form-row::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+
+    .sh-section-title {
+        clear: both;
+        width: 100%;
+        box-sizing: border-box;
+        font-size: 14px;
+        color: #26a69a;
+        border-bottom: 1px solid #e0e0e0;
+        padding-bottom: 6px;
+        margin: 18px 0 14px 0;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .sh-timeline-card {
+        clear: both;
+        width: 100%;
+        box-sizing: border-box;
+        background: #f9fbfb;
+        border: 1px solid #dce9e8;
+        border-radius: 4px;
+        padding: 14px 16px;
+        margin-bottom: 18px;
+        user-select: none;
+    }
+
+    .sh-timeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .sh-metrics {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: #455a64;
+        align-items: center;
+    }
+
+    .sh-metric-pill {
+        background: #fff;
+        border: 1px solid #d7e3e2;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-weight: 600;
+    }
+
+    .sh-track-wrap {
+        position: relative;
+        height: 38px;
+        background: #eceff1;
+        border-radius: 4px;
+        overflow: visible;
+        border: 1px solid #cfd8dc;
+        margin: 6px 0;
+    }
+
+    .sh-block {
+        position: absolute;
+        top: 4px;
+        height: 28px;
+        border-radius: 4px;
+        color: #fff;
+        font-size: 11px;
+        line-height: 28px;
+        padding: 0 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        box-sizing: border-box;
+        font-weight: 600;
+        cursor: grab;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+        text-align: center;
+    }
+
+    .sh-block:active {
+        cursor: grabbing;
+    }
+
+    .sh-handle {
+        position: absolute;
+        top: -3px;
+        width: 12px;
+        height: 34px;
+        background: #fff;
+        border: 2px solid #00796b;
+        border-radius: 3px;
+        cursor: ew-resize;
+        z-index: 4;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sh-handle::after {
+        content: "";
+        width: 2px;
+        height: 14px;
+        background: #00796b;
+        border-radius: 1px;
+    }
+
+    .sh-handle-start {
+        left: -6px;
+    }
+
+    .sh-handle-end {
+        right: -6px;
+    }
+
+    .sh-core-band {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.25);
+        border-left: 2px dashed #fff;
+        border-right: 2px dashed #fff;
+        pointer-events: none;
+    }
+
+    .sh-grace-band {
+        position: absolute;
+        top: 8px;
+        height: 20px;
+        background: repeating-linear-gradient(45deg, rgba(251, 140, 0, 0.38), rgba(251, 140, 0, 0.38) 4px, rgba(251, 140, 0, 0.12) 4px, rgba(251, 140, 0, 0.12) 8px);
+        border-radius: 2px;
+        pointer-events: none;
+    }
+
+    .sh-ruler {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        color: #78909c;
+        margin-top: 4px;
+        font-family: monospace;
+    }
+
+    .sh-presets {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px dashed #dce9e8;
+    }
+
+    .sh-preset-chip {
+        background: #fff;
+        border: 1px solid #cfd8dc;
+        color: #455a64;
+        padding: 2px 9px;
+        font-size: 11px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 500;
+    }
+
+    .sh-preset-chip:hover {
+        border-color: #26a69a;
+        color: #00796b;
+        background: #eef6f5;
+    }
+
+    .sh-calc-btn {
+        background: #eef6f5;
+        border: 1px solid #26a69a;
+        color: #00796b;
+        padding: 3px 9px;
+        font-size: 11px;
+        border-radius: 3px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .sh-calc-btn:hover {
+        background: #26a69a;
+        color: #fff;
+    }
+
+    .sh-tp-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .sh-tp-wrap input {
+        float: none !important;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .sh-tp-btn {
+        flex-shrink: 0;
+        height: 32px;
+        padding: 0 9px;
+        background: #eef6f5;
+        border: 1px solid #b2dfdb;
+        color: #00796b;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .sh-tp-btn:hover {
+        background: #26a69a;
+        color: #fff;
+        border-color: #26a69a;
+    }
+
+    .sh-tp-popover {
+        display: none;
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        z-index: 9999;
+        width: 256px;
+        background: #fff;
+        border: 1px solid #cfd8dc;
+        border-radius: 4px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+        padding: 10px;
+        box-sizing: border-box;
+    }
+
+    .sh-tp-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #546e7a;
+        text-transform: uppercase;
+        margin: 4px 0 6px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .sh-tp-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 4px;
+        margin-bottom: 8px;
+    }
+
+    .sh-tp-cell {
+        padding: 4px 0;
+        font-size: 11px;
+        font-family: monospace;
+        text-align: center;
+        border: 1px solid #e0e0e0;
+        background: #fafafa;
+        color: #37474f;
+        border-radius: 3px;
+        cursor: pointer;
+    }
+
+    .sh-tp-cell:hover {
+        border-color: #26a69a;
+        background: #e0f2f1;
+        color: #00695c;
+    }
+
+    .sh-tp-cell.active {
+        background: #26a69a;
+        color: #fff;
+        border-color: #00796b;
+        font-weight: 700;
+    }
+</style>
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (!empty($this->msgarray)) : ?>
+                <div class="ml-alert-1-error">
+                    <div style="display:block;"><span class="style-1-icon error"></span>Please correct the highlighted errors below.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+            <?php echo $this->form->id; ?>
+
+            <div class="total-form-controller">
+                <div class="division">
+
+                    <!-- Interactive Draggable Timeline Slider -->
+                    <div class="sh-timeline-card">
+                        <div class="sh-timeline-header">
+                            <div>
+                                <strong style="font-size: 12px; color: #546e7a; text-transform: uppercase; letter-spacing: 0.5px;">Interactive Shift Slider</strong>
+                                <span id="sh_mode_badge" style="margin-left: 8px; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #e0f2f1; color: #00695c; font-weight: 600;">Standard</span>
+                                <span style="margin-left: 6px; font-size: 11px; color: #78909c;">(Drag handles or bar &bull; 15m snap)</span>
+                            </div>
+                            <div class="sh-metrics">
+                                <span class="sh-metric-pill">Gross: <span id="sh_gross_lbl">8.50h</span></span>
+                                <span class="sh-metric-pill">Break: <span id="sh_break_lbl">0m</span></span>
+                                <span class="sh-metric-pill">Net Expected: <span id="sh_net_lbl">8.00h</span></span>
+                                <button type="button" id="btn_auto_expected" class="sh-calc-btn" title="Set Expected Work Minutes from Start/End minus unpaid break">Sync Expected Mins</button>
+                            </div>
+                        </div>
+
+                        <div class="sh-track-wrap" id="sh_track_wrap">
+                            <div id="sh_grace_in" class="sh-grace-band" style="display:none;"></div>
+                            <div id="sh_grace_out" class="sh-grace-band" style="display:none;"></div>
+                            <div id="sh_block" class="sh-block" style="background-color: #26A69A;">
+                                <div id="sh_handle_start" class="sh-handle sh-handle-start" title="Drag to adjust Start Time"></div>
+                                <span id="sh_block_label">09:00 - 17:30</span>
+                                <div id="sh_core_band" class="sh-core-band" style="display:none;"></div>
+                                <div id="sh_handle_end" class="sh-handle sh-handle-end" title="Drag to adjust End Time"></div>
+                            </div>
+                        </div>
+                        <div class="sh-ruler" id="sh_ruler">
+                            <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
+                        </div>
+
+                        <div class="sh-presets">
+                            <span style="font-size: 11px; color: #607d8b; font-weight: 600;">Quick Presets:</span>
+                            <button type="button" class="sh-preset-chip" data-start="09:00" data-end="17:30" data-night="0" data-break="30">09:00-17:30 (Std)</button>
+                            <button type="button" class="sh-preset-chip" data-start="08:00" data-end="17:00" data-night="0" data-break="60">08:00-17:00 (1h Brk)</button>
+                            <button type="button" class="sh-preset-chip" data-start="06:00" data-end="14:30" data-night="0" data-break="30">06:00-14:30 (Early)</button>
+                            <button type="button" class="sh-preset-chip" data-start="14:00" data-end="22:30" data-night="0" data-break="30">14:00-22:30 (Swing)</button>
+                            <button type="button" class="sh-preset-chip" data-start="22:00" data-end="06:00" data-night="1" data-break="30">22:00-06:00 (Night +1d)</button>
+                        </div>
+                    </div>
+
+                    <div class="sh-section-title"><span>1. Shift Identity &amp; Category</span></div>
+
+                    <div class="sh-form-row">
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->code; ?></div>
+                            <span class="errors" id="errors-code"><?php echo $this->escape($this->msgarray['code'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->name->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->name; ?></div>
+                            <span class="errors" id="errors-name"><?php echo $this->escape($this->msgarray['name'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->time_category_id->getLabel()); ?></label>
+                            <div class="division">
+                                <?php echo $this->form->time_category_id; ?>
+                                <?php if (sapp_Global::_checkprivileges(TIMECATEGORY_MENU_ID, $this->loginuserGroup, $this->loginuserRole, 'add') === 'Yes') : ?>
+                                    <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'timecategory/addpopup'; ?>', 'Time Category');">Add Time Category</span>
+                                <?php endif; ?>
+                            </div>
+                            <span class="errors" id="errors-time_category_id"><?php echo $this->escape($this->msgarray['time_category_id'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-section-title"><span>2. Shift Timing, Breaks &amp; Flexible Core Hours</span></div>
+
+                    <div class="sh-form-row">
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->start_time->getLabel()); ?></label>
+                            <div class="division">
+                                <div class="sh-tp-wrap">
+                                    <?php echo $this->form->start_time; ?>
+                                    <button type="button" class="sh-tp-btn" data-tp-open="start_time" title="Select Start Time"><i class="fa fa-clock-o"></i> Pick</button>
+                                    <div class="sh-tp-popover" id="tp_popover_start_time"></div>
+                                </div>
+                            </div>
+                            <span class="errors" id="errors-start_time"><?php echo $this->escape($this->msgarray['start_time'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->end_time->getLabel()); ?></label>
+                            <div class="division">
+                                <div class="sh-tp-wrap">
+                                    <?php echo $this->form->end_time; ?>
+                                    <button type="button" class="sh-tp-btn" data-tp-open="end_time" title="Select End Time"><i class="fa fa-clock-o"></i> Pick</button>
+                                    <div class="sh-tp-popover" id="tp_popover_end_time"></div>
+                                </div>
+                            </div>
+                            <span class="errors" id="errors-end_time"><?php echo $this->escape($this->msgarray['end_time'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->is_overnight->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->is_overnight; ?></div>
+                            <span class="errors" id="errors-is_overnight"><?php echo $this->escape($this->msgarray['is_overnight'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->is_flexible->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->is_flexible; ?></div>
+                            <span class="errors" id="errors-is_flexible"><?php echo $this->escape($this->msgarray['is_flexible'] ?? ''); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row" id="core_hours_wrapper" style="display:none;">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->core_start_time->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->core_start_time; ?></div>
+                            <span class="errors" id="errors-core_start_time"><?php echo $this->escape($this->msgarray['core_start_time'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->core_end_time->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->core_end_time; ?></div>
+                            <span class="errors" id="errors-core_end_time"><?php echo $this->escape($this->msgarray['core_end_time'] ?? ''); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->expected_work_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->expected_work_minutes; ?></div>
+                            <span class="errors" id="errors-expected_work_minutes"><?php echo $this->escape($this->msgarray['expected_work_minutes'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->minimum_work_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->minimum_work_minutes; ?></div>
+                            <span class="errors" id="errors-minimum_work_minutes"><?php echo $this->escape($this->msgarray['minimum_work_minutes'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->break_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->break_minutes; ?></div>
+                            <span class="errors" id="errors-break_minutes"><?php echo $this->escape($this->msgarray['break_minutes'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->is_paid_break->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->is_paid_break; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-section-title"><span>3. Attendance Tolerances &amp; Automation</span></div>
+
+                    <div class="sh-form-row">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->grace_in_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->grace_in_minutes; ?></div>
+                            <span class="errors" id="errors-grace_in_minutes"><?php echo $this->escape($this->msgarray['grace_in_minutes'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->grace_out_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->grace_out_minutes; ?></div>
+                            <span class="errors" id="errors-grace_out_minutes"><?php echo $this->escape($this->msgarray['grace_out_minutes'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->early_in_limit_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->early_in_limit_minutes; ?></div>
+                            <span class="errors" id="errors-early_in_limit_minutes"><?php echo $this->escape($this->msgarray['early_in_limit_minutes'] ?? ''); ?></span>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->late_out_limit_minutes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->late_out_limit_minutes; ?></div>
+                            <span class="errors" id="errors-late_out_limit_minutes"><?php echo $this->escape($this->msgarray['late_out_limit_minutes'] ?? ''); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->allow_auto_checkin->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->allow_auto_checkin; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->allow_auto_checkout->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->allow_auto_checkout; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="sh-form-row" style="margin-top: 8px;">
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+                    </div>
+
+                    <div class="new-form-ui-submit" style="clear: both;">
+                        <div class="division">
+                            <?php echo $this->form->submit; ?>
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>shift';" value="Cancel" type="button" class="reset" />
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- SSOT VIII.1: On-The-Fly Popup Container for Time Category -->
+<div id="timecategoryContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="timecategoryCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+
+<script type="text/javascript">
+    var categoryMeta = <?php echo $categoryMetaJson; ?>;
+
+    function toMins(timeStr) {
+        if (!timeStr || timeStr.indexOf(':') === -1) return 0;
+        var p = timeStr.split(':');
+        return (parseInt(p[0], 10) * 60) + parseInt(p[1], 10);
+    }
+
+    function minsToHHMM(mins) {
+        var norm = ((mins % 1440) + 1440) % 1440;
+        var h = Math.floor(norm / 60);
+        var m = norm % 60;
+        return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    }
+
+    function snap15(mins) {
+        return Math.round(mins / 15) * 15;
+    }
+
+    function renderTimePopover(targetId) {
+        var $pop = $('#tp_popover_' + targetId);
+        var val = $('#' + targetId).val() || '09:00';
+        var parts = val.split(':');
+        var curH = parts[0] || '09';
+        var curM = parts[1] || '00';
+
+        var html = '<div class="sh-tp-label"><span>Hour</span><span style="color:#26a69a;">' + curH + ':' + curM + '</span></div><div class="sh-tp-grid">';
+        for (var h = 0; h < 24; h++) {
+            var hs = (h < 10 ? '0' : '') + h;
+            html += '<button type="button" class="sh-tp-cell sh-tp-h ' + (hs === curH ? 'active' : '') + '" data-tp-target="' + targetId + '" data-val="' + hs + '">' + hs + '</button>';
+        }
+        html += '</div><div class="sh-tp-label"><span>Minute</span><button type="button" class="sh-tp-close" style="border:none;background:none;color:#00796b;cursor:pointer;font-size:11px;font-weight:700;">Done</button></div><div class="sh-tp-grid">';
+        for (var m = 0; m < 60; m += 5) {
+            var ms = (m < 10 ? '0' : '') + m;
+            html += '<button type="button" class="sh-tp-cell sh-tp-m ' + (ms === curM ? 'active' : '') + '" data-tp-target="' + targetId + '" data-val="' + ms + '">' + ms + '</button>';
+        }
+        html += '</div>';
+        $pop.html(html);
+    }
+
+    function updateShiftTimeline() {
+        var startStr = $('#start_time').val() || '09:00';
+        var endStr = $('#end_time').val() || '17:30';
+        var startM = toMins(startStr);
+        var endM = toMins(endStr);
+        var isNight = $('#is_overnight').is(':checked');
+        var isFlex = $('#is_flexible').is(':checked');
+        var isPaidBr = $('#is_paid_break').is(':checked');
+        var brMins = parseInt($('#break_minutes').val() || 0, 10);
+        var expMins = parseInt($('#expected_work_minutes').val() || 0, 10);
+        var gIn = parseInt($('#grace_in_minutes').val() || 0, 10);
+        var gOut = parseInt($('#grace_out_minutes').val() || 0, 10);
+
+        var totalAxis = isNight ? 2880 : 1440;
+        var effectiveEnd = isNight ? (1440 + endM) : endM;
+        var gross = Math.max(0, effectiveEnd - startM);
+
+        var catId = $('#time_category_id').val();
+        var barColor = (catId && categoryMeta[catId] && categoryMeta[catId].color_hex) ? categoryMeta[catId].color_hex : '#26A69A';
+
+        var leftPct = Math.max(0, Math.min(100, (startM / totalAxis) * 100));
+        var widthPct = Math.max(2, Math.min(100 - leftPct, (gross / totalAxis) * 100));
+
+        $('#sh_block').css({
+            left: leftPct + '%',
+            width: widthPct + '%',
+            'background-color': barColor
+        });
+        $('#sh_block_label').text(startStr + ' - ' + endStr + (isNight ? ' (+1d)' : ''));
+
+        if (gIn > 0 && gross > 0) {
+            var gInW = Math.min(widthPct, (gIn / totalAxis) * 100);
+            $('#sh_grace_in').css({
+                left: leftPct + '%',
+                width: gInW + '%'
+            }).show();
+        } else {
+            $('#sh_grace_in').hide();
+        }
+        if (gOut > 0 && gross > 0) {
+            var gOutW = Math.min(widthPct, (gOut / totalAxis) * 100);
+            $('#sh_grace_out').css({
+                left: Math.max(leftPct, leftPct + widthPct - gOutW) + '%',
+                width: gOutW + '%'
+            }).show();
+        } else {
+            $('#sh_grace_out').hide();
+        }
+
+        if (isFlex && !isNight && gross > 0 && $('#core_start_time').val() && $('#core_end_time').val()) {
+            var cS = toMins($('#core_start_time').val());
+            var cE = toMins($('#core_end_time').val());
+            if (cE > cS && cS >= startM && cE <= effectiveEnd) {
+                var cLeft = ((cS - startM) / gross) * 100;
+                var cWidth = ((cE - cS) / gross) * 100;
+                $('#sh_core_band').css({
+                    left: cLeft + '%',
+                    width: cWidth + '%'
+                }).show();
+            } else {
+                $('#sh_core_band').hide();
+            }
+        } else {
+            $('#sh_core_band').hide();
+        }
+
+        if (isNight) {
+            $('#sh_ruler').html('<span>D1 00:00</span><span>D1 12:00</span><span>Midnight</span><span>D2 12:00</span><span>D2 24:00</span>');
+        } else {
+            $('#sh_ruler').html('<span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>');
+        }
+
+        var modeTxt = isNight && isFlex ? 'Overnight + Flex' : (isNight ? 'Overnight (+1d)' : (isFlex ? 'Flexible Core' : 'Standard'));
+        $('#sh_mode_badge').text(modeTxt);
+        $('#sh_gross_lbl').text((gross / 60).toFixed(2) + 'h');
+        $('#sh_break_lbl').text(brMins + 'm' + (isPaidBr ? ' (Paid)' : ''));
+        $('#sh_net_lbl').text((expMins / 60).toFixed(2) + 'h');
+    }
+
+    function syncExpectedFromWindow() {
+        var s = toMins($('#start_time').val());
+        var e = toMins($('#end_time').val());
+        var isNight = $('#is_overnight').is(':checked');
+        var gross = isNight ? ((1440 - s) + e) : Math.max(0, e - s);
+        var br = parseInt($('#break_minutes').val() || 0, 10);
+        var net = $('#is_paid_break').is(':checked') ? gross : Math.max(0, gross - br);
+        if (net > 0) {
+            $('#expected_work_minutes').val(net);
+        }
+        updateShiftTimeline();
+    }
+
+    $(document).ready(function() {
+        $('#description').jqte();
+
+        // Time Picker Popover interactions
+        $('[data-tp-open]').on('click', function(e) {
+            e.stopPropagation();
+            var targetId = $(this).data('tp-open');
+            var $pop = $('#tp_popover_' + targetId);
+            var wasOpen = $pop.is(':visible');
+            $('.sh-tp-popover').hide();
+            if (!wasOpen) {
+                renderTimePopover(targetId);
+                $pop.show();
+            }
+        });
+
+        $(document).on('click', '.sh-tp-h', function(e) {
+            e.stopPropagation();
+            var targetId = $(this).data('tp-target');
+            var parts = ($('#' + targetId).val() || '09:00').split(':');
+            $('#' + targetId).val($(this).data('val') + ':' + (parts[1] || '00')).trigger('change');
+            renderTimePopover(targetId);
+        });
+
+        $(document).on('click', '.sh-tp-m', function(e) {
+            e.stopPropagation();
+            var targetId = $(this).data('tp-target');
+            var parts = ($('#' + targetId).val() || '09:00').split(':');
+            $('#' + targetId).val((parts[0] || '09') + ':' + $(this).data('val')).trigger('change');
+            $('#tp_popover_' + targetId).hide();
+        });
+
+        $(document).on('click', '.sh-tp-close', function(e) {
+            e.stopPropagation();
+            $(this).closest('.sh-tp-popover').hide();
+        });
+
+        $(document).on('click', '.sh-tp-popover', function(e) {
+            e.stopPropagation();
+        });
+
+        $(document).on('click', function() {
+            $('.sh-tp-popover').hide();
+        });
+
+        var dragState = null;
+
+        function getClientX(e) {
+            if (e.originalEvent && e.originalEvent.touches && e.originalEvent.touches.length) {
+                return e.originalEvent.touches[0].clientX;
+            }
+            return e.clientX;
+        }
+
+        $('#sh_handle_start').on('mousedown touchstart', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragState = {
+                mode: 'start',
+                isNight: $('#is_overnight').is(':checked'),
+                startM: toMins($('#start_time').val() || '09:00'),
+                endM: toMins($('#end_time').val() || '17:30')
+            };
+        });
+
+        $('#sh_handle_end').on('mousedown touchstart', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dragState = {
+                mode: 'end',
+                isNight: $('#is_overnight').is(':checked'),
+                startM: toMins($('#start_time').val() || '09:00'),
+                endM: toMins($('#end_time').val() || '17:30')
+            };
+        });
+
+        $('#sh_block').on('mousedown touchstart', function(e) {
+            if ($(e.target).hasClass('sh-handle')) return;
+            e.preventDefault();
+            var sM = toMins($('#start_time').val() || '09:00');
+            var eM = toMins($('#end_time').val() || '17:30');
+            var isN = $('#is_overnight').is(':checked');
+            var effE = isN ? (1440 + eM) : eM;
+            dragState = {
+                mode: 'move',
+                isNight: isN,
+                originX: getClientX(e),
+                origStart: sM,
+                origDuration: Math.max(15, effE - sM)
+            };
+        });
+
+        $(document).on('mousemove touchmove', function(e) {
+            if (!dragState) return;
+            var $track = $('#sh_track_wrap');
+            var rect = $track[0].getBoundingClientRect();
+            if (!rect.width) return;
+
+            var totalAxis = dragState.isNight ? 2880 : 1440;
+            var relX = Math.max(0, Math.min(rect.width, getClientX(e) - rect.left));
+            var minsAtX = snap15((relX / rect.width) * totalAxis);
+
+            if (dragState.mode === 'start') {
+                var effEnd = dragState.isNight ? (1440 + dragState.endM) : dragState.endM;
+                var maxStart = dragState.isNight ? Math.min(1425, effEnd - 15) : Math.max(0, effEnd - 15);
+                var minStart = dragState.isNight ? Math.max(0, effEnd - 1440) : 0;
+                var newStart = Math.max(minStart, Math.min(maxStart, minsAtX));
+                $('#start_time').val(minsToHHMM(newStart));
+            } else if (dragState.mode === 'end') {
+                if (dragState.isNight) {
+                    var minEffEnd = 1440;
+                    var maxEffEnd = Math.min(2865, dragState.startM + 1440);
+                    var newEffEnd = Math.max(minEffEnd, Math.min(maxEffEnd, minsAtX));
+                    $('#end_time').val(minsToHHMM(newEffEnd - 1440));
+                } else {
+                    var newEnd = Math.max(dragState.startM + 15, Math.min(1425, minsAtX));
+                    $('#end_time').val(minsToHHMM(newEnd));
+                }
+            } else if (dragState.mode === 'move') {
+                var deltaPx = getClientX(e) - dragState.originX;
+                var deltaMins = snap15((deltaPx / rect.width) * totalAxis);
+                var newS = dragState.origStart + deltaMins;
+                var maxS = dragState.isNight ? 1425 : (1425 - dragState.origDuration);
+                newS = Math.max(0, Math.min(maxS, newS));
+                var newE = newS + dragState.origDuration;
+                if (dragState.isNight && newE < 1440) {
+                    newE = 1440;
+                }
+                $('#start_time').val(minsToHHMM(newS));
+                $('#end_time').val(minsToHHMM(newE));
+            }
+            updateShiftTimeline();
+        });
+
+        $(document).on('mouseup touchend', function() {
+            if (dragState) {
+                dragState = null;
+            }
+        });
+
+        $('.sh-preset-chip').on('click', function() {
+            var $btn = $(this);
+            $('#start_time').val($btn.data('start'));
+            $('#end_time').val($btn.data('end'));
+            $('#is_overnight').prop('checked', parseInt($btn.data('night'), 10) === 1);
+            $('#break_minutes').val($btn.data('break'));
+            syncExpectedFromWindow();
+        });
+
+        function toggleCoreHours() {
+            if ($('#is_flexible').is(':checked')) {
+                $('#core_hours_wrapper').slideDown('fast');
+            } else {
+                $('#core_hours_wrapper').slideUp('fast');
+            }
+            updateShiftTimeline();
+        }
+
+        $('#start_time, #end_time').on('change input', function() {
+            var s = toMins($('#start_time').val());
+            var e = toMins($('#end_time').val());
+            if (s > 0 && e > 0 && e <= s) {
+                $('#is_overnight').prop('checked', true);
+            }
+            updateShiftTimeline();
+        });
+
+        $('#btn_auto_expected').on('click', syncExpectedFromWindow);
+        $('#is_flexible').on('change', toggleCoreHours);
+        $('#is_overnight, #is_paid_break, #time_category_id, #break_minutes, #expected_work_minutes, #grace_in_minutes, #grace_out_minutes, #core_start_time, #core_end_time')
+            .on('change input keyup', updateShiftTimeline);
+
+        toggleCoreHours();
+    });
+</script>
