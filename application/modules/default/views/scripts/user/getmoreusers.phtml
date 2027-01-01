@@ -1,55 +1,80 @@
 <?php
 
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
 /**
- * System Users Index View
- * Displays Users in Card or Grid view with toggle functionality.
- * 
+ * System Users Card Partial View
+ *
+ * Renders user account cards for initial load and AJAX "View More" pagination,
+ * streaming employee-linked avatars via `employee/avatar/id/[employee_id]`.
+ * Refactored to comply with SSOT v7.1.0.
+ *
  * @category   Application
  * @package    Default
  * @subpackage Views
- * @author     Hablul Soft Solution < /hablul.in>
+ * @author     Hablul Soft Solution <https://hablul.in>
  * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
- * @version    Sentrifugo v3.2
- **/
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$menuId  = defined('USER_MENU_ID') ? USER_MENU_ID : 305;
+$canView = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'view') === 'Yes');
+$canEdit = (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes');
+$rows    = $this->users ?? [];
 ?>
-
-<?php $baseUrl = $this->serverUrl() . $this->baseUrl(); ?>
-
-<?php foreach ($this->users as $user) :
-					// Profile Image Logic
-					$profileImg = $user['profileimg'] ? $baseUrl . '/public/uploads/profile/' . $user['profileimg'] : MEDIA_PATH . 'images/profile_pic.png';
-				?>
-					<div class="list-item">
-						<div class="li-head">
-							<div class="li-avatar">
-								<img src="<?php echo $profileImg; ?>" onerror="this.src='<?php echo MEDIA_PATH; ?>images/profile_pic.png'" width="54" height="54" />
-							</div>
-							<div class="li-emp-details">
-								<span class="emp-name"><?php echo $this->escape($user['userfullname'] ? $user['userfullname'] : 'N/A'); ?></span>
-								<span class="emp-designation"><?php echo $this->escape($user['username']); ?></span>
-							</div>
-
-							<!-- Card Actions -->
-							<div class="li-actions">
-								<a class='dropdown-button dottedbtn' href='#' data-activates='actdbtn-<?php echo $user['id']; ?>'>
-									<i class="fa fa-ellipsis-v"></i>
-								</a>
-								<ul id='actdbtn-<?php echo $user['id']; ?>' class='dropdown-content'>
-									<li><a href="<?php echo BASE_URL . 'user/view/id/' . $user['id']; ?>"><i class="fa fa-eye"></i> View</a></li>
-									<?php if (sapp_Global::_checkprivileges(USERMANAGEMENT, $this->loginuserGroup, $this->loginuserRole, 'edit') == 'Yes') : ?>
-										<li><a href="<?php echo BASE_URL . 'user/edit/id/' . $user['id']; ?>"><i class="fa fa-edit"></i> Edit</a></li>
-									<?php endif; ?>
-								</ul>
-							</div>
-						</div>
-						<div class="li-body">
-							<ul>
-								<li><i class="fa fa-envelope"></i> <?php echo $this->escape($user['emailaddress']); ?></li>
-								<li>
-									<i class="fa fa-info-circle" aria-hidden="true"></i>
-									 <span>Status: <?php echo ($user['isactive'] == '1') ? 'Active' : 'Inactive'; ?></span>
-								</li>
-							</ul>
-						</div>
-					</div>
-				<?php endforeach; ?>
+<?php if (!empty($rows)) : ?>
+    <?php foreach ($rows as $user) :
+        $userId    = (int)$user['id'];
+        $empId     = !empty($user['employee_id']) ? (int)$user['employee_id'] : 0;
+        $avatarUrl = ($empId > 0) ? (BASE_URL . 'employee/avatar/id/' . $empId) : (MEDIA_PATH . 'images/profile_pic.png');
+        $typeLabel = ($empId > 0) ? 'Internal Employee' : 'External / System';
+    ?>
+        <div class="usr-card">
+            <div class="usr-card-head">
+                <div class="usr-card-avatar">
+                    <img src="<?php echo $avatarUrl; ?>" onerror="this.src='<?php echo MEDIA_PATH; ?>images/profile_pic.png';" alt="<?php echo $this->escape($user['username']); ?>" />
+                </div>
+                <div class="usr-card-meta">
+                    <div class="usr-card-name" title="<?php echo $this->escape($user['userfullname']); ?>"><?php echo $this->escape($user['userfullname']); ?></div>
+                    <div class="usr-card-sub" title="<?php echo $this->escape($user['username']); ?>"><?php echo $this->escape($user['username']); ?></div>
+                </div>
+                <div class="usr-card-actions">
+                    <a class="usr-card-menu-btn" href="javascript:void(0);" onclick="toggleUsrCardMenu(event, <?php echo $userId; ?>);" title="Actions"><i class="fa fa-ellipsis-v"></i></a>
+                    <ul id="usrCardMenu-<?php echo $userId; ?>" class="usr-card-dropdown">
+                        <?php if ($canView) : ?>
+                            <li><a href="<?php echo BASE_URL . 'user/view/id/' . $userId; ?>"><i class="fa fa-eye"></i> View</a></li>
+                        <?php endif; ?>
+                        <?php if ($canEdit) : ?>
+                            <li><a href="<?php echo BASE_URL . 'user/edit/id/' . $userId; ?>"><i class="fa fa-edit"></i> Edit</a></li>
+                        <?php endif; ?>
+                    </ul>
+                </div>
+            </div>
+            <div class="usr-card-body">
+                <ul>
+                    <li><i class="fa fa-id-card-o"></i><span>Code: <?php echo $this->escape($user['code']); ?> &bull; <?php echo $typeLabel; ?></span></li>
+                    <li><i class="fa fa-envelope-o"></i><span><?php echo $this->escape($user['emailaddress'] ?: 'No email set'); ?></span></li>
+                    <li><i class="fa fa-info-circle"></i><span>Status: <?php echo ((int)$user['isactive'] === 1) ? 'Active' : 'Inactive'; ?></span></li>
+                </ul>
+            </div>
+        </div>
+    <?php endforeach; ?>
+<?php endif; ?>

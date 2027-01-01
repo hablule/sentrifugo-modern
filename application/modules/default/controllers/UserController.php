@@ -1,399 +1,498 @@
 <?php
 
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
 /**
- * User Controller
- * Controller for user management
- * handles user CRUD operations
- * 
- * @category   Application_Module
+ * System User Controller
+ *
+ * Manages CRUD, Card/Grid directory views, popup creation, and status toggles
+ * for system user accounts (`main_user`).
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
  * @package    Default
  * @subpackage Controllers
- * @author     Hablul Soft Solution < /hablul.in>
+ * @author     Hablul Soft Solution <https://hablul.in>
  * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
- * @version    Sentrifugo v3.2
+ * @version    Sentrifugo-Modern v4.0
  */
 class Default_UserController extends Zend_Controller_Action
 {
+    protected $_loginUserId;
+    protected $_loginuserGroup;
+    protected $_loginuserRole;
+    protected $_model;
+    protected $_options;
 
-	protected $_loginUserId;
-	protected $_loginuserRole;
-	protected $_loginuserGroup;
-	protected $_model;
-	protected $_options;
-
-	/* =================================================================================
-     * 1: INITIALIZATION
+    /* =================================================================================
+     * GROUP 1: INITIALIZATION & LIFECYCLE (Alphabetical)
      * ================================================================================= */
 
-	public function init()
-	{
-		$this->_model   = new Default_Model_User();
-		$this->_options = $this->getInvokeArg('bootstrap')->getOptions();
+    public function init()
+    {
+        $this->_options = $this->getInvokeArg('bootstrap')->getOptions();
+        $this->_model   = new Default_Model_User();
 
-		$auth = Zend_Auth::getInstance();
-		if ($auth->hasIdentity()) {
-			$user = $auth->getStorage()->read();
-			$this->_loginUserId    = $user->id;
-			$this->_loginuserRole  = $user->emprole;
-			$this->_loginuserGroup = $user->group_id;
+        $auth = Zend_Auth::getInstance();
+        if ($auth->hasIdentity()) {
+            $user = $auth->getStorage()->read();
+            $this->_loginUserId    = (int)$user->id;
+            $this->_loginuserRole  = $user->emprole;
+            $this->_loginuserGroup = $user->group_id;
 
-			$this->view->loginuserRole  = $this->_loginuserRole;
-			$this->view->loginuserGroup = $this->_loginuserGroup;
-		}
+            $this->view->loginuserRole  = $this->_loginuserRole;
+            $this->view->loginuserGroup = $this->_loginuserGroup;
+        }
+    }
 
-		require_once APPLICATION_PATH . '/modules/default/library/utilClasses/Util.php';
-	}
+    public function preDispatch()
+    {
+        $session = sapp_Global::_readSession();
+        if (!isset($session)) {
+            if ($this->getRequest()->isXmlHttpRequest()) {
+                die(Zend_Json::encode(['login' => 'failed']));
+            }
+            $this->_redirect('');
+        }
 
-	public function preDispatch()
-	{
-		$ajaxContext = $this->_helper->getHelper('AjaxContext');
-		//	$ajaxContext->addActionContext('save', 'json')
-		$ajaxContext->addActionContext('delete', 'json')
-			->addActionContext('getmoreusers', 'html') // For Card View Pagination
-			->initContext();
-	}
+        $ajaxContext = $this->_helper->getHelper('AjaxContext');
+        $ajaxContext->addActionContext('save', 'json')
+            ->addActionContext('delete', 'json')
+            ->addActionContext('makeactiveinactive', 'json')
+            ->initContext();
+    }
 
-	/* =================================================================================
-     * 2: DATA DISPLAY
+    /* =================================================================================
+     * GROUP 2: DATA DISPLAY & RETRIEVAL (Alphabetical)
      * ================================================================================= */
 
-	public function indexAction()
-	{
+    public function indexAction()
+    {
+        try {
+            $request = $this->getRequest();
+            $session = new Zend_Session_Namespace('user_view_pref');
 
-		try {
-			$request = $this->getRequest();
+            $requestedView = $request->getParam('view_type');
+            if ($requestedView === 'card' || $requestedView === 'grid') {
+                $session->view_type = $requestedView;
+            }
+            $viewType = $session->view_type ?? 'card';
 
-			// 1. View Preference Logic (Session)
-			$session = new Zend_Session_Namespace('user_view_pref');
-			if ($request->getParam('view_type')) {
-				$session->view_type = $request->getParam('view_type');
-			}
-			$viewType = $session->view_type ?? 'card';
-			$this->view->viewType = $viewType;
+            $call = (string)$request->getParam('call', '');
+            if ($call === 'ajaxcall') {
+                $this->_helper->layout->disableLayout();
+                $viewType = 'grid';
+            }
 
-			// 2. Setup Context
-			$call = $request->getParam('call');
-			if ($call == 'ajaxcall') {
-				$this->_helper->layout->disableLayout();
-			}
+            $searchData    = (string)$request->getParam('searchData', '');
+            $refresh       = (string)$request->getParam('refresh', '');
+            $dashboardcall = $request->getParam('dashboardcall');
+            $page          = (int)$request->getParam('page', 1);
 
-			$refresh = $this->_getParam('refresh');
-			$dashboardcall = $this->_getParam('dashboardcall');
+            $sort    = (string)$request->getParam('sort', 'ASC');
+            $by      = (string)$request->getParam('by', 'username');
+            $perPage = ($dashboardcall === 'Yes')
+                ? (int)$request->getParam('per_page', DASHBOARD_PERPAGE)
+                : (int)$request->getParam('per_page', PERPAGE);
 
-			// 3. Prepare Parameters
-			if ($refresh == 'refresh') {
-				$sort = 'ASC';
-				$by = 'username'; // Standard sorting for new records
-				$pageNo = 1;
-				$searchData = '';
-				$perPage = ($dashboardcall == 'Yes') ? DASHBOARD_PERPAGE : PERPAGE;
-			} else {
-				$sort          = $request->getParam('sort', 'ASC');
-				$by            = $request->getParam('by', 'username');
-				$pageNo        = $request->getParam('page', 1);
-				if ($dashboardcall == 'Yes') {
-					$perPage = $this->_getParam('per_page', DASHBOARD_PERPAGE);
-				} else {
-					$perPage = $this->_getParam('per_page', PERPAGE);
-				}
-				$searchData    = $request->getParam('searchData');
-			}
+            if ($refresh === 'refresh') {
+                $sort       = 'ASC';
+                $by         = 'username';
+                $page       = 1;
+                $searchData = '';
+            }
 
-			// 4. Permissions (For Add Button)
-			$popConfigPermission = [];
-			if (sapp_Global::_checkprivileges(USERMANAGEMENT, $this->_loginuserGroup, $this->_loginuserRole, 'add') == 'Yes') {
-				$popConfigPermission[] = 'user';
-			}
-			$this->view->popConfigPermission = $popConfigPermission;
+            $dataTmp = $this->_model->getGrid($sort, $by, $perPage, $page, rtrim($searchData, ','), $call, $dashboardcall);
 
-			// 5. Fetch Grid Data (Always needed for Grid Helper)
-			$data = [];
-			$dataTmp = $this->_model->getGrid($sort, $by, $perPage, $pageNo, rtrim($searchData, ','), $call, $dashboardcall);
-			array_push($data, $dataTmp);
+            $searchVal = $request->getParam('search_val', null);
+            $searchStr = $request->getParam('search_str', null);
 
-			$this->view->dataArray = $data;
+            $isactiveParam = (string)$request->getParam('isactive', '1');
+            if (!in_array($isactiveParam, ['1', '0', 'all'], true)) {
+                $isactiveParam = '1';
+            }
+            $statusFilter = ($isactiveParam === 'all') ? null : (int)$isactiveParam;
 
-			// 6. Fetch Card Data (Only if in Card Mode)
-			if ($viewType == 'card' && $call != 'ajaxcall') {
-				$limit = LIMIT; // Standard Limit from constants
-				$offset = 0;
+            if ($viewType === 'card' && $call !== 'ajaxcall') {
+                $limit        = defined('LIMIT') ? (int)LIMIT : 20;
+                $users        = $this->_model->getAllData('ASC', 'username', $limit, 0, $searchVal, $searchStr, $statusFilter);
+                $totalRecords = $this->_model->getCardCount($searchVal, $searchStr, $statusFilter);
 
-				// Search Params for Card View
-				$search_val = $this->_getParam('search_val', null);
-				$search_str = $this->_getParam('search_str', null);
+                $this->view->users          = $users;
+                $this->view->totalcount     = $totalRecords;
+                $this->view->limit          = $limit;
+                $this->view->offset         = $limit;
+                $this->view->remainingcount = max(0, $totalRecords - count($users));
+            }
 
-				// Construct Search Query String for Model
-				$cardSearchQuery = '';
-				if ($search_val && $search_str) {
-					$cardSearchQuery = "$search_val LIKE '%$search_str%'";
-				}
+            $this->view->isactiveFilter = $isactiveParam;
 
-				// Reuse getGridData to get the Select Object
-				$select = $this->_model->getGridData('ASC', 'username', 1, $limit, $cardSearchQuery);
+            $this->view->viewType      = $viewType;
+            $this->view->search_val    = $searchVal;
+            $this->view->search_str    = $searchStr;
+            $this->view->dataArray     = [$dataTmp];
+            $this->view->call          = $call;
+            $this->view->messages      = $this->_helper->flashMessenger->getMessages();
+            $this->view->menu_id       = $this->_getMenuId();
+            $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/user';
+        } catch (\Throwable $e) {
+            error_log('User Index Error: ' . $e->getMessage());
+            if (APPLICATION_ENV === 'development') {
+                Zend_Debug::dump($e->getMessage());
+            }
+        }
+    }
 
-				// A. Get Total Count (for Pagination)
-				$countSelect = clone $select;
-				$countSelect->reset(Zend_Db_Select::LIMIT_COUNT);
-				$countSelect->reset(Zend_Db_Select::LIMIT_OFFSET);
-				$totalRecords = count($this->_model->fetchAll($countSelect));
+    public function viewAction()
+    {
+        $id = (int)$this->getRequest()->getParam('id', 0);
+        $this->view->form           = $this->_prepareForm($id, true);
+        $this->view->id             = $id;
+        $this->view->controllername = 'user';
+        $this->view->menu_id        = $this->_getMenuId();
+        $this->view->activeMenuUrl  = rtrim(BASE_URL, '/') . '/user';
+    }
 
-				// B. Get Current Page Data
-				$select->limit($limit, $offset);
-				$users = $this->_model->fetchAll($select)->toArray();
-
-				$this->view->users          = $users;
-				$this->view->totalcount     = $totalRecords;
-				$this->view->limit          = $limit;
-				$this->view->offset         = $limit; // Next offset
-				$this->view->remainingcount = max(0, $totalRecords - $limit);
-				$this->view->search_val     = $search_val;
-				$this->view->search_str     = $search_str;
-			}
-
-			$this->view->call     = $call;
-			$this->view->messages = $this->_helper->flashMessenger->getMessages();
-		} catch (Exception $e) {
-			if (APPLICATION_ENV == 'development') Zend_Debug::dump($e->getMessage());
-		}
-	}
-
-	public function viewAction()
-	{
-		$id = (int)$this->getRequest()->getParam('id');
-		$form = $this->_prepareForm($id, true);
-
-		if (!$form) {
-			$this->view->nodata = "nodata";
-		} else {
-			$data = $this->_model->getRecordById($id);
-			$this->view->isactive = ($data['isactive'] == 1) ? 'Active' : 'Inactive';
-			$this->view->form = $form;
-			$this->view->id = $id;
-		}
-		$this->view->controllername = 'user';
-	}
-
-	/* =================================================================================
-     * GROUP 3: PERSISTENCE
+    /* =================================================================================
+     * GROUP 3: MODIFICATION & PERSISTENCE (Alphabetical)
      * ================================================================================= */
 
-	public function addAction()
-	{
-		$this->view->form = $this->_prepareForm();
-	}
+    public function addAction()
+    {
+        $this->view->form          = $this->_prepareForm(null, false);
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/user';
+        $this->render('save');
+    }
 
-	public function editAction()
-	{
-		$id = (int)$this->getRequest()->getParam('id');
-		$this->view->form = $this->_prepareForm($id);
-	}
+    public function addpopupAction()
+    {
+        Zend_Layout::getMvcInstance()->setLayoutPath(APPLICATION_PATH . '/layouts/scripts/popup/');
 
-	public function deleteAction()
-	{
-		$id = (int)$this->getRequest()->getParam('id');
-		if ($id) {
-			$this->_model->deleteRecord($id);
-			sapp_Global::logManager(USERMANAGEMENT, 3, $this->_loginUserId, $id);
-			$this->_helper->json(['msgtype' => 'success', 'message' => 'User deleted successfully.']);
-		}
-		$this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid Request.']);
-	}
+        $form = $this->_prepareForm(null, false);
+        $form->setAction(BASE_URL . 'user/addpopup');
+        $form->getElement('submit')->setAttrib('onclick', null);
 
-	public function saveAction()
-	{
-		if (!$this->getRequest()->isPost()) {
-			return $this->_redirect('user/index');
-		}
+        $request = $this->getRequest();
+        $msgarray = [];
+        $this->view->popup = '';
 
-		$form = new Default_Form_User();
-		$request = $this->getRequest();
-		$response = ['result' => 'error', 'message' => 'Invalid data'];
+        if ($request->isPost()) {
+            if ($form->isValid($request->getPost())) {
+                $pwd = (string)$request->getParam('password', '');
+                $cnf = (string)$request->getParam('confirmpassword', '');
+                if ($pwd !== $cnf) {
+                    $msgarray['confirmpassword'] = 'Passwords do not match.';
+                } else {
+                    $db = Zend_Db_Table::getDefaultAdapter();
+                    $startedTx = !$db->getConnection()->inTransaction();
+                    if ($startedTx) {
+                        $db->beginTransaction();
+                    }
 
-		if ($form->isValid($request->getPost())) {
+                    try {
+                        $data  = $this->_buildSavePayload($request);
+                        $newId = (int)$this->_model->saveRecord($data);
 
-			// Password Matching Check
-			$pwd = $request->getParam('password');
-			$cnf = $request->getParam('confirmpassword');
-			if (!empty($pwd) && $pwd != $cnf) {
-				$msgarray['confirmpassword'] = "Passwords do not match.";
-			} else {
+                        sapp_Global::logManager($this->_getMenuId(), 1, $this->_loginUserId, $newId);
+                        if ($startedTx) {
+                            $db->commit();
+                        }
 
-				$db = Zend_Db_Table::getDefaultAdapter();
-				$db->beginTransaction();
+                        if (!empty($data['emailaddress']) && $pwd !== '') {
+                            $this->_sendWelcomeEmail($data['username'], $data['emailaddress'], $pwd, $data['code']);
+                        }
 
-				try {
-					$id = (int)$request->getParam('id');
-					$util = new utlis();
+                        $activeRecords = $this->_model->getPairs(true);
+                        $optionsHtml   = '';
+                        foreach ($activeRecords as $valId => $valName) {
+                            $optionsHtml .= sapp_Global::selectOptionBuilder($valId, $valName, $newId);
+                        }
 
-					$data = [
-						'code'         => $request->getParam('code'),
-						'username'     => $request->getParam('username'),
-						'emailaddress' => $request->getParam('emailaddress'),
-						'empid'        => $request->getParam('employee_id'),
-						'description'  => $request->getParam('description'),
-						// Form returns 1/0, DB expects 1/0 (int) for users, handled by form values
-						'isactive'     => (int)$request->getParam('isactive'),
-						'modifiedby'   => $this->_loginUserId,
-						'modifieddate' => gmdate("Y-m-d H:i:s")
-					];
+                        $this->view->optionsHtml   = $optionsHtml;
+                        $this->view->newInsertedId = $newId;
+                        $this->view->eventact      = 'added';
+                        $this->view->popup         = 'close';
+                    } catch (\Throwable $dbError) {
+                        if ($startedTx && $db->getConnection()->inTransaction()) {
+                            $db->rollBack();
+                        }
+                        error_log('User AddPopup Error: ' . $dbError->getMessage());
+                        $msgarray['error'] = $dbError->getMessage();
+                    }
+                }
+            } else {
+                foreach ($form->getMessages() as $field => $errors) {
+                    $msgarray[$field] = current($errors);
+                }
+            }
+        }
 
-					if (!empty($pwd)) {
-						$data['emppassword'] = password_hash($pwd, PASSWORD_DEFAULT);
-					}
+        $this->view->controllername = 'user';
+        $this->view->msgarray       = $msgarray;
+        $this->view->form           = $form;
+    }
 
-					$actionFlag = 2; // Edit
-					$saveMode   = 'Updated';
+    public function editAction()
+    {
+        $id = (int)$this->getRequest()->getParam('id', 0);
+        $this->view->form          = $this->_prepareForm($id, false);
+        $this->view->id            = $id;
+        $this->view->activeMenuUrl = rtrim(BASE_URL, '/') . '/user';
+        $this->render('save');
+    }
 
-					if (!$id) {
-						$data['createdby']   = $this->_loginUserId;
-						$data['createddate'] = gmdate("Y-m-d H:i:s");
-						$data['userstatus']  = 'new';
-						$actionFlag = 1; // Add
-						$saveMode   = 'Added';
-					}
+    public function saveAction()
+    {
+        $request = $this->getRequest();
+        if (!$request->isPost()) {
+            $this->_helper->json(['result' => 'exception', 'message' => 'Invalid request method.']);
+            return;
+        }
 
-					$savedId = $this->_model->saveRecord($data, $id);
-					$userId  = $id ?: $savedId;
+        $id   = (int)$request->getParam('id', 0);
+        $form = $this->_prepareForm(($id > 0 ? $id : null), false);
 
-					sapp_Global::logManager(USERMANAGEMENT, $actionFlag, $this->_loginUserId, $userId);
+        if ($form->isValid($request->getPost())) {
+            $pwd = (string)$request->getParam('password', '');
+            $cnf = (string)$request->getParam('confirmpassword', '');
+            if ($pwd !== '' && $pwd !== $cnf) {
+                $this->_helper->json(['confirmpassword' => ['notMatch' => 'Passwords do not match.']]);
+                return;
+            }
 
-					// Send Email on creation
-					if (!$id && $data['emailaddress']) {
-						$this->_sendWelcomeEmail($data['username'], $data['emailaddress'], $pwd);
-					}
+            $db        = Zend_Db_Table::getDefaultAdapter();
+            $startedTx = !$db->getConnection()->inTransaction();
+            if ($startedTx) {
+                $db->beginTransaction();
+            }
 
-					$db->commit();
+            try {
+                $data       = $this->_buildSavePayload($request, $id);
+                $actionFlag = ($id > 0) ? 2 : 1;
+                $savedId    = $this->_model->saveRecord($data, ($id > 0 ? $id : null));
+                $recordId   = ($id > 0) ? $id : (int)$savedId;
 
-					$this->_helper->flashMessenger->addMessage(['success' => "User $saveMode successfully."]);
-					return $this->_redirect('user/index');
-					
-				} catch (Exception $e) {
-					$db->rollBack();
-					if (APPLICATION_ENV == 'development') Zend_Debug::dump($e->getMessage());
-					$response['message'] = 'Something went wrong, please try again later.';
-				}
-			}
-		} else {
-			$messages = $form->getMessages();
-			$msgarray = [];
+                sapp_Global::logManager($this->_getMenuId(), $actionFlag, $this->_loginUserId, $recordId);
 
-			// Flatten the nested array into simple strings
-			foreach ($messages as $field => $errors) {
-				// This takes the first error message for each field
-				$msgarray[$field] = current($errors);
-			}
+                if ($startedTx) {
+                    $db->commit();
+                }
 
-			$this->view->msgarray = $msgarray;
-		}
+                if ($actionFlag === 1 && !empty($data['emailaddress']) && $pwd !== '') {
+                    $this->_sendWelcomeEmail($data['username'], $data['emailaddress'], $pwd, $data['code']);
+                }
 
-		// If validation fails, re-render the save view
-		$this->view->form     = $form;
-		$this->view->msgarray = $msgarray;
-		$this->view->id       = $id;
-		$this->render('add');
-	}
+                $msg = ($actionFlag === 1) ? 'added' : 'updated';
+                $this->_helper->flashMessenger->addMessage(['success' => "User $msg successfully."]);
+                $this->_helper->json(['result' => 'saved', 'nomessage' => 'yes']);
+            } catch (\Throwable $e) {
+                if ($startedTx && $db->getConnection()->inTransaction()) {
+                    $db->rollBack();
+                }
+                error_log('User Save Error: ' . $e->getMessage());
+                $this->_helper->json(['result' => 'exception', 'message' => $e->getMessage()]);
+            }
+        } else {
+            $this->_helper->json($form->getMessages());
+        }
+    }
 
-
-	/* =================================================================================
-     * GROUP 5: AJAX & HELPERS
+    /* =================================================================================
+     * GROUP 4: REMOVAL & STATUS (Alphabetical)
      * ================================================================================= */
 
-	public function getmoreusersAction()
-	{
-		// Security & Context
-		$auth = Zend_Auth::getInstance();
-		if (!$auth->hasIdentity()) {
-			echo "Session Expired";
-			exit;
-		}
+    public function deleteAction()
+    {
+        $id = (int)($this->getRequest()->getParam('objid') ?: $this->getRequest()->getParam('id', 0));
+        if ($id > 0) {
+            try {
+                $this->_model->deleteRecord($id);
+                sapp_Global::logManager($this->_getMenuId(), 3, $this->_loginUserId, $id);
+                $this->_helper->json(['msgtype' => 'success', 'message' => 'User deleted successfully.']);
+            } catch (\Throwable $e) {
+                $this->_helper->json(['msgtype' => 'error', 'message' => $e->getMessage()]);
+            }
+        } else {
+            $this->_helper->json(['msgtype' => 'error', 'message' => 'Invalid Request.']);
+        }
+    }
 
-		$loginuserRole = $auth->getStorage()->read()->emprole;
-		$loginuserGroup = $auth->getStorage()->read()->group_id;
+    public function makeactiveinactiveAction()
+    {
+        try {
+            $id     = (int)$this->getRequest()->getParam('id', 0);
+            $status = (int)$this->getRequest()->getParam('status', 0);
 
-		if (sapp_Global::_checkprivileges(USERMANAGEMENT, $loginuserGroup, $loginuserRole, 'view') != 'Yes') {
-			echo "<div class='ml-alert-1-error'>You do not have permission to view more records.</div>";
-			exit;
-		}
+            $this->_model->toggleStatus($id, $status);
+            sapp_Global::logManager($this->_getMenuId(), 4, $this->_loginUserId, $id);
+            $this->_helper->json(['result' => 'yes']);
+        } catch (\Throwable $e) {
+            error_log('User Toggle Status Error: ' . $e->getMessage());
+            $this->_helper->json(['result' => 'no']);
+        }
+    }
 
-		$this->_helper->layout->disableLayout();
-		$request = $this->getRequest();
+    /* =================================================================================
+     * GROUP 5: AJAX & INTERNAL HELPERS (Alphabetical)
+     * ================================================================================= */
 
-		$limit           = $this->_getParam('limit', LIMIT);
-		$offset          = $this->_getParam('offset', 0);
-		$count_remaining = $this->_getParam('count_remaining', 0);
-		$search_val      = $this->_getParam('search_val');
-		$search_str      = $this->_getParam('search_str');
-		$viewType        = $this->_getParam('view_type', 'card');
+    public function getmoreusersAction()
+    {
+        $this->_helper->layout->disableLayout();
+        $this->_helper->viewRenderer->setNoRender(true);
+        $request = $this->getRequest();
 
-		// Reuse getGridData for consistency
-		$dataTmp = $this->_model->getAllData('ASC', 'username', $limit, $offset, $search_val, $search_str);
+        $limit          = (int)$request->getParam('limit', defined('LIMIT') ? LIMIT : 20);
+        $offset         = (int)$request->getParam('offset', 0);
+        $countRemaining = (int)$request->getParam('count_remaining', 0);
+        $searchVal      = $request->getParam('search_val', null);
+        $searchStr      = $request->getParam('search_str', null);
 
-		$this->view->users = $dataTmp;
-		$this->view->viewType = $viewType;
+        $isactiveParam = (string)$request->getParam('isactive', '1');
+        $statusFilter  = ($isactiveParam === 'all') ? null : ((int)$isactiveParam === 0 ? 0 : 1);
+        $rows = $this->_model->getAllData('ASC', 'username', $limit, $offset, $searchVal, $searchStr, $statusFilter);
 
-		$itemsAdded = count($dataTmp);
-		$this->view->remainingcount = $count_remaining - $itemsAdded;
+        $this->view->users          = $rows;
+        $this->view->remainingcount = max(0, $countRemaining - count($rows));
+        $this->view->isactiveFilter = $isactiveParam;
 
-		$this->render('getmoreusers'); // Partial view
-	}
+        echo $this->view->render('user/getmoreusers.phtml');
+    }
 
-	private function _prepareForm($id = null, $readonly = false)
-	{
-		$form = new Default_Form_User();
-		$util = new utlis();
+    private function _buildSavePayload(Zend_Controller_Request_Abstract $request, $id = 0)
+    {
+        $empRaw   = trim((string)$request->getParam('employee_id', ''));
+        $emailRaw = strtolower(trim((string)$request->getParam('emailaddress', '')));
+        $ldapRaw  = trim((string)$request->getParam('ldapUserName', ''));
+        $descRaw  = trim((string)$request->getParam('description', ''));
+        $pwd      = (string)$request->getParam('password', '');
+        $empId    = ($empRaw !== '' && (int)$empRaw > 0) ? (int)$empRaw : null;
 
-		// Populate Employee Dropdown
-		$empModel = new Default_Model_Employee();
-		$emps = $empModel->getEmplist();
-		$form->employee_id = $util->populate_select($form->employee_id, $emps, 'id', 'userfullname', 'Select Employee');
+        if ($empId !== null && $emailRaw === '') {
+            $empRow = (new Default_Model_Employee())->getRecordById($empId);
+            if ($empRow && !empty($empRow['primary_work_email'])) {
+                $emailRaw = strtolower(trim((string)$empRow['primary_work_email']));
+            }
+        }
 
-		if ($id) {
-			$data = $this->_model->getRecordById($id);
-			if (!$data) return null;
+        $data = [
+            'code'         => trim((string)$request->getParam('code', '')),
+            'username'     => trim((string)$request->getParam('username', '')),
+            'emailaddress' => ($emailRaw !== '') ? $emailRaw : null,
+            'employee_id'  => $empId,
+            'ldapUserName' => ($ldapRaw !== '') ? $ldapRaw : null,
+            'is_ldap_user' => (int)$request->getParam('is_ldap_user', 0),
+            'emptemplock'  => (int)$request->getParam('emptemplock', 0),
+            'themes'       => trim((string)$request->getParam('themes', 'default')) ?: 'default',
+            'description'  => ($descRaw !== '') ? $descRaw : null,
+            'isactive'     => (int)$request->getParam('isactive', 1),
+        ];
 
-			// Edit Mode adjustments
-			$form->getElement('password')->setRequired(false)->removeValidator('NotEmpty');
-			$form->getElement('confirmpassword')->setRequired(false)->removeValidator('NotEmpty');
+        if ($pwd !== '') {
+            $data['emppassword'] = password_hash($pwd, PASSWORD_DEFAULT);
+        }
+        if ((int)$id === 0) {
+            $data['userstatus'] = 'old';
+        }
 
-			$form->populate($data);
-			$form->getElement('submit')->setLabel('Update');
-			$form->setAttrib('action', BASE_URL . 'user/save');
-		} else {
-			$form->setAttrib('action', BASE_URL . 'user/save');
-		}
+        return $data;
+    }
 
-		if ($readonly) {
-			foreach ($form->getElements() as $element) {
-				$element->setAttrib('disabled', 'disabled');
-			}
-			$form->removeElement('submit');
-		}
+    private function _getMenuId()
+    {
+        if (defined('USER_MENU_ID')) {
+            return (int)USER_MENU_ID;
+        }
+        return defined('USER') ? (int)USER : 305;
+    }
 
-		return $form;
-	}
+    private function _prepareForm($id = null, $readonly = false)
+    {
+        $form     = new Default_Form_User();
+        $empPairs = (new Default_Model_Employee())->getPairs(true);
+        $form->employee_id->addMultiOption('', 'None (External / System User)')->addMultiOptions($empPairs);
 
-	private function _sendWelcomeEmail($username, $email, $password)
-	{
-		try {
-			$base_url = 'http://' . $this->getRequest()->getHttpHost() . $this->getRequest()->getBaseUrl();
-			$view = $this->getHelper('ViewRenderer')->view;
-			$view->emp_name = $username;
-			$view->password = $password;
-			$view->base_url = $base_url;
+        if (!empty($id)) {
+            $data = $this->_model->getRecordById((int)$id);
+            if ($data) {
+                $form->getElement('password')->setRequired(false)->clearValidators();
+                $form->getElement('confirmpassword')->setRequired(false)->clearValidators();
+                $form->populate($data);
+                $form->getElement('submit')->setLabel('Update');
+            } else {
+                $this->view->nodata = true;
+            }
+        }
 
-			$text = $view->render('mailtemplates/newpassword.phtml');
+        if ($readonly) {
+            foreach ($form->getElements() as $el) {
+                $el->setAttrib('disabled', 'disabled');
+            }
+            $form->removeElement('submit');
+            $form->removeElement('password');
+            $form->removeElement('confirmpassword');
+        }
 
-			$options = [
-				'subject' => APPLICATION_NAME . ': Login Credentials',
-				'header'  => 'Greetings from Sentrifugo',
-				'toEmail' => $email,
-				'toName'  => $username,
-				'message' => $text
-			];
+        return $form;
+    }
 
-			sapp_Global::_sendEmail($options);
-		} catch (Exception $e) {
-			// Email failure should not rollback transaction
-		}
-	}
+    /**
+     * Send welcome email with login credentials safely without corrupting AJAX JSON buffers.
+     *
+     * @param string $username
+     * @param string $email
+     * @param string $password
+     * @param string $userCode
+     * @return void
+     */
+    private function _sendWelcomeEmail($username, $email, $password, $userCode = '')
+    {
+        if (empty($email)) {
+            return;
+        }
+
+        try {
+            ob_start();
+            $baseUrl        = DOMAIN;
+            $view           = $this->getHelper('ViewRenderer')->view;
+            $view->emp_name = $username;
+            $view->password = $password;
+            $view->emp_id   = $userCode ?: $username;
+            $view->base_url = rtrim($baseUrl, '/');
+
+            $text = $view->render('mailtemplates/newpassword.phtml');
+            ob_end_clean();
+
+            sapp_Global::_sendEmail([
+                'subject' => APPLICATION_NAME . ': Login Credentials',
+                'header'  => 'Greetings from Sentrifugo',
+                'toEmail' => $email,
+                'toName'  => $username,
+                'message' => $text,
+            ]);
+        } catch (\Throwable $e) {
+            if (ob_get_level()) {
+                ob_end_clean();
+            }
+            error_log('User Welcome Email Notice: ' . $e->getMessage());
+        }
+    }
 }

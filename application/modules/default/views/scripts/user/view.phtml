@@ -1,141 +1,101 @@
 <?php
 
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
 /**
- * User View (Read-Only)
- * 
- * @category   Sentrifugo
+ * System User Read-Only View
+ *
+ * Displays disabled account fields for `main_user`.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
  * @package    Default
  * @subpackage Views
- * @author     Hablul Soft Solution < /hablul.in>
+ * @author     Hablul Soft Solution <https://hablul.in>
  * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
- * @version    Sentrifugo v3.2
+ * @version    Sentrifugo-Modern v4.0
  */
 ?>
-
-<?php
-// 1. Functional Group: Asset Management
-$this->headLink()
-        ->appendStylesheet(MEDIA_PATH . 'css/screen.css')
-        ->appendStylesheet(MEDIA_PATH . 'css/jquery-te.css')
-        ->appendStylesheet(MEDIA_PATH . 'css/style.css');
-$this->headScript()
-        ->appendFile(MEDIA_PATH . 'js/scripts.js')
-        ->appendFile(MEDIA_PATH . 'js/materialize.js')
-        ->appendFile(MEDIA_PATH . 'js/jquery.validate.min.js')
-        ->appendFile(MEDIA_PATH . 'js/jquery-te.min.js');
-
-$baseUrl = $this->serverUrl() . $this->baseUrl();
-?>
-
-
 <link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
-<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH ?>css/style.css">
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
 <script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
 <script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
-<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
 <script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
 
 <div class="row">
     <div class="col s12">
-        <!-- 2. Message Container -->
-        <div id="message_container">
-            <?php if (isset($this->nodata) && $this->nodata == 'nodata') : ?>
-                <div class="ml-alert-1-info">
-                    <div style="display:block;">
-                        <span class="style-1-icon info"></span>
-                        No data found.
-                    </div>
-                </div>
-            <?php endif; ?>
-
-            <?php
-            $flashMessenger = Zend_Controller_Action_HelperBroker::getStaticHelper('FlashMessenger');
-            foreach ($flashMessenger->getMessages() as $msg) :
-                $key = key($msg);
-            ?>
-                <div class="ml-alert-1-<?php echo $key; ?>">
-                    <div style="display:block;">
-                        <span class="style-1-icon <?php echo $key; ?>"></span>
-                        <?php echo $msg[$key]; ?>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-
-        <?php if (!isset($this->nodata)) : ?>
+        <?php if (isset($this->nodata)) : ?>
+            <div class="ml-alert-1-info">
+                <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+            </div>
+        <?php else : ?>
             <div class="total-form-controller">
-                
-                <!-- 4. Data Display -->
                 <div class="division">
 
-                    <!-- Code -->
-                    <div class="new-form-ui clearb">
-                        <label><?php echo $this->form->code->getLabel(); ?></label>
-                        <div class="division">
-                            <?php echo $this->form->code; ?>
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->code; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->username->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->username; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->employee_id; ?></div>
                         </div>
                     </div>
 
-                    <!-- Username -->
-                    <div class="new-form-ui clearb">
-                        <label><?php echo $this->form->username->getLabel(); ?></label>
-                        <div class="division">
-                            <?php echo $this->form->username; ?>
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->emailaddress->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->emailaddress; ?></div>
                         </div>
-                    </div>
-                    
-                    <!-- Email -->
-                    <div class="new-form-ui clearb">
-                        <label><?php echo $this->form->emailaddress->getLabel(); ?></label>
-                        <div class="division">
-                            <?php echo $this->form->emailaddress; ?>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->ldapUserName->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->ldapUserName; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->themes->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->themes; ?></div>
                         </div>
                     </div>
 
-                    <br>
-
-                    <!-- User LDAP Username -->
-                    <div class="new-form-ui clearb">
-                        <label><?php echo $this->form->ldapUserName->getLabel(); ?></label>
-                        <div class="division">
-                            <?php echo $this->form->ldapUserName; ?>
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->is_ldap_user->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->is_ldap_user; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->emptemplock->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->emptemplock; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
                         </div>
                     </div>
 
-                    <!-- Is LDAP User -->
-                    <div class="new-form-ui clearb">
-                        <label><?php echo $this->form->isLdapUser->getLabel(); ?></label>
-                        <div class="division"><?php echo $this->form->isLdapUser; ?></div>                        
-                    </div>
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'description', '', 'fck_editor_height', '', []); ?>
 
-                    <br>
-
-                    <!-- Linked Employee -->
-                    <div class="new-form-ui clearb">
-                        <label><?php echo $this->form->employee_id->getLabel(); ?></label>
-                        <div class="division">
-                            <?php echo $this->form->employee_id; ?>
-                        </div>
-                    </div>
-
-                    <!-- Description -->
-                    <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', array()); ?>
-
-                    <!-- Active Status -->
-                    <div class="new-form-ui clearb">
-                        <label><?php echo $this->form->isactive->getLabel(); ?></label>
-                        <div class="division"><?php echo $this->form->isactive; ?></div>
-                        <?php if (isset($this->msgarray['isactive'])) { ?>
-                            <span class="errors" id="errors-<?php echo $this->form->isactive->getId(); ?>"><?php echo $this->msgarray['isactive']; ?></span>
-                        <?php } ?>
-                    </div>
-
-                    <!-- 5. Navigation Buttons -->
                     <div class="new-form-ui-submit">
                         <div class="division">
-                            <input onclick="window.location.href='<?php echo BASE_URL; ?>user/index';" value="Back to List" type="button" class="reset" />
-                            <?php if (sapp_Global::_checkprivileges(USERMANAGEMENT, $this->loginuserGroup, $this->loginuserRole, 'edit') == 'Yes') : ?>
-                                <input onclick="window.location.href='<?php echo BASE_URL . 'user/edit/id/' . $this->id; ?>';" value="Edit" type="button" class="reset" />
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>user';" value="Back to List" type="button" class="reset" />
+                            <?php
+                            $menuId = defined('USER_MENU_ID') ? USER_MENU_ID : 305;
+                            if (sapp_Global::_checkprivileges($menuId, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes') :
+                            ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL . 'user/edit/id/' . (int)$this->id; ?>';" value="Edit" type="button" class="reset" />
                             <?php endif; ?>
                         </div>
                     </div>
@@ -147,12 +107,13 @@ $baseUrl = $this->serverUrl() . $this->baseUrl();
 </div>
 
 <script type="text/javascript">
-    // Initialize Read-Only Editors
-    $('#description').jqte();
-
-    // Ensure all disabled inputs look consistent
     $(document).ready(function() {
-        $('select, textarea').prop('disabled', true);
+        $('#description').jqte();
         $('.jqte_editor').attr('contenteditable', 'false');
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
     });
 </script>

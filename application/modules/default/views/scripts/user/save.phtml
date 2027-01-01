@@ -1,0 +1,222 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * System User Save View
+ *
+ * Unified Add/Edit view for `main_user` supporting optional `employee_id` linkage
+ * and strict JSON AJAX submission. Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
+if (!isset($this->nodata)) {
+    sapp_Global::generateClientValidations($this->form);
+}
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<div class="row">
+    <div class="col s12">
+        <?php if (isset($this->nodata)) : ?>
+            <div class="ml-alert-1-info">
+                <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+            </div>
+        <?php else : ?>
+            <div id="message_container"></div>
+
+            <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+                <?php echo $this->form->id; ?>
+
+                <div class="total-form-controller">
+                    <div class="division">
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->code->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->code; ?></div>
+                                <span class="errors" id="errors-code"></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->username->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->username; ?></div>
+                                <span class="errors" id="errors-username"></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->employee_id; ?></div>
+                                <span class="errors" id="errors-employee_id"></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->emailaddress->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->emailaddress; ?></div>
+                                <span class="errors" id="errors-emailaddress"></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label <?php echo empty($this->id) ? 'class="required"' : ''; ?>><?php echo $this->escape($this->form->password->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->password; ?></div>
+                                <span class="errors" id="errors-password"></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label <?php echo empty($this->id) ? 'class="required"' : ''; ?>><?php echo $this->escape($this->form->confirmpassword->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->confirmpassword; ?></div>
+                                <span class="errors" id="errors-confirmpassword"></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->ldapUserName->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->ldapUserName; ?></div>
+                                <span class="errors" id="errors-ldapUserName"></span>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->themes->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->themes; ?></div>
+                                <span class="errors" id="errors-themes"></span>
+                            </div>
+                        </div>
+
+                        <div class="row no-margin">
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->is_ldap_user->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->is_ldap_user; ?></div>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->emptemplock->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->emptemplock; ?></div>
+                            </div>
+                            <div class="new-form-ui clearb">
+                                <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->isactive; ?></div>
+                            </div>
+                        </div>
+
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                        <div class="new-form-ui-submit">
+                            <div class="division">
+                                <?php echo $this->form->submit; ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>user';" value="Cancel" type="button" class="reset" />
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </form>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    function escapeUserHtml(text) {
+        if (text === null || text === undefined) return '';
+        return $('<div>').text(String(text)).html();
+    }
+
+    $(document).ready(function() {
+        $('#description').jqte();
+        if ($.isFunction($.fn.select2)) {
+            $('select').select2({
+                width: '100%'
+            });
+        }
+
+        $('#submitbutton').off('click').on('click', function(e) {
+            e.preventDefault();
+            var $form = $('#formid');
+            $('#message_container').empty();
+            $form.find('.errors').text('');
+
+            var formData = new FormData($form[0]);
+
+            $.ajax({
+                url: base_url + '/user/save/format/json',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                global: false,
+                beforeSend: function() {
+                    if ($.isFunction($.blockUI)) {
+                        $.blockUI({
+                            width: '50px',
+                            message: '<img src="<?php echo MEDIA_PATH; ?>images/loader2.gif" alt="Loading" />'
+                        });
+                    }
+                },
+                complete: function() {
+                    if ($.isFunction($.unblockUI)) {
+                        $.unblockUI();
+                    }
+                },
+                success: function(response) {
+                    if (response && response.result === 'saved') {
+                        window.location.href = base_url + '/user';
+                    } else if (response && (response.result === 'exception' || response.result === 'error')) {
+                        var errText = response.message || 'Action could not be completed.';
+                        $('#message_container').html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>' + escapeUserHtml(errText) + '</div></div>');
+                        $('html, body').animate({
+                            scrollTop: 0
+                        }, 'slow');
+                    } else {
+                        var unmatched = [];
+                        if (response && typeof response === 'object') {
+                            $.each(response, function(fieldId, errorMsg) {
+                                var msgText = (typeof errorMsg === 'object' && errorMsg !== null) ? Object.values(errorMsg)[0] : errorMsg;
+                                var $errTarget = $('#errors-' + fieldId);
+                                if ($errTarget.length) {
+                                    $errTarget.text(msgText);
+                                } else if (msgText) {
+                                    unmatched.push(fieldId + ': ' + msgText);
+                                }
+                            });
+                        }
+                        var summary = unmatched.length ? unmatched.join(' | ') : 'Please fix the highlighted errors.';
+                        $('#message_container').html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>' + escapeUserHtml(summary) + '</div></div>');
+                        $('html, body').animate({
+                            scrollTop: 0
+                        }, 'slow');
+                    }
+                },
+                error: function() {
+                    $('#message_container').html('<div class="ml-alert-1-error"><div style="display:block;"><span class="style-1-icon error"></span>Server communication error.</div></div>');
+                }
+            });
+        });
+    });
+</script>
