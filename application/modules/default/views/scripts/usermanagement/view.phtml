@@ -1,128 +1,94 @@
-<?php 
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2014 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
+ *
  ********************************************************************************/
-$msgtitle = $this->controllername.'_delete';
-sapp_Helper::editdeleteForView(MANAGEEXTERNALUSERS,$this->controllername,$this->id,$msgtitle);
-?>
 
-<?php
-if($this->nodata != '')
-{
+/**
+ * External User Management Read-Only View
+ *
+ * Displays disabled account fields for an external user in `main_user`.
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
 ?>
-<div class="ml-alert-1-info m1-info-set-2">
-    <div class="style-1-icon info"></div>
-       No data found.
-</div>
-<?php 
-}
-else 
-{
-    
-?>
-<script type="text/javascript" language="javascript">
-$(document).ready(function(){
-    $( "#tabs" ).tabs({
-beforeActivate: function( event, ui ) {
-   var id =ui.newPanel.prop('id'); 
-   if(id === 'tabs-1')
-    {
-        ui.newPanel.parent().addClass('right-over-border');
-    }
-    else
-    {
-        ui.newPanel.parent().removeClass('right-over-border');
-    }
-}
-}).addClass( "ui-tabs-vertical ui-helper-clearfix" );
-    $( "#tabs li" ).removeClass( "ui-corner-top" ).addClass( "ui-corner-left" );        
-    
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
 
-});//end of ready function.
-</script>
-<div id="error_message" style="display:none;"></div>
-
-<?php echo $this->form->id;
-      $data = $this->data;
-   ?>
-   <?php 
-$employeeId = $this->form->employeeId->getValue();
-$firstname = $this->form->firstname->getValue();
-$lastname = $this->form->lastname->getValue();
-$emailAddress = $this->form->emailaddress->getValue();
-sapp_Helper::viewHeader();
-sapp_Helper::viewBody('nor',$this->form->employeeId->getLabel(),(!empty($employeeId))?$this->form->employeeId->getValue():"...",'','');
-?>
-  <div id="iddiv_fullname">
-  <?php 
-sapp_Helper::viewBody('alt',$this->form->firstname->getLabel(),(!empty($firstname))?$this->form->firstname->getValue():"...",$this->form->lastname->getLabel(),(!empty($lastname))?$this->form->lastname->getValue():"...");
-?>
-</div>
-<?php 
-sapp_Helper::viewBody('nor', $this->form->emailaddress->getLabel(),(!empty($emailAddress))?$this->form->emailaddress->getValue():"...",$this->form->emprole->getLabel(),(!empty($this->data['emprole']))?$this->data['emprole']:"...");
-sapp_Helper::viewBody('alt',$this->form->entrycomments->getLabel(),(!empty($this->data['entrycomments']))?$this->data['entrycomments']:"...",'',''); 
-?>
-
-                <?php if($this->form->id->getValue() != '')
-                {
-                    if($data['isactive'] < 2)
-                    {
-                ?>
-                    
-                        <?php 
-                        $sel_act = $sel_dact = "";
-                        if($data['isactive'] == 1)
-                        {
-                            $sel_act = "selected";
-                        }
-                        else if($data['isactive'] == 0)
-                        {
-                            $sel_dact = "selected";
-                        }
-                        
-                        ?>
-           <div class="main_view_sub_left">
-             <div class="width_20"><label>Status</label></div>
-            <div class="width_80">
-                <label>
-                  <div class="division">
-                     <div class="field switch">
-                         <p class="cb-enable <?php echo $sel_act;?>" style="cursor:default"><span style="cursor:default">Active</span></p>
-                         <p class="cb-disable <?php echo $sel_dact;?>" style="cursor:default"><span style="cursor:default">Inactive</span></p>                            
+<div class="row">
+    <div class="col s12">
+        <?php if (!empty($this->nodata)) : ?>
+            <div class="ml-alert-1-info">
+                <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+            </div>
+        <?php else : ?>
+            <div class="total-form-controller">
+                <div class="division">
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb"><label>User Code</label>
+                            <div class="division"><input type="text" value="<?php echo $this->escape($this->data['code'] ?? ''); ?>" disabled="disabled" /></div>
                         </div>
-                    </div>   
-                 </label> 
-              </div>
-         </div>
- <?php
-                    }
-                }
-                
-sapp_Helper::viewFooter();
-?>
-  
-   <!-- end of total form div-->
- <!--   <div class="new-form-ui-submit">
-        <input type="submit" onclick="changeeditscreen('<?php echo $this->controllername;?>',<?php echo $this->id;?>);" value="Edit" />               
-        <button onclick="window.location.href='<?php echo  BASE_URL; ?>usermanagement';" type="button" id="Cancel" name="Cancel" title='Go back to list.'>Cancel</button>
-    </div> -->
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->username->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->username; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->emailaddress->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->emailaddress; ?></div>
+                        </div>
+                    </div>
 
-<?php 
-}
-?>
+                    <div class="row no-margin">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->emprole->getLabel()); ?></label>
+                            <div class="division"><input type="text" value="<?php echo $this->escape($this->data['emprole'] ?? ''); ?>" disabled="disabled" /></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label>Status</label>
+                            <div class="division"><input type="text" value="<?php echo ((int)($this->data['isactive'] ?? 1) === 1) ? 'Active' : 'Inactive'; ?>" disabled="disabled" /></div>
+                        </div>
+                    </div>
+
+                    <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                    <div class="new-form-ui-submit">
+                        <div class="division">
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>usermanagement';" value="Back to List" type="button" class="reset" />
+                            <?php if (sapp_Global::_checkprivileges(MANAGEEXTERNALUSERS, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes') : ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL . 'usermanagement/edit/id/' . (int)$this->id; ?>';" value="Edit" type="button" class="reset" />
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(document).ready(function() {
+        $('#description').jqte();
+        $('.jqte_editor').attr('contenteditable', 'false');
+    });
+</script>

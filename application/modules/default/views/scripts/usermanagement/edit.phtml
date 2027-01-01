@@ -1,203 +1,167 @@
-<?php 
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2014 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
+ *
  ********************************************************************************/
-?>
 
-<?php
-$popConfigPermission = $this->popConfigPermission;
+/**
+ * External User Management Edit/Add View
+ *
+ * Renders Add/Edit form for external/agency accounts in `main_user` (`employee_id IS NULL`).
+ * Refactored to comply with SSOT v7.1.0.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
 
-if($this->nodata !='')
-{
-    $err_arr = array('identity'=>'Identity codes','roles'=>'Roles','referred'=>'Employees','candidate'=>'Selected candidates');
+$popConfigPermission = $this->popConfigPermission ?? [];
 ?>
-<div class="ml-alert-1-info m1-info-set-2">
-    <div class="style-1-icon info"></div>
-    <?php 
-    if($this->nodata == 'nodata')
-    {
-?>      No data found.
-<?php    
-    }
-    else
-    {
-    ?>
-    User cannot be created as the <?php echo $err_arr[$this->nodata];?> are not configured yet.
-    <?php 
-    }
-    ?>
-</div>
-<?php
-}
-else 
-{
-    $messages = $this->messages; 
-    $data = $this->data;
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<?php if (!empty($this->nodata)) : ?>
+    <div class="ml-alert-1-info">
+        <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
+    </div>
+<?php else :
+    $messages = $this->messages ?? [];
+    $data     = $this->data ?? [];
     sapp_Global::generateClientValidations($this->form);
 ?>
 
-<form name="<?php echo $this->form->getName(); ?>" id="<?php echo $this->form->getId(); ?>" method="<?php echo $this->form->getMethod(); ?>">
-    <input type="hidden" name="tmp_emp_name" id="tmp_emp_name" />
-<?php echo $this->form->id;
-      echo $this->form->company_id;
-?>
-<div class="total-form-controller">       
-                    <div class="new-form-ui">
-                        <label><?php echo $this->form->employeeId->getLabel(); ?></label>
-                        <div class="division">                        
-                        <?php
-                        if($this->form->id->getValue() == '')
-                        {
-                            echo $this->form->employeeId; 
-                            ?>
-                            <span id="errors-employeeId" class="errors"><?php echo isset($messages['employeeId'])?$messages['employeeId']:"";?></span>
-                            
-                        <?php 
-                            if(in_array('identitycodes',$popConfigPermission))
-                            {
-?>
-                                <span onclick="displaydeptform('<?php echo BASE_URL.'identitycodes/addpopup/prev_cntrl/usermanagement' ?>','Identity Codes');" class="add-coloum"> Configure Identity Codes </span>
-<?php                             
-                            }
-                        }
-                        else 
-                        {
-                        ?>
-                            <select disabled>
-                                <option><?php echo $this->form->employeeId->getValue();?></option>
-                            </select>
-                        <?php 
-                        }
-                        ?>
+    <div id="message_container">
+        <?php if (!empty($this->messages) && is_array($this->messages)) : ?>
+            <div id="dispmsg">
+                <?php foreach ($this->messages as $key => $message) : ?>
+                    <div class="ml-alert-1-error">
+                        <div style="display:block;">
+                            <span class="style-1-icon error"></span>
+                            <?php echo $this->escape($message); ?>
                         </div>
                     </div>
-                   <!--   
-                    <div class="new-form-ui" id="iddiv_fullname">
-                        <label class="required"><?php //echo $this->form->userfullname->getLabel(); ?></label>
-                        <div class="division"><?php //echo $this->form->userfullname; ?></div>
-                    </div>  
-                   --> 
-                   <div id="iddiv_fullname">
-                    <div class="new-form-ui" >
-                        <label class="required"><?php echo $this->form->firstname->getLabel(); ?></label>
-                        <div class="division"><?php echo $this->form->firstname; ?></div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+        <?php echo $this->form->id; ?>
+        <?php echo $this->form->company_id; ?>
+        <?php echo $this->form->act_inact; ?>
+
+        <div class="total-form-controller">
+            <div class="division">
+                <div class="row no-margin">
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->employeeId->getLabel()); ?></label>
+                        <div class="division">
+                            <?php if (empty($data['id'])) : ?>
+                                <?php echo $this->form->employeeId; ?>
+                                <?php if (in_array('identitycodes', $popConfigPermission, true)) : ?>
+                                    <span onclick="displaydeptform('<?php echo BASE_URL . 'identitycodes/addpopup/prev_cntrl/usermanagement'; ?>', 'Identity Codes');" class="add-coloum"> Configure Identity Codes </span>
+                                <?php endif; ?>
+                            <?php else : ?>
+                                <input type="text" value="<?php echo $this->escape($data['code'] ?? ''); ?>" disabled="disabled" />
+                            <?php endif; ?>
+                        </div>
+                        <span class="errors" id="errors-employeeId"><?php echo $this->escape($messages['employeeId'] ?? ''); ?></span>
                     </div>
-                    
-                    <div class="new-form-ui" >
-                        <label class="required"><?php echo $this->form->lastname->getLabel(); ?></label>
-                        <div class="division"><?php echo $this->form->lastname; ?></div>
+
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->username->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->username; ?></div>
+                        <span class="errors" id="errors-username"><?php echo $this->escape($messages['username'] ?? ''); ?></span>
                     </div>
-                  </div>                
-                   
-                    <div class="new-form-ui">
-                        <label class="required"><?php echo $this->form->emailaddress->getLabel(); ?></label>
+
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->emailaddress->getLabel()); ?></label>
                         <div class="division"><?php echo $this->form->emailaddress; ?></div>
+                        <span class="errors" id="errors-emailaddress"><?php echo $this->escape($messages['emailaddress'] ?? ''); ?></span>
                     </div>
-                    
-                    <div class="new-form-ui">
-                        <label class="required"><?php echo $this->form->emprole->getLabel(); ?></label>
-                        <div class="division"><?php echo $this->form->emprole; ?>
-                        <span id="errors-emprole" class="errors"><?php echo isset($messages['emprole'])?$messages['emprole']:"";?></span>
-                        </div>
+                </div>
+
+                <div class="row no-margin">
+                    <div class="new-form-ui clearb">
+                        <label class="required"><?php echo $this->escape($this->form->emprole->getLabel()); ?></label>
+                        <div class="division"><?php echo $this->form->emprole; ?></div>
+                        <span class="errors" id="errors-emprole"><?php echo $this->escape($messages['emprole'] ?? ''); ?></span>
                     </div>
-                    <div class="new-form-ui textareaheight">
-                         <label><?php echo $this->form->entrycomments->getLabel(); ?></label>
-                        <div class="division"><?php echo $this->form->entrycomments; ?></div>
-                    </div>    
-                    <?php
-                    if($this->form->id->getValue() != '')
-                    {
-                        if($data['isactive'] < 2)
-                        {
+
+                    <?php if (!empty($data['id'])) :
+                        $selAct  = ((int)($data['isactive'] ?? 1) === 1) ? 'selected' : '';
+                        $selDact = ((int)($data['isactive'] ?? 1) === 0) ? 'selected' : '';
                     ?>
-                        <div class="new-form-ui">
-                            <?php 
-                            $sel_act = $sel_dact = "";
-                            if($data['isactive'] == 1)
-                            {
-                                $sel_act = "selected";
-                            }
-                            else if($data['isactive'] == 0)
-                            {
-                                $sel_dact = "selected";
-                            }
-                            ?><label>Status</label>
+                        <div class="new-form-ui clearb">
+                            <label>Status</label>
                             <div class="division">
                                 <div class="field switch">
-                                    <p class="cb-enable <?php echo $sel_act;?>"><span>Active</span></p>
-                                    <p class="cb-disable <?php echo $sel_dact;?>"><span>Inactive</span></p>                            
-                                    <?php echo $this->form->act_inact; ?>
+                                    <p class="cb-enable <?php echo $selAct; ?>"><span>Active</span></p>
+                                    <p class="cb-disable <?php echo $selDact; ?>"><span>Inactive</span></p>
                                 </div>
                             </div>
-                            
                         </div>
-                    <?php
-                        }
-                    }
-                    ?>
-        
-</div><!-- end of total form div-->
-    <div class="new-form-ui-submit">
-        <?php echo $this->form->submit; ?>
-        <button onclick="window.location.href='<?php echo BASE_URL; ?>usermanagement';" type="button" id="Cancel" name="Cancel" title='Go back to list.'>Cancel</button>
+                    <?php endif; ?>
+                </div>
+
+                <?php echo sapp_Helper::sd_form_helper($messages, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+
+                <div class="new-form-ui-submit">
+                    <div class="division">
+                        <?php echo $this->form->submit; ?>
+                        <button onclick="window.location.href='<?php echo BASE_URL; ?>usermanagement';" type="button" class="reset">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div id="identitycodesContainer" style="display: none; overflow: auto;">
+        <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;" alt="Close" /></a></div>
+        <iframe id="identitycodesCont" name="identitycodesCont" class="business_units_iframe" frameborder="0"></iframe>
     </div>
-</form>
-<div id="identitycodesContainer"  style="display: none; overflow: auto;">
-    <div class="heading">
-        <a href="javascript:void(0)">
-            <img src="<?php echo $this->baseUrl().'/public/media/';?>images/close.png" name="" align="right" border="0" hspace="3" vspace="5" class="closeAttachPopup" style="margin: -24px 8px 0 0;"> 
-        </a>
-    </div>
-    <iframe id="identitycodesCont" name="identitycodesCont" class="business_units_iframe" frameborder="0"></iframe>
-</div>
-<script type="text/javascript" language="javascript">
-$(document).ready(function(){
-    
-     $( "#selecteddate,#emplockeddate" ).datepicker({
-        showOn: "both",
-        buttonImage: "<?php echo MEDIA_PATH;?>images/cal.png",
-        buttonImageOnly: true,
-        buttonText: "",
-        changeMonth: true,
-        changeYear: true,
-        showButtonPanel: true ,
-        dateFormat:"<?php echo DATEFORMAT_JS;?>"
-        });
-               
-        $('#submit').click(function(){            
-             $.blockUI({ width:'50px',message: $("#spinner").html() });
-        });
-    $(".cb-enable").click(function(){
-                var parent = $(this).parents('.switch');
-                $('.cb-disable',parent).removeClass('selected');
-                $(this).addClass('selected');
+
+    <script type="text/javascript">
+        $(document).ready(function() {
+            $('#description').jqte();
+            if ($.isFunction($.fn.select2)) {
+                $('select').select2({
+                    width: '100%'
+                });
+            }
+            $('.cb-enable').on('click', function() {
+                $(this).addClass('selected').siblings('.cb-disable').removeClass('selected');
                 $('#act_inact').val('1');
-    });
-    $(".cb-disable").click(function(){
-                var parent = $(this).parents('.switch');
-                $('.cb-enable',parent).removeClass('selected');
-                $(this).addClass('selected');
+            });
+            $('.cb-disable').on('click', function() {
+                $(this).addClass('selected').siblings('.cb-enable').removeClass('selected');
                 $('#act_inact').val('0');
-    });
-		
-});//end of ready function.
-</script>
-<?php 
-}
-?>
+            });
+
+            setTimeout(function() { $('#dispmsg').fadeOut('slow'); }, 4000);
+        });
+    </script>
+<?php endif; ?>
