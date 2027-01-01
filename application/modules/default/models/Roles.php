@@ -78,8 +78,8 @@ class Default_Model_Roles extends Zend_Db_Table_Abstract
 		$db = Zend_Db_Table::getDefaultAdapter();
 		$query = "select u.id,u.userfullname,u.emailaddress,r." . ROLE_ARRAY['colname'] . "
                   from main_employee u 
-				  inner join  main_users ue on  ue.empid=u.id
-				  inner join  main_userrole ur on  ur.user_id=ue.id
+				  inner join main_user ue on  ue.empid=u.id
+				  inner join map_user_role ur on  ur.user_id=ue.id
 				  inner join " . ROLE_ARRAY['tablename'] . " r on r." . ROLE_ARRAY['colid'] . " = ur.role_id 
                   and r." . ROLE_ARRAY['colgroupid'] . " in (" . $group_ids . ") and r." . ROLE_ARRAY['colisactive'] . " = 'Y' 
                   inner join main_privileges p on p.group_id = r." . ROLE_ARRAY['colgroupid'] . " and p.role = r." . ROLE_ARRAY['colid'] . " 
@@ -88,8 +88,8 @@ class Default_Model_Roles extends Zend_Db_Table_Abstract
                   union 
                   select u.id,u.userfullname,u.emailaddress,r." . ROLE_ARRAY['colname'] . " 
                   from main_employee u 
-				  inner join  main_users ue on  ue.empid=u.id
-				  inner join  main_userrole ur on  ur.user_id=ue.id
+				  inner join main_user ue on  ue.empid=u.id
+				  inner join map_user_role ur on  ur.user_id=ue.id
 				  inner join " . ROLE_ARRAY['tablename'] . " r on r." . ROLE_ARRAY['colid'] . " = ur.role_id and r." . ROLE_ARRAY['colisactive'] . " = 'Y' 
                   and ur.role_id = " . SUPERADMINROLE . " 
                   where u.isactive = 1  ";
@@ -644,7 +644,7 @@ class Default_Model_Roles extends Zend_Db_Table_Abstract
 				'group_id' => 'group_id'
 			])
 			->joinLeft(
-				['u' => 'main_userrole'],
+				['u' => 'map_user_role'],
 				"u.role_id = r.id AND u.isactive = 'Y'",
 				['user_cnt' => 'COUNT(u.user_id)']
 			)

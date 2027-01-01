@@ -202,7 +202,7 @@ class Default_Model_Reports extends Zend_Db_Table_Abstract
 			$usernameArray = [];
 			$select = $this->select()
 			->setIntegrityCheck(false)
-			->from(['mu'=>'main_users'],['mu.id','employeename'=>'mu.userfullname'])
+			->from(['mu'=>'main_user'],['mu.id','employeename'=>'mu.userfullname'])
 			->where('mu.id IN(?)',$usersArray);
 
 			$result =  $this->fetchAll($select)->toArray();
@@ -226,7 +226,7 @@ class Default_Model_Reports extends Zend_Db_Table_Abstract
 			$repmanagernameArray = [];
 			$select = $this->select()
 			->setIntegrityCheck(false)
-			->from(['u'=>'main_users'],['u.id','reportingmanagername'=>'u.userfullname'])
+			->from(['u'=>'main_user'],['u.id','reportingmanagername'=>'u.userfullname'])
 			->where('u.id IN(?)',$repmanagerArray);
 
 			$result =  $this->fetchAll($select)->toArray();
@@ -672,7 +672,7 @@ count(case when req_status = 'On hold' then (id) end) as onhold_req, count(case 
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
 		$query = "select count(case when isactive = 1 then user_id end) as 'active',count(case when isactive = 0 then user_id end) as 'inactive',count(case when isactive = 2 then user_id end) as 'resigned',count(case when isactive = 3 then user_id end) as 'left',count(case when isactive = 4 then user_id end) as 'suspended',count(case when isactive = 5 then user_id end) as 'deleted'
-from main_userrole 
+from map_user_role 
 where role_id in (select ".ROLE_ARRAY['colid']." as id from ".ROLE_ARRAY['tablename']." where ".ROLE_ARRAY['colgroupid']." <> ".USERS_GROUP.");";
 		$res = $db->query($query);
 		$empStats = $res->fetchAll();

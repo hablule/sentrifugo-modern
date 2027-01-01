@@ -77,7 +77,7 @@ class Default_Model_Comments extends Zend_Db_Table_Abstract
 	public function getuserNames($userids)
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$userData = $db->query("SELECT id,userfullname FROM main_users WHERE id IN (".$userids.")");									
+		$userData = $db->query("SELECT id,userfullname FROM main_user WHERE id IN (".$userids.")");									
 		$result= $userData->fetchAll();
 		return $result; 
 	}

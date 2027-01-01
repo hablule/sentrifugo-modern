@@ -14,7 +14,7 @@ class Default_Model_Addundum extends Zend_Db_Table_Abstract
             ->setIntegrityCheck(false)
             ->from(['ep' => 'main_employeeperk'], ['employeeperk_id'=>'ep.employeeperk_id','emp_id' => 'ep.emp_id', 'perk_id'=>'ep.perk_id'])           
             ->joinInner(['mp' => 'main_perk'],"mp.perk_id =ep.perk_id a ", ['name' => 'mp.name','type' => 'mp.type','start' => 'mp.start','end' => 'mp.end','amount' => 'mp.amount'])
-            ->joinInner(['e' => 'main_users'], "e.id = ep.emp_id  ", ['userfullname' => 'e.userfullname'])
+            ->joinInner(['e' => 'main_user'], "e.id = ep.emp_id  ", ['userfullname' => 'e.userfullname'])
             ->joinInner(['pc' => 'main_perkcategory'], "pc.perkcategory_id = mp.category ", ['c_name' => 'pc.name','c_description' => 'pc.description'])
             ->where($where)
             ->order("$by $sort")
@@ -105,7 +105,7 @@ class Default_Model_Addundum extends Zend_Db_Table_Abstract
         ->setIntegrityCheck(false)
         ->from(['ep' => 'main_employeeperk'], ['employeeperk_id'=>'ep.employeeperk_id','emp_id' => 'ep.emp_id', 'perk_id'=>'ep.perk_id'])
         ->joinInner(['mp' => 'main_perk'], "mp.perk_id =ep.perk_id ", ['name' => 'mp.name','type' => 'mp.type','start' => 'mp.start','end' => 'mp.end','amount' => 'mp.amount'])
-        ->joinInner(['e' => 'main_users'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname'])
+        ->joinInner(['e' => 'main_user'], "e.id = ep.emp_id ", ['userfullname' => 'e.userfullname'])
         ->joinInner(['pc' => 'main_perkcategory'], "pc.perkcategory_id = mp.category ", ['c_name' => 'pc.name','c_description' => 'pc.description'])
         ->where('ep.employeeperk_id='.$id);
 

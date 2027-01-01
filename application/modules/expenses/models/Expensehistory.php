@@ -105,7 +105,7 @@ class Expenses_Model_Expensehistory extends Zend_Db_Table_Abstract
 		$expenseData = $this->select()
 		->setIntegrityCheck(false)
 		->from(['ex' => 'expense_history'])
-		->joinInner(['mu'=>'main_users'], "mu.id = ex.createdby",['userfullname'=>'mu.userfullname'])		
+		->joinInner(['mu'=>'main_user'], "mu.id = ex.createdby",['userfullname'=>'mu.userfullname'])		
 		->where('ex.isactive=1 and ex.expense_id='.$expense_id);
 		return $this->fetchAll($expenseData)->toArray();
 	}

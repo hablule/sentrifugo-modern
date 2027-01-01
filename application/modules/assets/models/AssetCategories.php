@@ -281,7 +281,7 @@ class Assets_Model_AssetCategories extends Zend_Db_Table_Abstract
 		->setIntegrityCheck(false)
 		->from(['ah'=>'assets_history'],['ah.createddate','ac.name','u.userfullname'])
 		->joinLeft(['ac'=>'assets'],"ah.asset_id = ac.id",[])
-		->joinLeft(['u'=>'main_users'],"u.id = ah.user_id",[])
+		->joinLeft(['u'=>'main_user'],"u.id = ah.user_id",[])
 		->where('ah.isactive = 1 '); 
 		
       return $this->fetchAll($select)->toArray();

@@ -181,7 +181,7 @@ class Default_Model_Candidatedetails extends Zend_Db_Table_Abstract
     {
         $db = Zend_Db_Table::getDefaultAdapter();
         $query = "select c.id,c.candidate_name,c.emailid from main_candidatedetails c 
-                    where c.isactive = 1 and c.cand_status = 'Selected' and c.backgroundchk_status in ('Yet to start','Completed') and c.id not in (select rccandidatename from main_users 
+                    where c.isactive = 1 and c.cand_status = 'Selected' and c.backgroundchk_status in ('Yet to start','Completed') and c.id not in (select rccandidatename from main_user 
                     where isactive = 1 and rccandidatename is not null)";
         $result = $db->query($query);
         $data = [];
@@ -544,7 +544,7 @@ class Default_Model_Candidatedetails extends Zend_Db_Table_Abstract
     {
     	$db = Zend_Db_Table::getDefaultAdapter();
     	$query = "select c.id,c.candidate_name,c.emailid from main_candidatedetails c
-                    where c.isactive = 1 and c.cand_status = 'Selected' and c.backgroundchk_status in ('Yet to start','Completed') and c.id not in (select rccandidatename from main_users
+                    where c.isactive = 1 and c.cand_status = 'Selected' and c.backgroundchk_status in ('Yet to start','Completed') and c.id not in (select rccandidatename from main_user 
                     where isactive = 1 and rccandidatename is not null)";
 
     	$result = $db->query($query);

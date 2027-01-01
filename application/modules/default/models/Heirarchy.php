@@ -61,8 +61,8 @@ class Default_Model_Heirarchy extends Zend_Db_Table_Abstract
 		$ert = "SELECT e.id,e.profileimg,
 							   concat(e.userfullname,GROUP_CONCAT(p.name)) as name
 							   FROM main_employee e
-        left JOIN main_users u ON u.empid = e.id
-        left JOIN main_userrole ur ON ur.user_id = u.id
+        left JOIN main_user u ON u.employee_id = e.id
+        left JOIN map_user_role ur ON ur.user_id = u.id
         left JOIN main_role r ON r.id = ur.role_id
         left JOIN main_title t ON e.title_id = t.id
         left join main_empposition ep on ep.employee_id=e.id
@@ -90,8 +90,8 @@ class Default_Model_Heirarchy extends Zend_Db_Table_Abstract
 		$empData = $db->query("SELECT e.id,e.profileimg,
 		concat(e.userfullname,GROUP_CONCAT(p.name)) as name
 		FROM main_employee e
-				left JOIN main_users u ON u.empid = e.id
-				left JOIN main_userrole ur ON ur.user_id = u.id
+				left JOIN main_user u ON u.employee_id = e.id
+				left JOIN map_user_role ur ON ur.user_id = u.id
 				left JOIN main_role r ON r.id = ur.role_id
 				left JOIN main_title t ON e.title_id = t.id
 				left join main_empposition ep on ep.employee_id=e.id

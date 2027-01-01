@@ -63,7 +63,7 @@ class Default_Form_Myteamemployee extends Zend_Form
                 
 				$employeeId->addValidator('NotEmpty', false, array('messages' => 'Identity codes are not configured yet.'));
 				$employeeId->addValidator(new Zend_Validate_Db_NoRecordExists(
-                                                                array('table' => 'main_users',
+                                                                array('table' => 'main_user',
                                                                 'field' => 'employeeId',
                                                                 'exclude'=>'id!="'.Zend_Controller_Front::getInstance()->getRequest()->getParam('user_id',0).'" ',
                                                                 )));
@@ -153,7 +153,7 @@ class Default_Form_Myteamemployee extends Zend_Form
         		$emailaddress->setLabel("Email");
                 $emailaddress->setAttrib("class", "formDataElement");              
                 $emailaddress->addValidator(new Zend_Validate_Db_NoRecordExists(
-                                                                ['table' => 'main_users',
+                                                                ['table' => 'main_user',
                                                                 'field' => 'emailaddress',
                                                                 'exclude'=>'id!="'.Zend_Controller_Front::getInstance()->getRequest()->getParam('user_id',0).'" ',                                                                        					        						
                                                                 ]));
@@ -184,7 +184,7 @@ class Default_Form_Myteamemployee extends Zend_Form
 		$reportingmanager->setRequired(true);
         $reportingmanager->addValidator('NotEmpty', false, ['messages' => 'Please select reporting manager.']);
         $reportingmanager->addValidator(new Zend_Validate_Db_RecordExists(
-										['table' => 'main_users',
+										['table' => 'main_user',
                                         		'field' => 'id',
                                                 'exclude'=>'isactive = 1',
 										]));

@@ -121,11 +121,11 @@ class Expenses_Model_Employeeadvances extends Zend_Db_Table_Abstract
 		  $this->select()
 		->setIntegrityCheck(false)
 		->from(['c' => 'expense_advacne_summary'],['total'=>'c.total','employee_id'=>'c.employee_id','utilized'=>'c.utilized','returned'=>'c.returned','utilized'=>new Zend_Db_Expr('case when c.total=c.utilized  then "Yes" when c.utilized=0 OR c.utilized is null  then "No" when c.total>c.utilized AND c.utilized!=0 then "partial" end')])
-	    ->joinInner(['u'=>'main_users'], "u.id = c.employee_id and
+	    ->joinInner(['u'=>'main_user'], "u.id = c.employee_id and
 	   u.isactive = 1") 
 	    ->joinInner(['mes'=>'employees_summary'], "mes.id = u.id and
 	   mes.isactive = 1 ")
-	   ->joinInner(['e'=>'main_employee'],'e.id = u.empid',['userfullname'=>'e.userfullname']) 
+	   ->joinInner(['e'=>'main_employee'],'e.id = u.employee_id',['userfullname'=>'e.userfullname']) 
 	   ->where($where)
 		->order("$by $sort")
 		->limitPage($pageNo, $perPage); 
@@ -182,8 +182,8 @@ class Expenses_Model_Employeeadvances extends Zend_Db_Table_Abstract
 	    ->joinLeft(['tp'=>'tm_projects'], "tp.id = adv.project_id and
 	    adv.project_id IS NOT NULL",['project_name'=>'tp.project_name'])
 		->joinInner(['c'=>'main_currency'], "c.id = adv.currency_id",['currencycode'=>'c.currencycode'])
-		->joinInner(['mc'=>'main_users'], "mc.id = adv.createdby",['userfullname'=>'mc.userfullname'])
-		->joinInner(['mcu'=>'main_users'], "mcu.id = adv.to_id",['to_name'=>'mcu.userfullname'])
+		->joinInner(['mc'=>'main_user'], "mc.id = adv.createdby",['userfullname'=>'mc.userfullname'])
+		->joinInner(['mcu'=>'main_user'], "mcu.id = adv.to_id",['to_name'=>'mcu.userfullname'])
 		->where($where.' and adv.isactive = 1 and adv.type="advance" and adv.to_id = '.$id); 
 		return $this->fetchAll($employeeadvance)->toArray();
 		
@@ -206,7 +206,7 @@ class Expenses_Model_Employeeadvances extends Zend_Db_Table_Abstract
 		$employeereturnadvance = $this->select()
 		->setIntegrityCheck(false)
 		->from(['ep' => 'expense_advance'])
-		->joinInner(['mc'=>'main_users'], "ep.to_id = mc.id",['userfullname'=>'mc.userfullname'])
+		->joinInner(['mc'=>'main_user'], "ep.to_id = mc.id",['userfullname'=>'mc.userfullname'])
 		->where($where);
 		return $this->fetchAll($employeereturnadvance)->toArray();
 	}

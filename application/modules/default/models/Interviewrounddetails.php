@@ -45,7 +45,7 @@ class Default_Model_Interviewrounddetails extends Zend_Db_Table_Abstract
         $irData = $this->select()
                         ->setIntegrityCheck(false)
                         ->from(['ir'=>$this->_name],['ir.*','interview_date' =>"date_format(interview_date,'".DATEFORMAT_MYSQL."')"])                        
-                        ->joinInner(['u'=>'main_users'], "u.id = ir.interviewer_id and u.isactive = 1",['userfullname'=>'u.userfullname'])
+                        ->joinInner(['u'=>'main_user'], "u.id = ir.interviewer_id and u.isactive = 1",['userfullname'=>'u.userfullname'])
                         ->where($where)
                         ->order("$by $sort") 
                         ->limitPage($pageNo, $perPage);        
@@ -122,7 +122,7 @@ class Default_Model_Interviewrounddetails extends Zend_Db_Table_Abstract
     {
         $data = [];
         $db = Zend_Db_Table::getDefaultAdapter();
-        $query = "select ir.*,u.userfullname from main_interviewrounddetails ir,main_users u 
+        $query = "select ir.*,u.userfullname from main_interviewrounddetails ir,main_user u 
                   where ir.candidate_id = ".$cand_id." and ir.isactive = 1 
                   and u.id = ir.interviewer_id and u.isactive = 1 order by ir.interview_round_number";
         $result = $db->query($query);

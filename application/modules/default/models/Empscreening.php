@@ -276,7 +276,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 								DATE_FORMAT(wd.emp_todate,'".DATEFORMAT_MYSQL."') as todate,
 								e.emp_location as location, ct.city as ccity,st.state as cstate,cn.country as ccountry 
 								FROM main_employee e
-								LEFT JOIN main_users mu on e.reporting_manager=mu.id
+								LEFT JOIN main_user mu on e.reporting_manager=mu.id
 								LEFT JOIN main_empworkdetails wd on e.id=wd.emp_id
 								LEFT JOIN main_cities ct on e.city=ct.id
 								LEFT JOIN main_states st on e.state=st.id
@@ -297,7 +297,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 			$where .= " AND FIND_IN_SET('$agencyArr[$i]',a.bg_checktype) ";
 		}		
 		$agencyData = $db->query("select a.id,a.agencyname from main_bgagencylist a
-									INNER JOIN main_users u on u.id = a.user_id
+									INNER JOIN main_user u on u.id = a.user_id
 									where ".$where." ORDER BY a.agencyname ASC");//LIMIT ".$page.", ".$limit
 		$agencyResult = $agencyData->fetchAll();
 		return $agencyResult;
@@ -357,8 +357,8 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
 		if($empFlag == 1) { 
-			$tableName = 'main_users';  $columnName='userfullname';
-			$leftjoinData = 'LEFT JOIN main_users mu ON mu.id = tb.reporting_manager ';
+			$tableName = 'main_user';  $columnName='userfullname';
+			$leftjoinData = 'LEFT JOIN main_user mu ON mu.id = tb.reporting_manager ';
 			$leftjoinColumns = ', mu.userfullname as reporting_manager,mu.emailaddress as rmanager_email ';
 		} else { 
 			$tableName = 'main_candidatedetails'; $columnName='candidate_name'; 
@@ -371,12 +371,12 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 			$query = $db->query("select bg.explanation, mu.userfullname as reporting_manager,mu.emailaddress as rmanager_email ,
 				bg.id,bg.process_status, bg.bgcheck_status,bg.specimen_id as specimentId,bg.flag as flag, ct.type,
 				ag.agencyname,tb.userfullname as username, tb.employeeId employee_id, tb.emailaddress email_id, j.jobtitlename designation FROM main_bgcheckdetails bg 
-				LEFT JOIN main_users tb ON tb.id = bg.specimen_id 
+				LEFT JOIN main_user tb ON tb.id = bg.specimen_id 
 				INNER JOIN main_bgchecktype ct ON ct.id = bg.bgcheck_type 
 				INNER JOIN main_bgagencylist ag ON ag.id = bg.bgagency_id 
 				LEFT JOIN main_employee me on tb.id = me.id
 				LEFT JOIN main_jobtitles j ON j.id = me.jobtitle_id
-				LEFT JOIN main_users mu ON mu.id =me.reporting_manager 
+				LEFT JOIN main_user mu ON mu.id =me.reporting_manager 
 				WHERE bg.isactive = 1 AND bg.specimen_id =".$specimenId." AND bg.flag=1 AND bg.explanation IS NULL;");
 			}
 			else {
@@ -444,11 +444,11 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 								if(u.isactive = 1,'Active',if(u.isactive = 2,'Resigned',if(u.isactive = 3,'Left',if(u.isactive = 4,'Suspended',if(u.isactive = 5,'Deleted','Inactive'))))) as ustatus,
 								u.emailaddress as email,u.contactnumber,me.businessunit_id as businessid,
 								mus.emailaddress as rmanager_email,mus.userfullname as reporting_manager,r.".ROLE_ARRAY['colgroupid']."
-								FROM main_users u
+								FROM main_user u
 								LEFT JOIN ".ROLE_ARRAY['tablename']." on r.".ROLE_ARRAY['colid']." = u.emprole
 								LEFT JOIN main_employee me on me.id=u.id
 								LEFT JOIN main_jobtitles j ON j.id = me.jobtitle_id
-								LEFT JOIN main_users mus on me.reporting_manager=mus.id
+								LEFT JOIN main_user mus on me.reporting_manager=mus.id
 								where u.id=".$id.";");	
 			$data = $Data->fetchAll();
 		}
@@ -472,7 +472,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 		else if($con=='emp' || $con == 1){ 
 			$Data = $db->query("select ec.perm_streetaddress as location,ec.perm_pincode as pincode,
 								ct.city_name as ccity,st.state_name as cstate,cn.country_name as ccountry
-								FROM main_users u
+								FROM main_user u
 								LEFT JOIN main_empcommunicationdetails ec on ec.user_id=u.id
 								LEFT JOIN tbl_cities ct on ec.perm_city=ct.id
 								LEFT JOIN tbl_states st on ec.perm_state=st.id
@@ -501,7 +501,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 			$Data = $db->query("select u.id,wd.comp_name as companyname,
 								wd.comp_website as companywebsite, wd.designation as designation,DATE_FORMAT(wd.from_date,'".DATEFORMAT_MYSQL."') as fromdate,
 								DATE_FORMAT(wd.to_date,'".DATEFORMAT_MYSQL."') as todate
-								FROM main_users u
+								FROM main_user u
 								LEFT JOIN main_empexperiancedetails wd on u.id=wd.user_id
 								where u.id=".$id." AND wd.isactive = 1;");	
 			$data = $Data->fetchAll();
@@ -525,7 +525,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 		if($inactiveCount == $allCount)	{
 			if($flag == 1)
 			{				
-				$Data = $db->query("UPDATE main_users
+				$Data = $db->query("UPDATE main_user 
 						SET backgroundchk_status = 'Yet to start' WHERE id=".$userid.";");						
 			}else{
 			$Data = $db->query("UPDATE main_candidatedetails
@@ -541,7 +541,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 		$db = Zend_Db_Table::getDefaultAdapter();
 		if($flag == 1)
 			{				
-				$Data = $db->query("UPDATE main_users
+				$Data = $db->query("UPDATE main_user 
 						SET backgroundchk_status = 'Yet to start' WHERE id=".$userid.";");						
 			}else{
 			$Data = $db->query("UPDATE main_candidatedetails
@@ -572,7 +572,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 	public function getempscreeningstatusArray()
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$Data = $db->query('select if(isactive = 1, "active",if(isactive = 2 , "resigned",if (isactive = 3,"left",if(isactive = 4,"suspended",if(isactive = 5,"deleted","Inactive"))))) as isactive from main_users where backgroundchk_status <> "Not Applicable" AND backgroundchk_status <> "Yet to start";');	
+		$Data = $db->query('select if(isactive = 1, "active",if(isactive = 2 , "resigned",if (isactive = 3,"left",if(isactive = 4,"suspended",if(isactive = 5,"deleted","Inactive"))))) as isactive from main_user where backgroundchk_status <> "Not Applicable" AND backgroundchk_status <> "Yet to start";');	
 		return $data = $Data->fetchAll();
 	}
 	
@@ -583,7 +583,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 		{
 			if($flag == 1)
 			{
-				$Data1 = $db->query("UPDATE main_users
+				$Data1 = $db->query("UPDATE main_user 
 						SET backgroundchk_status = 'On hold' WHERE id=".$specimenid.";");	
 			}else{
 				$Data1 = $db->query("UPDATE main_candidatedetails
@@ -596,7 +596,7 @@ class Default_Model_Empscreening extends Zend_Db_Table_Abstract
 		{
 			if($flag == 1)
 			{
-				$Data1 = $db->query("UPDATE main_users
+				$Data1 = $db->query("UPDATE main_user 
 						SET backgroundchk_status = 'Completed' WHERE id=".$specimenid.";");		
 			}else{
 				$Data1 = $db->query("UPDATE main_candidatedetails

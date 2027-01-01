@@ -147,10 +147,10 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
                 'department_name' => new Zend_Db_Expr("COALESCE(tm.name, sec.name, dept.name, divn.name, bu.name, comp.name, '')"),
                 'org_unit_name'   => new Zend_Db_Expr("COALESCE(tm.name, sec.name, dept.name, divn.name, bu.name, comp.name, '')"),
             ])
-            ->joinLeft(['u' => 'main_users'], 'e.id = u.empid', [
+            ->joinLeft(['u' => 'main_user'], 'e.id = u.employee_id', [
                 'user_id' => 'u.id',
             ])
-            ->joinLeft(['ur' => 'main_userrole'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
+            ->joinLeft(['ur' => 'map_user_role'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
             ->joinLeft(['r' => 'main_role'], 'ur.role_id = r.id', [
                 'role'         => new Zend_Db_Expr("COALESCE(GROUP_CONCAT(DISTINCT r.name SEPARATOR ', '), '')"),
                 'emprole_name' => new Zend_Db_Expr("COALESCE(GROUP_CONCAT(DISTINCT r.name SEPARATOR ', '), '')"),
@@ -226,8 +226,8 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
         }
 
         if ($unitType === 'Role') {
-            $select->joinInner(['u' => 'main_users'], 'e.id = u.empid', [])
-                ->joinInner(['ur' => 'main_userrole'], 'u.id = ur.user_id', [])
+            $select->joinInner(['u' => 'main_user'], 'e.id = u.employee_id', [])
+                ->joinInner(['ur' => 'map_user_role'], 'u.id = ur.user_id', [])
                 ->where('ur.role_id = ?', (int)$unitId)
                 ->where("ur.isactive IN ('Y', '1')")
                 ->where('ur.datefrom <= CURDATE()')
@@ -1211,8 +1211,8 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
             ->joinLeft(['bu' => 'main_businessunit'], 'p.businessunit_id = bu.id', [])
             ->joinLeft(['dept' => 'main_department'], 'p.department_id = dept.id', [])
             ->joinLeft(['mgr' => $this->_name], 'e.reporting_manager_id = mgr.id', ['reporting_manager_name' => 'mgr.userfullname'])
-            ->joinLeft(['u' => 'main_users'], 'e.id = u.empid', ['user_id' => 'u.id'])
-            ->joinLeft(['ur' => 'main_userrole'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
+            ->joinLeft(['u' => 'main_user'], 'e.id = u.employee_id', ['user_id' => 'u.id'])
+            ->joinLeft(['ur' => 'map_user_role'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
             ->joinLeft(['r' => 'main_role'], 'ur.role_id = r.id', [
                 'emprole' => new Zend_Db_Expr('MAX(r.id)'),
                 'role'    => new Zend_Db_Expr("GROUP_CONCAT(DISTINCT r.name SEPARATOR ', ')"),
@@ -1309,7 +1309,7 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
                 'emp_status_id'     => 'e.employment_type_id',
                 'user_id'           => 'u.id',
             ])
-            ->joinLeft(['u' => 'main_users'], 'e.id = u.empid', [])
+            ->joinLeft(['u' => 'main_user'], 'e.id = u.employee_id', [])
             ->joinLeft(['p' => 'main_position'], 'e.current_position_id = p.id', [
                 'businessunit_id' => 'p.businessunit_id',
                 'department_id'   => 'p.department_id',
@@ -1380,8 +1380,8 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
         $db = $this->getAdapter();
         $select = $db->select()
             ->from(['e' => $this->_name], ['id' => 'e.id', 'user_id' => 'u.id', 'userfullname' => 'e.userfullname', 'emailaddress' => 'e.primary_work_email'])
-            ->joinInner(['u' => 'main_users'], 'e.id = u.empid', [])
-            ->joinInner(['ur' => 'main_userrole'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
+            ->joinInner(['u' => 'main_user'], 'e.id = u.employee_id', [])
+            ->joinInner(['ur' => 'map_user_role'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
             ->joinInner(['r' => 'main_role'], "ur.role_id = r.id AND r.isactive = 'Y'", [])
             ->where('r.group_id = ?', MANAGEMENT_GROUP)
             ->where('e.isactive = 1')
@@ -1398,8 +1398,8 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
         $db = $this->getAdapter();
         $select = $db->select()
             ->from(['e' => $this->_name], ['id' => 'e.id', 'user_id' => 'u.id', 'userfullname' => 'e.userfullname'])
-            ->joinInner(['u' => 'main_users'], 'e.id = u.empid', [])
-            ->joinInner(['ur' => 'main_userrole'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
+            ->joinInner(['u' => 'main_user'], 'e.id = u.employee_id', [])
+            ->joinInner(['ur' => 'map_user_role'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
             ->joinInner(['r' => 'main_role'], "ur.role_id = r.id AND r.isactive = 'Y'", [])
             ->where('r.group_id = ?', HR_GROUP)
             ->where('e.isactive = 1')
@@ -1416,8 +1416,8 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
         $db = $this->getAdapter();
         $select = $db->select()
             ->from(['e' => $this->_name], ['userfullname' => 'e.userfullname', 'user_id' => 'u.id', 'emprole' => 'ur.role_id'])
-            ->joinInner(['u' => 'main_users'], 'e.id = u.empid', [])
-            ->joinInner(['ur' => 'main_userrole'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
+            ->joinInner(['u' => 'main_user'], 'e.id = u.employee_id', [])
+            ->joinInner(['ur' => 'map_user_role'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
             ->joinInner(['r' => 'main_role'], "ur.role_id = r.id AND r.isactive = 'Y'", [])
             ->joinLeft(['p' => 'main_position'], 'e.current_position_id = p.id', [])
             ->where('e.isactive = 1')
@@ -1447,8 +1447,8 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
                 'id'           => 'e.id',
                 'emprole'      => 'ur.role_id',
             ])
-            ->joinInner(['u' => 'main_users'], 'e.id = u.empid', [])
-            ->joinInner(['ur' => 'main_userrole'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
+            ->joinInner(['u' => 'main_user'], 'e.id = u.employee_id', [])
+            ->joinInner(['ur' => 'map_user_role'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
             ->joinInner(['r' => 'main_role'], "ur.role_id = r.id AND r.isactive = 'Y'", [])
             ->joinInner(['priv' => 'main_privileges'], 'ur.role_id = priv.role AND priv.isactive = 1 AND priv.object = ' . (int)SERVICEDESK, [])
             ->joinLeft(['p' => 'main_position'], 'e.current_position_id = p.id', [])
@@ -1480,7 +1480,7 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
                 $db = $this->getAdapter();
                 $select = $db->select()
                     ->from(['e' => $this->_name], ['user_id' => 'u.id', 'userfullname' => 'e.userfullname'])
-                    ->joinInner(['u' => 'main_users'], 'e.id = u.empid', [])
+                    ->joinInner(['u' => 'main_user'], 'e.id = u.employee_id', [])
                     ->where('u.id IN (?)', $ids);
                 foreach ($db->fetchAll($select) as $row) {
                     $emparr[$row['user_id']] = $row['userfullname'];
@@ -1498,8 +1498,8 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
         $db = $this->getAdapter();
         $select = $db->select()
             ->from(['e' => $this->_name], ['userfullname' => 'e.userfullname', 'user_id' => 'u.id', 'emprole' => 'ur.role_id'])
-            ->joinInner(['u' => 'main_users'], 'e.id = u.empid', [])
-            ->joinLeft(['ur' => 'main_userrole'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
+            ->joinInner(['u' => 'main_user'], 'e.id = u.employee_id', [])
+            ->joinLeft(['ur' => 'map_user_role'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
             ->where('u.id = ?', (int)$userid)
             ->limit(1);
 
@@ -1523,8 +1523,8 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
                 'position_name' => new Zend_Db_Expr('COALESCE(p.name, jt.name)'),
                 'emprole_name'  => new Zend_Db_Expr("GROUP_CONCAT(DISTINCT r.name SEPARATOR ', ')"),
             ])
-            ->joinLeft(['u' => 'main_users'], 'e.id = u.empid', [])
-            ->joinLeft(['ur' => 'main_userrole'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
+            ->joinLeft(['u' => 'main_user'], 'e.id = u.employee_id', [])
+            ->joinLeft(['ur' => 'map_user_role'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
             ->joinLeft(['r' => 'main_role'], 'ur.role_id = r.id', [])
             ->joinLeft(['t' => 'main_title'], 'e.title_id = t.id', [])
             ->joinLeft(['p' => 'main_position'], 'e.current_position_id = p.id', [])
@@ -1580,7 +1580,7 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
                 'profileimg'   => 'e.profileimg',
                 'employeeId'   => 'e.code',
             ])
-            ->joinLeft(['u' => 'main_users'], 'e.id = u.empid', [])
+            ->joinLeft(['u' => 'main_user'], 'e.id = u.employee_id', [])
             ->where('e.reporting_manager_id = ?', $mgrEmpId)
             ->where('(e.userfullname LIKE ? OR e.primary_work_email LIKE ? OR e.code LIKE ?)', $term)
             ->order('e.userfullname ASC')
@@ -1621,8 +1621,8 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
             ->joinLeft(['bu' => 'main_businessunit'], 'p.businessunit_id = bu.id', [])
             ->joinLeft(['dept' => 'main_department'], 'p.department_id = dept.id', [])
             ->joinLeft(['mgr' => $this->_name], 'e.reporting_manager_id = mgr.id', [])
-            ->joinLeft(['u' => 'main_users'], 'e.id = u.empid', [])
-            ->joinLeft(['ur' => 'main_userrole'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
+            ->joinLeft(['u' => 'main_user'], 'e.id = u.employee_id', [])
+            ->joinLeft(['ur' => 'map_user_role'], "u.id = ur.user_id AND ur.isactive IN ('Y', '1')", [])
             ->joinLeft(['r' => 'main_role'], 'ur.role_id = r.id', [])
             ->where('e.isactive != 5')
             ->group('e.id');
@@ -1671,10 +1671,10 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
     {
         $db = $this->getAdapter();
         $select = $db->select()
-            ->from(['ur' => 'main_userrole'], [])
+            ->from(['ur' => 'map_user_role'], [])
             ->joinInner(['r' => 'main_role'], 'ur.role_id = r.id', ['rolename_p' => 'r.name', 'emprole_name' => 'r.name'])
-            ->joinInner(['u' => 'main_users'], 'ur.user_id = u.id', ['user_id' => 'u.id'])
-            ->joinLeft(['e' => $this->_name], 'u.empid = e.id', [
+            ->joinInner(['u' => 'main_user'], 'ur.user_id = u.id', ['user_id' => 'u.id'])
+            ->joinLeft(['e' => $this->_name], 'u.employee_id = e.id', [
                 'userfullname' => new Zend_Db_Expr("COALESCE(e.userfullname, u.username)"),
                 'employeeId'   => new Zend_Db_Expr("COALESCE(e.code, u.code)"),
                 'emailaddress' => new Zend_Db_Expr("COALESCE(e.primary_work_email, u.emailaddress)"),
@@ -1744,7 +1744,7 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
                 'modifieddate' => gmdate('Y-m-d H:i:s'),
             ], ['id = ?' => (int)$oldRM]);
 
-            $db->update('main_users', [
+            $db->update('main_user', [
                 'isactive'     => $newActive,
                 'emptemplock'  => ($newActive === 1) ? 0 : 1,
                 'modifiedby'   => $loginUserId,
@@ -1785,7 +1785,7 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
     public function getempidformuserid($id)
     {
         $db = $this->getAdapter();
-        $select = $db->select()->from('main_users', ['empid'])->where('id = ?', (int)$id);
+        $select = $db->select()->from('main_user', ['empid'])->where('id = ?', (int)$id);
         $row = $db->fetchRow($select);
         return $row ?: [];
     }
@@ -1817,7 +1817,7 @@ class Default_Model_Employee extends Zend_Db_Table_Abstract
                 'ax' => new Zend_Db_Expr("CASE WHEN ra.accesslevel='ALL' THEN 1 WHEN ra.accesslevel='GROUP' THEN 2 WHEN ra.accesslevel='CHAIN' THEN 3 WHEN ra.accesslevel='LINE' THEN 4 WHEN ra.accesslevel='INDIVIDUAL' THEN 5 ELSE 6 END"),
             ])
             ->joinLeft(['rd' => 'main_emprecordacessdetail'], 'ra.emprecordaccess_id = rd.emprecordaccess_id', ['rd.*'])
-            ->joinLeft(['mu' => 'main_users'], 'ra.user_id = mu.id', ['loginempid' => 'mu.empid'])
+            ->joinLeft(['mu' => 'main_user'], 'ra.user_id = mu.id', ['loginempid' => 'mu.employee_id'])
             ->where('ra.user_id = ?', (int)$loginid)
             ->where("(rd.isactive = 'Y' OR ra.isactive = 'Y')")
             ->order(['ax ASC', 'ra.readwrite DESC']);

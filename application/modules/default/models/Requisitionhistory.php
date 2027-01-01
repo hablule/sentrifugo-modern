@@ -58,7 +58,7 @@ class Default_Model_Requisitionhistory extends Zend_Db_Table_Abstract
 	    $history = $this->select()
 					->setIntegrityCheck(false)
 					->from(['e' => 'main_requisition_history'],['history'=>"concat(e.description,c.userfullname)",'hdate'=>"date(e.createddate)",'htime'=>"time(e.createddate)"])
-					->joinLeft(['c'=>'main_users'], 'c.id=e.createdby',['emp_profile_img'=>'c.profileimg','emp_name'=>'c.userfullname'])	
+					->joinLeft(['c'=>'main_user'], 'c.id=e.createdby',['emp_profile_img'=>'c.profileimg','emp_name'=>'c.userfullname'])	
 					->where($where)
 					->order($by);
 		

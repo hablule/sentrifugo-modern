@@ -14,7 +14,7 @@ class Default_Model_recordaccess extends Zend_Db_Table_Abstract{
         $bank = $this->select()
             ->setIntegrityCheck(false)
             ->from(['ra'=>'main_emprecordaccess'],['ra.emprecordaccess_id as id','ra.*','if(ra.isactive="Y","Yes","No") as isactive','if(ra.readwrite="Y","Yes","No") as readwrite'])
-            ->joinLeft(['u'=>'main_users'],'ra.user_id = id','u.username')
+            ->joinLeft(['u'=>'main_user'],'ra.user_id = id','u.username')
             ->order("$by $sort")
             ->limitPage($pageNo, $perPage);
        

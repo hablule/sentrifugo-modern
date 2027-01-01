@@ -86,7 +86,7 @@ class Default_AgencylistController extends Zend_Controller_Action
 	* @name indexAction
 	*
 	* This method is used to add an agency. 
-	* The details of that agency are stored in main_users and main_agencydetails table
+	* The details of that agency are stored in main_user and main_agencydetails table
 	*  @author Asma
 	*  @version 1.0
 	*/

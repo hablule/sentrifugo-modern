@@ -32,7 +32,7 @@ class Default_Model_Agencylist extends Zend_Db_Table_Abstract
 		$agencylistdata = $this->select()
     					   ->setIntegrityCheck(false)	
 						   ->from(['b' => 'main_bgagencylist'])
-						   ->joinInner(['u'=>'main_users'], "u.id = b.user_id and u.isactive = 1",['userid'=>'u.id','employeeId'=>'empId'])
+						   ->joinInner(['u'=>'main_user'], "u.id = b.user_id and u.isactive = 1",['userid'=>'u.id','employeeId'=>'empId'])
 							->where($where)
     					   ->order("$by $sort") 
     					   ->limitPage($pageNo, $perPage);
@@ -130,11 +130,11 @@ class Default_Model_Agencylist extends Zend_Db_Table_Abstract
 		if($id)
 		{
 			$agencyData = $db->query("SELECT b.*,b.isactive as isactive,u.employeeId from main_bgagencylist b
-									left join main_users u on b.user_id = u.id
+									left join main_user u on b.user_id = u.id
 									WHERE b.website_url = '".$website."' AND b.id <> ".$id);									
 		}else{
 			$agencyData = $db->query("SELECT b.*,b.isactive as isactive,u.employeeId from main_bgagencylist b
-									left join main_users u on b.user_id = u.id
+									left join main_user u on b.user_id = u.id
 									WHERE b.website_url = '".$website."'");
 		}
 		$result= $agencyData->fetch();
@@ -153,7 +153,7 @@ class Default_Model_Agencylist extends Zend_Db_Table_Abstract
 									p.modifiedby = ".$userid."
 									WHERE a.id=p.bg_agencyid
 									AND a.id=".$id);
-		$agencyData = $db->query("UPDATE main_users SET isactive = 0 WHERE id = (SELECT user_id FROM 				
+		$agencyData = $db->query("UPDATE main_user SET isactive = 0 WHERE id = (SELECT user_id FROM 				
 									main_bgagencylist where id = ".$id." AND isactive = 0);");
 		$pocIds = $db->query("select id from main_bgpocdetails where bg_agencyid = ".$id.";");
 		$result= $pocIds->fetchAll();
@@ -207,7 +207,7 @@ class Default_Model_Agencylist extends Zend_Db_Table_Abstract
 	public function getAgencyEmail($id)
 	{
 		$db = Zend_Db_Table::getDefaultAdapter();
-		$emailData = $db->query("select u.emailaddress,u.userfullname,u.emprole from  main_users u
+		$emailData = $db->query("select u.emailaddress,u.userfullname,u.emprole from main_user u
 						join main_bgagencylist b on u.id = b.user_id 
 						where b.id = ".$id);
 		$data = $emailData->fetch();

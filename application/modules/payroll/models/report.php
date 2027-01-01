@@ -135,7 +135,7 @@ class Payroll_Model_report extends Zend_Db_Table
    
         $emp = $this->select()
                      ->setIntegrityCheck(false)
-                     ->from('main_users',['id','userfullname'])
+                     ->from('main_user',['id','userfullname'])
                      ->where('isactive = 1 AND id = '.$empid);
                   
         return $this->fetchRow($emp)->toArray();

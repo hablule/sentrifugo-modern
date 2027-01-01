@@ -40,7 +40,7 @@ class Default_Model_Employees extends Zend_Db_Table_Abstract
 	    $result =  $this->select()
     				->setIntegrityCheck(false) 	
     				->from(['e'=>'main_employee'],['e.*'])
-					->joinInner(['u'=>'main_users'],'u.empid=e.id')
+					->joinInner(['u'=>'main_user'],'u.employee_id=e.id')
  	  				->where("u.isactive = 1 AND u.id =".$userid." ");
 		
     	return $this->fetchAll($result)->toArray();
@@ -94,7 +94,7 @@ class Default_Model_Employees extends Zend_Db_Table_Abstract
     					   ->setIntegrityCheck(false)	
                            ->from(['ep'=>'main_empposition'],['count'=>'count("ep.*")'])
 						   ->joinInner(['e' => 'main_employee'], "e.id = ep.reportto_id ", [])
-						   ->joinInner(['u' => 'main_users'], "u.empid = e.id ", [])
+						   ->joinInner(['u' => 'main_user'], "u.employee_id = e.id ", [])
 
                            ->where("ep.isactive = 'Y' AND u.id = $loginUserId");
 		return $this->fetchAll($select)->toArray();       		

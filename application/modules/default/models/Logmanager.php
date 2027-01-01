@@ -154,7 +154,7 @@ class Default_Model_Logmanager extends Zend_Db_Table_Abstract{
 	{
 		$users = "";
 		$userorderArray = [];
-		$qry = "select id from main_users where isactive = 1 order by userfullname {$order}";
+		$qry = "select id from main_user where isactive = 1 order by userfullname {$order}";
 		$db = Zend_Db_Table::getDefaultAdapter();
 		$sqlRes = $db->query($qry);
 		$users = $sqlRes->fetchAll();
@@ -179,7 +179,7 @@ class Default_Model_Logmanager extends Zend_Db_Table_Abstract{
 	{
 		$users = "";
 		$userorderArray = [];
-		$qry = "select id from main_users where isactive = 1 order by employeeId {$order}";
+		$qry = "select id from main_user where isactive = 1 order by employeeId {$order}";
 		$db = Zend_Db_Table::getDefaultAdapter();
 		$sqlRes = $db->query($qry);
 		$users = $sqlRes->fetchAll();
@@ -235,7 +235,7 @@ class Default_Model_Logmanager extends Zend_Db_Table_Abstract{
                    when u.userfullname like '_".$search_str."%' then 3 
                    when u.userfullname like '%".$search_str."%' then 1 
                   else 0 end emp 
-                  from main_users u where (u.userfullname like '%".$search_str."%') 
+                  from main_user u where (u.userfullname like '%".$search_str."%') 
                   order by emp desc
                   limit 0,10";
 		$result = $db->query($query);

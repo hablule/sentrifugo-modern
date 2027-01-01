@@ -54,8 +54,8 @@ class Default_Model_Disciplinaryincident extends Zend_Db_Table_Abstract
                             ->from(['i'=>'main_disciplinary_incident'],['i.*','employee_appeal'=>'if(i.employee_appeal = 1,"Yes","No")'
                                         ,'cao_verdict'=>'if(i.cao_verdict = 1,"Guilty","Not Guilty")',new Zend_Db_Expr("if(CURDATE()<=i.violation_expiry,'notexpired','expired') as dateexpired")
                                         ,'date_of_occurrence'=>'DATE_FORMAT(date_of_occurrence,"'.DATEFORMAT_MYSQL.'")'])
-                            ->joinLeft(['mu'=>'main_users'], 'mu.id=i.employee_id',['mu.empid','employeeemail'=>'e.emailaddress'])
-                            ->joinInner(['e'=>'main_employee'],'e.id = mu.empid',['employeename'=>'e.userfullname',])
+                            ->joinLeft(['mu'=>'main_user'], 'mu.id=i.employee_id',['mu.employee_id','employeeemail'=>'e.emailaddress'])
+                            ->joinInner(['e'=>'main_employee'],'e.id = mu.employee_id',['employeename'=>'e.userfullname',])
                             ->joinLeft(['bu'=>'main_sbunit'], 'bu.sbunit_id=i.employee_bu_id',['bu.name as unitname'])
                             ->joinLeft(['d'=>'main_department'], 'd.department_id=i.employee_dept_id',['d.name as deptname'])
                             ->joinLeft(['v'=>'main_disciplinary_violation_types'], 'v.id=i.violation_id',['v.violationname'])

@@ -139,7 +139,7 @@ class Default_Model_Holidaygroups extends Zend_Db_Table_Abstract
 		$db = Zend_Db_Table::getDefaultAdapter();
 		$query = "select e.user_id,u.userfullname,h.name from main_employee e 
 		          left join main_holidaycategory h on h.holidaycategory_id=e.holiday_group
-				  left join main_users u on u.id=e.user_id 
+				  left join main_user u on u.id=e.user_id 
 				  where e.isactive=1 and u.userstatus = 'old' 
 				  and u.emptemplock = 0 and e.isactive=1 and e.holiday_group = ".$groupid." 
 				  group by e.user_id  LIMIT ".$limitpage.", ".$perPage;

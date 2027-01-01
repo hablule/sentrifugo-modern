@@ -113,7 +113,7 @@ class Default_Model_Activitylog extends Zend_Db_Table_Abstract
 			{
 				try
 				{
-					$qry = "select u.id,u.userfullname,u.employeeId,u.profileimg from main_users u  where u.id IN (".$resultstring.") and u.isactive = 1";
+					$qry = "select u.id,u.userfullname,u.employeeId,u.profileimg from main_user u  where u.id IN (".$resultstring.") and u.isactive = 1";
 					$db = Zend_Db_Table::getDefaultAdapter();
 					$sqlRes = $db->query($qry);
 					$userRes = $sqlRes->fetchAll();
@@ -395,7 +395,7 @@ class Default_Model_Activitylog extends Zend_Db_Table_Abstract
 			->setIntegrityCheck(false)
 			->from(['r'=>$this->_name],['r.*',])
 			->joinInner(['m'=>'main_menu'], "m.id = r.menuId and m.isactive = 1",['menuName'=>'m.menuName','menuUrl'=>'if(m.url="/addperk","/perk",if(m.url="/adddeductive","deductive",m.url))'])
-			->joinInner(['u'=>'main_users'], "u.id = r.last_modifiedby and u.isactive = 1",['userfullname'=>'u.username','employeeId'=>'u.empid'])
+			->joinInner(['u'=>'main_user'], "u.id = r.last_modifiedby and u.isactive = 1",['userfullname'=>'u.username','employeeId'=>'u.employee_id'])
 			->where($where)			
 			->order(new Zend_Db_Expr($str))
 			->limitPage($pageNo, $perPage);		
@@ -404,7 +404,7 @@ class Default_Model_Activitylog extends Zend_Db_Table_Abstract
 		->setIntegrityCheck(false)
 		->from(['r'=>$this->_name],['r.*',])
 		->joinInner(['m'=>'main_menu'], "m.id = r.menuId and m.isactive = 1",['menuName'=>'m.menuName','menuUrl'=>'if(m.url="/addperk","/perk",if(m.url="/adddeductive","deductive",m.url))'])
-		->joinInner(['u'=>'main_users'], "u.id = r.last_modifiedby and u.isactive = 1",['userfullname'=>'u.username','employeeId'=>'u.empid'])
+		->joinInner(['u'=>'main_user'], "u.id = r.last_modifiedby and u.isactive = 1",['userfullname'=>'u.username','employeeId'=>'u.employee_id'])
 		->where($where)
 		->order("$by $sort")
 		->limitPage($pageNo, $perPage);

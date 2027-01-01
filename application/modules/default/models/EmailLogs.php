@@ -106,7 +106,7 @@ class Default_Model_EmailLogs extends Zend_Db_Table_Abstract
         $emp_str = implode(',', $emp_arr);
         
         $emp_query = "select id,userfullname,emailaddress 
-                      from main_users 
+                      from main_user 
                       where isactive = 1 and id in (".$emp_str.") and id > 1";
         $emp_result = $db->query($emp_query);
         while($data = $emp_result->fetch())
@@ -141,7 +141,7 @@ class Default_Model_EmailLogs extends Zend_Db_Table_Abstract
         $emp_str = implode(',', $emp_arr);
         
         $emp_query = "select id,userfullname,emailaddress, employeeId 
-                      from main_users 
+                      from main_user 
                       where isactive = 1 and id in (".$emp_str.") and id > 1";
         $emp_result = $db->query($emp_query);
         $emp_arr = [];
@@ -180,7 +180,7 @@ class Default_Model_EmailLogs extends Zend_Db_Table_Abstract
         $emp_str = implode(',', $emp_arr);
         
         $emp_query = "select id,userfullname,emailaddress,employeeId 
-                      from main_users 
+                      from main_user 
                       where isactive = 1 and id in (".$emp_str.") and id > 1";
         $emp_result = $db->query($emp_query);
         $emp_arr = [];

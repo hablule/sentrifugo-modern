@@ -14,7 +14,7 @@ class Timemanagement_Model_Users extends Zend_Db_Table_Abstract
 	/**
 	 * The default table name
 	 */
-	protected $_name = 'main_users';
+	protected $_name = 'main_user';
 
 
 	public function getUserTimemanagementRole($userId){
@@ -24,7 +24,7 @@ class Timemanagement_Model_Users extends Zend_Db_Table_Abstract
 			->from(['u'=>$this->_name], ['tm_role'=>new Zend_Db_Expr("(CASE WHEN g. ".GROUP_ARRAY['colname']." = 'Management' || g.".GROUP_ARRAY['colname']." = 'Manager'  THEN  'Manager'
  ELSE CASE WHEN u.id IN (SELECT reporting_manager FROM employees_summary) THEN 'Manager'
       ELSE 'Employee' END END)")])
-	  ->joinInner(['ur'=>'main_userrole'],"ur.user_id = u.id",[])
+	  ->joinInner(['ur'=>'map_user_role'],"ur.user_id = u.id",[])
 	  ->joinInner(['r'=>ROLE_ARRAY['tablename']],"r.".ROLE_ARRAY['colid']." = ur.role_id",[])
 	  ->joinInner(['g'=>GROUP_ARRAY['tablename']],"g.".GROUP_ARRAY['colid']." = r.".ROLE_ARRAY['colgroupid']."",[])
 			->where(" u.id = ".$userId." ");

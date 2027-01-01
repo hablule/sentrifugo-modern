@@ -42,7 +42,7 @@ class Default_Model_Bgpocdetails extends Zend_Db_Table_Abstract
 		$agencyData = $db->query("SELECT a.id as agencyid, a.agencyname, u.userfullname, u.emailaddress,p.id as pocid, 
 									a.*,p.* FROM main_bgagencylist a 
 									JOIN main_bgpocdetails p ON p.bg_agencyid = a.id
-									JOIN main_users u on u.id = a.user_id									
+									JOIN main_user u on u.id = a.user_id									
 									WHERE p.id=".$id." AND a.isactive = 1 AND p.isactive = 1;");									
 		$result= $agencyData->fetchAll();
 		return $result; 
@@ -116,9 +116,9 @@ class Default_Model_Bgpocdetails extends Zend_Db_Table_Abstract
 			$userquery = $db->query("SELECT user_id from main_bgagencylist where id = ".$agencyid);
 			$userData = $userquery->fetch();
 			$userid = $userData['user_id'];
-			$agencyData = $db->query("SELECT * from main_users where emailaddress='".$email."' and id <> ".$userid);
+			$agencyData = $db->query("SELECT * from main_user where emailaddress='".$email."' and id <> ".$userid);
 		}else{
-			$agencyData = $db->query("SELECT * from main_users where emailaddress='".$email."'");
+			$agencyData = $db->query("SELECT * from main_user where emailaddress='".$email."'");
 		}
 		$result= $agencyData->fetchAll();		
 		return $result; 

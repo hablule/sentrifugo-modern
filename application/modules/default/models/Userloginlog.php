@@ -160,7 +160,7 @@ class Default_Model_Userloginlog extends Zend_Db_Table_Abstract
 		->from(['r'=>$this->_name],['r.*',])
 		->joinLeft(['g'=>GROUP_ARRAY['tablename']], "g.".GROUP_ARRAY['colid']." = r.".ROLE_ARRAY['colgroupid']." and g.".GROUP_ARRAY['colisactive']." = 'Y'",['group_name'=>'g.'.GROUP_ARRAY['colname'].''])
 		->joinInner(['ro'=>ROLE_ARRAY['tablename']], "ro.".ROLE_ARRAY['colid']." = r.emprole and ro.".ROLE_ARRAY['colisactive']." = 'Y'",['rolename'=>'ro.'.ROLE_ARRAY['colname'].''])
-		->joinInner(['u'=>'main_users'], "u.id = r.userid and u.isactive = 1")
+		->joinInner(['u'=>'main_user'], "u.id = r.userid and u.isactive = 1")
 		->where($where)
 		->order("$by $sort")
 		->limitPage($pageNo, $perPage);
@@ -299,7 +299,7 @@ class Default_Model_Userloginlog extends Zend_Db_Table_Abstract
                    when u.userfullname like '_".$search_str."%' then 3 
                    when u.userfullname like '%".$search_str."%' then 1 
                   else 0 end emp 
-                  from main_users u where (u.userfullname like '%".$search_str."%') 
+                  from main_user u where (u.userfullname like '%".$search_str."%') 
                   order by emp desc
                   limit 0,10";
 		$result = $db->query($query);
@@ -325,7 +325,7 @@ class Default_Model_Userloginlog extends Zend_Db_Table_Abstract
                    when u.employeeId like '_".$search_str."%' then 3 
                    when u.employeeId like '%".$search_str."%' then 1 
                   else 0 end emp 
-                  from main_users u where (u.employeeId like '%".$search_str."%') 
+                  from main_user u where (u.employeeId like '%".$search_str."%') 
                   order by emp desc
                   limit 0,10";
 		$result = $db->query($query);
@@ -351,7 +351,7 @@ class Default_Model_Userloginlog extends Zend_Db_Table_Abstract
                    when u.empipaddress like '_".$search_str."%' then 3 
                    when u.empipaddress like '%".$search_str."%' then 1 
                   else 0 end emp 
-                  from main_users u where (u.empipaddress like '%".$search_str."%') 
+                  from main_user u where (u.empipaddress like '%".$search_str."%') 
                   order by emp desc
                   limit 0,10";
 		$result = $db->query($query);
@@ -377,7 +377,7 @@ class Default_Model_Userloginlog extends Zend_Db_Table_Abstract
                    when u.emailaddress like '_".$search_str."%' then 3 
                    when u.emailaddress like '%".$search_str."%' then 1 
                   else 0 end emp 
-                  from main_users u where (u.emailaddress like '%".$search_str."%') 
+                  from main_user u where (u.emailaddress like '%".$search_str."%') 
                   order by emp desc
                   limit 0,10";
 		$result = $db->query($query);

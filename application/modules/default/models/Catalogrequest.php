@@ -92,11 +92,11 @@ class Default_Model_Catalogrequest extends Zend_Db_Table_Abstract
         $select = $db->select()
             ->from(['cr' => $this->_name], ['*'])
             ->joinLeft(['req_emp' => 'main_employee'], 'cr.requested_by_employee_id = req_emp.id', [])
-            ->joinLeft(['req_usr' => 'main_users'], 'cr.createdby = req_usr.id', [
+            ->joinLeft(['req_usr' => 'main_user'], 'cr.createdby = req_usr.id', [
                 'requester_name' => new Zend_Db_Expr("COALESCE(req_emp.userfullname, req_usr.username, 'System')")
             ])
             ->joinLeft(['rev_emp' => 'main_employee'], 'cr.reviewed_by_employee_id = rev_emp.id', [])
-            ->joinLeft(['rev_usr' => 'main_users'], 'cr.modifiedby = rev_usr.id', [
+            ->joinLeft(['rev_usr' => 'main_user'], 'cr.modifiedby = rev_usr.id', [
                 'reviewer_name' => new Zend_Db_Expr("CASE WHEN cr.reviewed_date IS NOT NULL THEN COALESCE(rev_emp.userfullname, rev_usr.username, 'System') ELSE NULL END")
             ])
             ->where('cr.id = ?', (int)$id)
@@ -272,7 +272,7 @@ class Default_Model_Catalogrequest extends Zend_Db_Table_Abstract
                 'createddate'    => new Zend_Db_Expr("DATE_FORMAT(cr.createddate, '%Y-%m-%d %H:%i')")
             ])
             ->joinLeft(['req_emp' => 'main_employee'], 'cr.requested_by_employee_id = req_emp.id', [])
-            ->joinLeft(['req_usr' => 'main_users'], 'cr.createdby = req_usr.id', [
+            ->joinLeft(['req_usr' => 'main_user'], 'cr.createdby = req_usr.id', [
                 'requester_name' => new Zend_Db_Expr("COALESCE(req_emp.userfullname, req_usr.username, 'System')")
             ])
             ->where('cr.isactive != 5');

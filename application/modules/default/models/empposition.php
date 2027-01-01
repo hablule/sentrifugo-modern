@@ -134,7 +134,7 @@ class Default_Model_empposition extends Zend_Db_Table_Abstract{
 	// 					->setIntegrityCheck(false)
 	// 					->from(array('a' => 'main_digitalpresence'), array('digitaladdress' => 'a.digitaladdress', 'isactive' => 'a.isactive','a.description'))
 	// 					->joinInner(array('l' => 'main_digitalmedia'), "l.digitalmedia_id = a.digitalmedia_id ", array('dname' => 'l.name'))
-    //                     ->joinLeft(array('e' => 'main_users'), "a.employee_id=e.id", array('userfullname'=>'e.userfullname'))
+    //                     ->joinLeft(array('e' => 'main_user'), "a.employee_id=e.id", array('userfullname'=>'e.userfullname'))
     //                     ->joinLeft(array('comp' => 'main_company'), "a.company_id =comp.company_id", array('comp_id' => 'comp.company_id','comp_name'=>'comp.name'))
     //                     ->joinLeft(array('bu' => 'main_sbunit'), "bu.sbunit_id =a.sbunitid", array('sbunit_id' => 'bu.sbunit_id','sbunit_name'=>'bu.name'))
     //                     ->joinLeft(array('di' => 'main_division'), "di.division_id =a.division_id", array('division_id' => 'di.division_id','div_name'=>'di.name'))

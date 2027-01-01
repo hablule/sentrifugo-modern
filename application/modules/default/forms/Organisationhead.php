@@ -134,7 +134,7 @@ class Default_Form_Organisationhead extends Zend_Form
 		$emailaddress->setLabel("Email");
 		$emailaddress->setAttrib("class", "formDataElement");              
 		$emailaddress->addValidator(new Zend_Validate_Db_NoRecordExists(
-															['table' => 'main_users',
+															['table' => 'main_user',
 															'field' => 'emailaddress',
 															'exclude'=>'id!="'.Zend_Controller_Front::getInstance()->getRequest()->getParam('user_id',0).'" and isactive!=0'
 															]));

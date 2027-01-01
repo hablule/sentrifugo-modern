@@ -187,8 +187,8 @@ class Default_Model_Disciplinecase extends Zend_Db_Table_Abstract
                 'description',
                 'createddate' => new Zend_Db_Expr("DATE_FORMAT(l.createddate, '%b %d, %Y %H:%i')")
             ])
-            ->joinLeft(['u' => 'main_users'], 'l.action_emp_id = u.id', [])
-            ->joinLeft(['emp' => 'main_employee'], 'u.empid = emp.id', ['userfullname' => new Zend_Db_Expr("COALESCE(emp.userfullname, 'System')")])
+            ->joinLeft(['u' => 'main_user'], 'l.action_emp_id = u.id', [])
+            ->joinLeft(['emp' => 'main_employee'], 'u.employee_id = emp.id', ['userfullname' => new Zend_Db_Expr("COALESCE(emp.userfullname, 'System')")])
             ->where('l.case_id = ?', (int)$caseId)
             ->where('l.isactive = 1')
             ->order('l.createddate DESC'); // Newest first

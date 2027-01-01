@@ -47,7 +47,7 @@ class Default_Model_Processes extends Zend_Db_Table_Abstract
 						   ->joinInner(['a'=>'main_bgagencylist'],'b.bgagency_id = a.id',['agencyname'=>'a.agencyname'])
 						   ->joinInner(['p'=>'main_bgpocdetails'],'b.bgagency_pocid = p.id',['email'=>'p.email'])
 						   
-						   ->joinInner(['mu'=>'main_users'],'b.specimen_id = mu.id',['username'=>'mu.userfullname'])
+						   ->joinInner(['mu'=>'main_user'],'b.specimen_id = mu.id',['username'=>'mu.userfullname'])
 						   ->joinInner(['t'=>'main_bgchecktype'],'b.bgcheck_type = t.id',['type'=>'t.type'])
 						   ->where($where)
     					   ->order("$by $sort") 

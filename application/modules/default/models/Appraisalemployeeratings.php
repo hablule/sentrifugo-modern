@@ -317,7 +317,7 @@ class Default_Model_Appraisalemployeeratings extends Zend_Db_Table_Abstract
 	{
 		 $select = $this->select()
     					   ->setIntegrityCheck(false)	
-                           ->from(['u'=>'main_users'],['u.id','u.userfullname'])
+                           ->from(['u'=>'main_user'],['u.id','u.userfullname'])
                            ->where("u.isactive = 1 AND u.id in (".$user_ids.")");
 		                           
 		return $this->fetchAll($select)->toArray();       		

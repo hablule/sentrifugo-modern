@@ -525,12 +525,12 @@ class Default_Model_Paappraisal extends Zend_Db_Table_Abstract
                     case 'HR':
                         // Assigns the review task to all active HR personnel in the system
                         $hrSelect = $db->select()
-                            ->from(['u' => 'main_users'], ['empid'])
-                            ->joinInner(['ur' => 'main_userrole'], 'u.id = ur.user_id', [])
+                            ->from(['u' => 'main_user'], ['empid'])
+                            ->joinInner(['ur' => 'map_user_role'], 'u.id = ur.user_id', [])
                             ->joinInner(['r' => 'main_role'], 'ur.role_id = r.id', [])
                             ->where('r.group_id = ?', (int)$hrGroupId)
                             ->where('u.isactive = 1')
-                            ->where('u.empid IS NOT NULL');
+                            ->where('u.employee_id IS NOT NULL');
                         $hrIds = $db->fetchCol($hrSelect);
                         if (!empty($hrIds)) $evaluatorIds = array_merge($evaluatorIds, $hrIds);
                         break;

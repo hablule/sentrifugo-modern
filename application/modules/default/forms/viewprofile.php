@@ -90,7 +90,7 @@ class Default_Form_viewprofile extends Zend_Form
                            ]
         	]);
         $emailaddress->addValidator(new Zend_Validate_Db_NoRecordExists(
-                                                                ['table' => 'main_users',
+                                                                ['table' => 'main_user',
                                                                 'field' => 'emailaddress',
                                                                 'exclude'=>'id!="'.$loginUserId.'"',
 																]));

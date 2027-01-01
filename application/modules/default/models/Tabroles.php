@@ -402,8 +402,8 @@ class Default_Model_Tabroles extends Zend_Db_Table_Abstract
 		$db = Zend_Db_Table::getDefaultAdapter();
 		$query = "select u.id,u.userfullname,u.emailaddress,r." . ROLE_ARRAY['colname'] . "
                   from main_employee u 
-				  inner join  main_users ue on  ue.empid=u.id
-				  inner join  main_userrole ur on  ur.user_id=ue.id
+				  inner join main_user ue on  ue.empid=u.id
+				  inner join map_user_role ur on  ur.user_id=ue.id
 				  inner join " . ROLE_ARRAY['tablename'] . " r on r." . ROLE_ARRAY['colid'] . " = ur.role_id 
                   and r." . ROLE_ARRAY['colgroupid'] . " in (" . $group_ids . ") and r." . ROLE_ARRAY['colisactive'] . " = 'Y' 
                   inner join main_privileges p on p.group_id = r." . ROLE_ARRAY['colgroupid'] . " and p.role = r." . ROLE_ARRAY['colid'] . " 
@@ -412,8 +412,8 @@ class Default_Model_Tabroles extends Zend_Db_Table_Abstract
                   union 
                   select u.id,u.userfullname,u.emailaddress,r." . ROLE_ARRAY['colname'] . " 
                   from main_employee u 
-				  inner join  main_users ue on  ue.empid=u.id
-				  inner join  main_userrole ur on  ur.user_id=ue.id
+				  inner join main_user ue on  ue.empid=u.id
+				  inner join map_user_role ur on  ur.user_id=ue.id
 				  inner join " . ROLE_ARRAY['tablename'] . " r on r." . ROLE_ARRAY['colid'] . " = ur.role_id and r." . ROLE_ARRAY['colisactive'] . " = 'Y' 
                   and ur.role_id = " . SUPERADMINROLE . " 
                   where u.isactive = 1  ";
@@ -496,7 +496,7 @@ class Default_Model_Tabroles extends Zend_Db_Table_Abstract
 		$db = Zend_Db_Table::getDefaultAdapter();
 		$query = "select r." . ROLE_ARRAY['colgroupid'] . ",r." . ROLE_ARRAY['colid'] . " role_id,g." . GROUP_ARRAY['colname'] . " AS group_name ,r.name as rolename,count(u.user_id) user_cnt 
                   from " . ROLE_ARRAY['tablename'] . " r 
-                  left join main_userrole u on u.role_id = r." . ROLE_ARRAY['colid'] . " and u.isactive ='Y' 
+                  left join map_user_role u on u.role_id = r." . ROLE_ARRAY['colid'] . " and u.isactive ='Y' 
                   inner join " . GROUP_ARRAY['tablename'] . " g on g." . GROUP_ARRAY['colid'] . " = r." . ROLE_ARRAY['colgroupid'] . " 
                   where r." . ROLE_ARRAY['colisactive'] . " = 'Y' group by r." . ROLE_ARRAY['colid'] . " order by r." . $sort_name . " " . $sort_type;
 

@@ -105,9 +105,9 @@ class Expenses_Model_Paymentmode extends Zend_Db_Table_Abstract
 		$payment_modes = $this->select()
 		->setIntegrityCheck(false)
 		->from(['p' => 'expense_payment_methods'],['p.*','created_date'=>'DATE_FORMAT(created_date,"'.DATEFORMAT_MYSQL.'")','payment_method_name'=>'p.payment_method_name'])
-	    ->joinInner(['u'=>'main_users'], "u.id = p.createdby and
+	    ->joinInner(['u'=>'main_user'], "u.id = p.createdby and
 	    u.isactive = 1",['id'=>'p.id'])
-		->joinInner(['e'=>'main_employee'],'u.empid = e.id',['userfullname'=>
+		->joinInner(['e'=>'main_employee'],'u.employee_id = e.id',['userfullname'=>
 	    'e.userfullname'])
 		->where($where)
 		->order("$by $sort")

@@ -31,7 +31,7 @@ class Default_Model_Leaverequest extends Zend_Db_Table_Abstract
 	 	$select = $this->select()
     					   ->setIntegrityCheck(false)	
                            ->from(['e'=>'main_leavesetting'],['leavelimit'=>'e.alloteddays','remainingleaves'=>'e.alloteddays'])
-						   ->joinInner(['u'=>'main_users'],'e.emp_id=u.empid')
+						   ->joinInner(['u'=>'main_user'],'e.emp_id=u.employee_id')
 						   ->where('u.id='.$loginUserId);
 		return $this->fetchAll($select)->toArray();   
 	

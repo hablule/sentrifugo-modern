@@ -77,7 +77,7 @@ class Exit_Model_Exitproc extends Zend_Db_Table_Abstract
 		{
 			$res = $this->select()
 				->setIntegrityCheck(false)
-				->from(['emp' => 'main_users'],'emp.*')
+				->from(['emp' => 'main_user'],'emp.*')
 				->where('emp.id ='.$userId.' AND emp.isactive = 1');				
 
 			return $this->fetchAll($res)->toArray();
@@ -141,7 +141,7 @@ class Exit_Model_Exitproc extends Zend_Db_Table_Abstract
 			$qry = $this->select()
 					->setIntegrityCheck(false)
 					->from(['eph' => 'main_exit_history'],'eph.*')
-					->join(['e' => 'main_users'],'e.id = eph.createdby',['e.userfullname','e.profileimg'])
+					->join(['e' => 'main_user'],'e.id = eph.createdby',['e.userfullname','e.profileimg'])
 					->where('eph.exit_request_id = '.$exitProcId);
 
 			return $this->fetchAll($qry)->toArray();			
@@ -251,7 +251,7 @@ class Exit_Model_Exitproc extends Zend_Db_Table_Abstract
 	{
 		$qry = $this->select()
 					->setIntegrityCheck(false)
-					->from(['mu' => 'main_users'],'mu.*')
+					->from(['mu' => 'main_user'],'mu.*')
 					->where('mu.id = '.$userId);
 
 			return $this->fetchAll($qry)->toArray();

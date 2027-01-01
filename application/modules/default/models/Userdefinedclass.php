@@ -2,7 +2,7 @@
 
 class Default_Model_Userdefinedclass extends Zend_Db_Table_Abstract
 {
-    protected $_name = 'main_users';
+    protected $_name = 'main_user';
     protected $_primary = 'employeeId';
     public function getTypeMatchedFields($filedType,$tables,$colname)
     {
