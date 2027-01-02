@@ -1,0 +1,272 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Empschedule Save View
+ *
+ * Add/Edit form for assigning effective-dated Work Schedules to employees,
+ * featuring live rotating-crew offset hints, linked jQuery UI Datepickers,
+ * and on-the-fly Work Schedule popup creation.
+ * Complies with SSOT v7.1.1.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray   = isset($this->msgarray) ? $this->msgarray : [];
+$scheduleMetaJson = json_encode($this->scheduleMeta ?? []);
+sapp_Global::generateClientValidations($this->form);
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<style type="text/css">
+    .es-form-row {
+        clear: both;
+        width: 100%;
+        display: block;
+        overflow: visible;
+    }
+
+    .es-form-row::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+
+    .es-dp-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .es-dp-wrap input {
+        float: none !important;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .es-dp-btn {
+        flex-shrink: 0;
+        height: 32px;
+        padding: 0 9px;
+        background: #eef6f5;
+        border: 1px solid #b2dfdb;
+        color: #00796b;
+        border-radius: 3px;
+        font-size: 12px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .es-dp-btn:hover {
+        background: #26a69a;
+        color: #fff;
+        border-color: #26a69a;
+    }
+
+    .es-hint-card {
+        clear: both;
+        background: #f4fbfa;
+        border: 1px solid #cfe7e4;
+        border-left: 4px solid #26a69a;
+        border-radius: 4px;
+        padding: 10px 14px;
+        margin: 4px 0 16px 0;
+        font-size: 12px;
+        color: #37474f;
+        display: none;
+    }
+</style>
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (!empty($this->msgarray)) : ?>
+                <div class="ml-alert-1-error">
+                    <div style="display:block;"><span class="style-1-icon error"></span>Please correct the highlighted errors below.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+            <?php echo $this->form->id; ?>
+
+            <div class="total-form-controller">
+                <div class="division">
+
+                    <div id="es_schedule_hint" class="es-hint-card"></div>
+
+                    <div class="es-form-row">
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->employee_id; ?></div>
+                            <span class="errors" id="errors-employee_id"><?php echo $this->escape($this->msgarray['employee_id'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->schedule_id->getLabel()); ?></label>
+                            <div class="division">
+                                <?php echo $this->form->schedule_id; ?>
+                                <?php if (sapp_Global::_checkprivileges(SCHEDULE_MENU_ID, $this->loginuserGroup, $this->loginuserRole, 'add') === 'Yes') : ?>
+                                    <span class="add-coloum" onclick="displaydeptform('<?php echo BASE_URL . 'schedule/addpopup'; ?>', 'Work Schedule');">Add Schedule</span>
+                                <?php endif; ?>
+                            </div>
+                            <span class="errors" id="errors-schedule_id"><?php echo $this->escape($this->msgarray['schedule_id'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->cycle_start_offset->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->cycle_start_offset; ?></div>
+                            <span class="errors" id="errors-cycle_start_offset"><?php echo $this->escape($this->msgarray['cycle_start_offset'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->timezone_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->timezone_id; ?></div>
+                            <span class="errors" id="errors-timezone_id"><?php echo $this->escape($this->msgarray['timezone_id'] ?? ''); ?></span>
+                        </div>
+                    </div>
+
+                    <div class="es-form-row">
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->start_date->getLabel()); ?></label>
+                            <div class="division">
+                                <div class="es-dp-wrap">
+                                    <?php echo $this->form->start_date; ?>
+                                    <button type="button" class="es-dp-btn" data-dp-open="start_date" title="Select Start Date"><i class="fa fa-calendar"></i></button>
+                                </div>
+                            </div>
+                            <span class="errors" id="errors-start_date"><?php echo $this->escape($this->msgarray['start_date'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->end_date->getLabel()); ?></label>
+                            <div class="division">
+                                <div class="es-dp-wrap">
+                                    <?php echo $this->form->end_date; ?>
+                                    <button type="button" class="es-dp-btn" data-dp-open="end_date" title="Select End Date"><i class="fa fa-calendar"></i></button>
+                                </div>
+                            </div>
+                            <span class="errors" id="errors-end_date"><?php echo $this->escape($this->msgarray['end_date'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="es-form-row" style="margin-top: 6px;">
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+                    </div>
+
+                    <div class="new-form-ui-submit" style="clear: both;">
+                        <div class="division">
+                            <?php echo $this->form->submit; ?>
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>empschedule';" value="Cancel" type="button" class="reset" />
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- SSOT VIII.1: On-The-Fly Popup Container for Work Schedule -->
+<div id="scheduleContainer" style="display: none; overflow: auto;">
+    <div class="heading"><a href="javascript:void(0)"><img src="<?php echo MEDIA_PATH; ?>images/close.png" class="closeAttachPopup" style="margin: -24px 8px 0 0;"></a></div>
+    <iframe id="scheduleCont" class="user_iframe" frameborder="0"></iframe>
+</div>
+
+<script type="text/javascript">
+    var scheduleMeta = <?php echo $scheduleMetaJson; ?>;
+
+    function updateScheduleHint() {
+        var schId = $('#schedule_id').val();
+        var $hint = $('#es_schedule_hint');
+        if (!schId || !scheduleMeta[schId]) {
+            $hint.hide();
+            return;
+        }
+        var m = scheduleMeta[schId];
+        var msg = '<strong>Selected Pattern:</strong> ' + m.cycle_type + ' (' + m.cycle_length_days + ' day cycle, Anchor: ' + m.anchor_date + '). ';
+        if (m.cycle_type === 'ROTATING') {
+            msg += 'Use <strong>Cycle Start Offset</strong> (0 to ' + (m.cycle_length_days - 1) + ') to stagger crews (e.g., Crew A = 0, Crew B = 2).';
+        } else {
+            msg += 'Offset is typically <strong>0</strong> for ' + m.cycle_type + ' schedules.';
+        }
+        $hint.html(msg).show();
+    }
+
+    $(document).ready(function() {
+        $('#description').jqte();
+
+        if ($.isFunction($.fn.datepicker)) {
+            $('#start_date').datepicker({
+                dateFormat: 'yy-mm-dd',
+                changeMonth: true,
+                changeYear: true,
+                yearRange: '2000:2050',
+                onSelect: function(selectedDate) {
+                    $('#end_date').datepicker('option', 'minDate', selectedDate);
+                }
+            });
+            $('#end_date').datepicker({
+                dateFormat: 'yy-mm-dd',
+                changeMonth: true,
+                changeYear: true,
+                yearRange: '2000:2050',
+                onSelect: function(selectedDate) {
+                    $('#start_date').datepicker('option', 'maxDate', selectedDate || null);
+                }
+            });
+            if ($('#start_date').val()) {
+                $('#end_date').datepicker('option', 'minDate', $('#start_date').val());
+            }
+            if ($('#end_date').val()) {
+                $('#start_date').datepicker('option', 'maxDate', $('#end_date').val());
+            }
+            $('[data-dp-open]').on('click', function() {
+                $('#' + $(this).data('dp-open')).datepicker('show');
+            });
+        } else {
+            $('#start_date, #end_date').attr('type', 'date');
+            $('[data-dp-open]').hide();
+        }
+
+        $('#schedule_id').on('change', updateScheduleHint);
+        updateScheduleHint();
+    });
+</script>

@@ -1,0 +1,292 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * Empscheduleexception Save View
+ *
+ * Add/Edit form for single-date roster overrides featuring a live Baseline
+ * Schedule lookup banner, dynamic shift wrapper toggle (SSOT VII.22), and
+ * jQuery UI Datepicker.
+ * Complies with SSOT v7.1.1.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$this->msgarray = isset($this->msgarray) ? $this->msgarray : [];
+sapp_Global::generateClientValidations($this->form);
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
+
+<style type="text/css">
+    .ese-form-row {
+        clear: both;
+        width: 100%;
+        display: block;
+        overflow: visible;
+    }
+
+    .ese-form-row::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+
+    .ese-dp-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .ese-dp-wrap input {
+        float: none !important;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .ese-dp-btn {
+        flex-shrink: 0;
+        height: 32px;
+        padding: 0 9px;
+        background: #eef6f5;
+        border: 1px solid #b2dfdb;
+        color: #00796b;
+        border-radius: 3px;
+        font-size: 12px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ese-dp-btn:hover {
+        background: #26a69a;
+        color: #fff;
+        border-color: #26a69a;
+    }
+
+    .ese-baseline-card {
+        clear: both;
+        background: #f9fbfb;
+        border: 1px solid #dce9e8;
+        border-left: 4px solid #26a69a;
+        border-radius: 4px;
+        padding: 12px 14px;
+        margin-bottom: 16px;
+        display: none;
+        font-size: 12px;
+        color: #37474f;
+    }
+
+    .ese-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 10px;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+        margin-left: 6px;
+    }
+</style>
+
+<div class="row">
+    <div class="col s12">
+        <div id="message_container">
+            <?php if (!empty($this->msgarray)) : ?>
+                <div class="ml-alert-1-error">
+                    <div style="display:block;"><span class="style-1-icon error"></span>Please correct the highlighted errors below.</div>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <form name="<?php echo $this->escape($this->form->getName()); ?>" id="<?php echo $this->escape($this->form->getId()); ?>" method="<?php echo $this->escape($this->form->getMethod()); ?>">
+            <?php echo $this->form->id; ?>
+
+            <div class="total-form-controller">
+                <div class="division">
+
+                    <!-- Live Current Baseline Schedule Card -->
+                    <div id="ese_baseline_card" class="ese-baseline-card"></div>
+
+                    <div class="ese-form-row">
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->employee_id; ?></div>
+                            <span class="errors" id="errors-employee_id"><?php echo $this->escape($this->msgarray['employee_id'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->exception_date->getLabel()); ?></label>
+                            <div class="division">
+                                <div class="ese-dp-wrap">
+                                    <?php echo $this->form->exception_date; ?>
+                                    <button type="button" class="ese-dp-btn" data-dp-open="exception_date" title="Select Exception Date"><i class="fa fa-calendar"></i></button>
+                                </div>
+                            </div>
+                            <span class="errors" id="errors-exception_date"><?php echo $this->escape($this->msgarray['exception_date'] ?? ''); ?></span>
+                        </div>
+
+                        <div class="new-form-ui clearb">
+                            <label class="required"><?php echo $this->escape($this->form->exception_type->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->exception_type; ?></div>
+                            <span class="errors" id="errors-exception_type"><?php echo $this->escape($this->msgarray['exception_type'] ?? ''); ?></span>
+                        </div>
+
+                        <!-- SSOT VII.22: Dynamic Dropdown Wrapper -->
+                        <div class="dynamic-wrapper" id="wrapper_shift_id">
+                            <div class="new-form-ui clearb">
+                                <label class="required"><?php echo $this->escape($this->form->shift_id->getLabel()); ?></label>
+                                <div class="division"><?php echo $this->form->shift_id; ?></div>
+                                <span class="errors" id="errors-shift_id"><?php echo $this->escape($this->msgarray['shift_id'] ?? ''); ?></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ese-form-row" style="margin-top: 6px;">
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'reason', '', 'fck_editor_height', '', []); ?>
+                    </div>
+
+                    <div class="ese-form-row">
+                        <div class="new-form-ui clearb">
+                            <label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                        </div>
+                    </div>
+
+                    <div class="ese-form-row" style="margin-top: 6px;">
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray, $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+                    </div>
+
+                    <div class="new-form-ui-submit" style="clear: both;">
+                        <div class="division">
+                            <?php echo $this->form->submit; ?>
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>empscheduleexception';" value="Cancel" type="button" class="reset" />
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script type="text/javascript">
+    function toggleShiftWrapper() {
+        var excType = $('#exception_type').val();
+        if (excType === 'REST_DAY') {
+            $('#wrapper_shift_id').hide();
+        } else {
+            $('#wrapper_shift_id').show();
+        }
+    }
+
+    function refreshBaselineCard() {
+        var empId = $('#employee_id').val();
+        var dateStr = $.trim($('#exception_date').val());
+        var $card = $('#ese_baseline_card');
+
+        if (!empId || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+            $card.hide();
+            return;
+        }
+
+        $.getJSON(base_url + '/empscheduleexception/currentday/format/json', {
+            employee_id: empId,
+            date: dateStr
+        }, function(resp) {
+            if (!resp || !resp.resolved) {
+                $card.hide();
+                return;
+            }
+            var r = resp.resolved;
+            $card.empty();
+            $card.append($('<strong></strong>').text('Current Resolved Roster on ' + dateStr + ': '));
+
+            if (!r.assigned) {
+                $card.append('<span style="color:#78909c;">No active schedule assigned on this date.</span>');
+            } else if (r.shifts && r.shifts.length) {
+                $card.append($('<span></span>').text((r.schedule_code || '') + ' → '));
+                $.each(r.shifts, function(_, sh) {
+                    $card.append(
+                        $('<span class="ese-pill"></span>')
+                        .css('background-color', sh.color_hex || '#26A69A')
+                        .text(sh.code + ' (' + sh.start_time + '-' + sh.end_time + ')')
+                    );
+                });
+            } else if (r.is_rest_day) {
+                $card.append('<span class="ese-pill" style="background-color:#78909c;">Rest / Off Day</span>');
+            }
+
+            if (r.holiday) {
+                $card.append(
+                    $('<span class="ese-pill" style="background-color:#5e35b1;"></span>')
+                    .text('Holiday: ' + r.holiday.holiday_name)
+                );
+            }
+            if (r.exception) {
+                $card.append(
+                    $('<span class="ese-pill" style="background-color:#fb8c00;"></span>')
+                    .text('Existing Override: ' + r.exception.exception_type)
+                );
+            }
+            $card.show();
+        });
+    }
+
+    $(document).ready(function() {
+        $('#description, #reason').jqte();
+
+        if ($.isFunction($.fn.datepicker)) {
+            $('#exception_date').datepicker({
+                dateFormat: 'yy-mm-dd',
+                changeMonth: true,
+                changeYear: true,
+                yearRange: '2000:2050',
+                onSelect: function() {
+                    refreshBaselineCard();
+                }
+            });
+            $('[data-dp-open]').on('click', function() {
+                $('#' + $(this).data('dp-open')).datepicker('show');
+            });
+        } else {
+            $('#exception_date').attr('type', 'date');
+            $('[data-dp-open]').hide();
+        }
+
+        $('#exception_type').on('change', toggleShiftWrapper);
+        $('#employee_id, #exception_date').on('change', refreshBaselineCard);
+
+        toggleShiftWrapper();
+        refreshBaselineCard();
+    });
+</script>

@@ -1,0 +1,508 @@
+<?php
+
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ ********************************************************************************/
+
+/**
+ * My Team Schedule View
+ *
+ * Manager ESS Roster Matrix displaying direct (L1) and indirect (L1+) reports
+ * with Week/Month toggle, custom Month/Year popover picker, color-coded shifts,
+ * exceptions, and holidays.
+ * Complies with SSOT v7.1.1.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$teamDataJson = json_encode($this->teamData ?? []);
+$currentMonth = $this->currentMonth ?? date('Y-m');
+$scope        = $this->scope ?? 'direct';
+$todayStr     = date('Y-m-d');
+$canAddExc    = (sapp_Global::_checkprivileges(EMPSCHEDULEEXCEPTION_MENU_ID, $this->loginuserGroup, $this->loginuserRole, 'add') === 'Yes');
+?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+
+<style type="text/css">
+    .tm-wrap {
+        background: #fff;
+        border: 1px solid #e0e6e6;
+        border-radius: 4px;
+        padding: 16px;
+    }
+
+    .tm-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #e0eceb;
+        margin-bottom: 12px;
+    }
+
+    .tm-controls {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+        position: relative;
+    }
+
+    .tm-btn {
+        background: #fff;
+        border: 1px solid #cfd8dc;
+        color: #37474f;
+        padding: 5px 11px;
+        border-radius: 3px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .tm-btn:hover,
+    .tm-btn.active {
+        border-color: #26a69a;
+        color: #fff;
+        background: #26a69a;
+    }
+
+    .tm-mp-wrap {
+        position: relative;
+        display: inline-block;
+    }
+
+    .tm-mp-pop {
+        display: none;
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 0;
+        z-index: 9999;
+        width: 224px;
+        background: #fff;
+        border: 1px solid #cfd8dc;
+        border-radius: 4px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+        padding: 10px;
+        box-sizing: border-box;
+    }
+
+    .tm-mp-year {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        font-weight: 700;
+        color: #37474f;
+    }
+
+    .tm-mp-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+    }
+
+    .tm-mp-cell {
+        padding: 5px 0;
+        border: 1px solid #e0e0e0;
+        background: #fafafa;
+        color: #37474f;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+    }
+
+    .tm-mp-cell:hover {
+        border-color: #26a69a;
+        background: #e0f2f1;
+        color: #00695c;
+    }
+
+    .tm-mp-cell.active {
+        background: #26a69a;
+        color: #fff;
+        border-color: #00796b;
+    }
+
+    .tm-scroll {
+        overflow-x: auto;
+        border: 1px solid #e0e7e7;
+        border-radius: 4px;
+    }
+
+    .tm-table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 760px;
+        font-size: 11px;
+    }
+
+    .tm-table th,
+    .tm-table td {
+        border: 1px solid #e5ecec;
+        padding: 5px 6px;
+        text-align: center;
+        vertical-align: top;
+    }
+
+    .tm-table th {
+        background: #f4f7f7;
+        color: #546e7a;
+        font-weight: 700;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+
+    .tm-table .tm-emp-col {
+        position: sticky;
+        left: 0;
+        background: #fff;
+        z-index: 3;
+        text-align: left;
+        min-width: 170px;
+        max-width: 190px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-weight: 600;
+        color: #263238;
+        box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
+    }
+
+    .tm-table th.tm-emp-col {
+        background: #f4f7f7;
+        z-index: 4;
+    }
+
+    .tm-cell-rest {
+        background: #f7f9fa;
+        color: #90a4ae;
+    }
+
+    .tm-cell-today {
+        background: #eef9f8;
+        box-shadow: inset 0 0 0 2px #26a69a;
+    }
+
+    .tm-pill {
+        display: block;
+        padding: 2px 4px;
+        border-radius: 3px;
+        color: #fff;
+        font-size: 9px;
+        font-weight: 600;
+        margin-bottom: 2px;
+        white-space: nowrap;
+    }
+
+    .tm-badge-exc {
+        display: inline-block;
+        font-size: 8px;
+        padding: 0 3px;
+        border-radius: 6px;
+        background: #fff3e0;
+        color: #e65100;
+        border: 1px solid #ffcc80;
+        font-weight: 700;
+    }
+
+    .tm-badge-hol {
+        display: block;
+        font-size: 8px;
+        padding: 1px 3px;
+        border-radius: 3px;
+        background: #5e35b1;
+        color: #fff;
+        font-weight: 700;
+        margin-bottom: 2px;
+    }
+
+    .tm-kpis {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+    }
+
+    .tm-kpi {
+        background: #f9fbfb;
+        border: 1px solid #d7e3e2;
+        border-radius: 14px;
+        padding: 3px 10px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #37474f;
+    }
+</style>
+
+<div class="row">
+    <div class="col s12">
+        <?php if (empty($this->employeeId)) : ?>
+            <div class="ml-alert-1-info">
+                <div style="display:block;"><span class="style-1-icon info"></span>This user account is not linked to an employee profile, so no team schedule is available.</div>
+            </div>
+        <?php else : ?>
+            <div class="tm-wrap">
+                <div class="tm-head">
+                    <div>
+                        <strong style="font-size:16px; color:#26a69a;" id="tm_month_title"><?php echo $this->escape(date('F Y', strtotime($currentMonth . '-01'))); ?></strong>
+                        <div class="tm-kpis">
+                            <span class="tm-kpi">Team Members: <span id="tm_kpi_members">0</span></span>
+                            <span class="tm-kpi" style="color:#00695c;">Scope: <span id="tm_kpi_scope"><?php echo ($scope === 'all') ? 'Full Tree (L1+)' : 'Direct Reports (L1)'; ?></span></span>
+                        </div>
+                    </div>
+                    <div class="tm-controls">
+                        <button type="button" class="tm-btn <?php echo ($scope === 'direct') ? 'active' : ''; ?>" data-scope="direct">Direct (L1)</button>
+                        <button type="button" class="tm-btn <?php echo ($scope === 'all') ? 'active' : ''; ?>" data-scope="all">Full Tree (L1+)</button>
+                        <span style="width:1px; height:22px; background:#cfd8dc; margin:0 2px;"></span>
+                        <button type="button" class="tm-btn" id="tm_prev_btn">&larr; Prev</button>
+                        <button type="button" class="tm-btn" id="tm_today_btn">Today</button>
+                        <div class="tm-mp-wrap">
+                            <button type="button" class="tm-btn" id="tm_mp_toggle" title="Jump to Month / Year"><i class="fa fa-calendar"></i> <span id="tm_mp_lbl"></span> &#9662;</button>
+                            <div class="tm-mp-pop" id="tm_mp_pop"></div>
+                        </div>
+                        <button type="button" class="tm-btn" id="tm_next_btn">Next &rarr;</button>
+                    </div>
+                </div>
+
+                <div class="tm-scroll">
+                    <table class="tm-table" id="tm_roster_table"></table>
+                </div>
+
+                <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; font-size:11px; color:#607d8b;">
+                    <span><strong style="color:#26a69a;">&#9632;</strong> Shift Code (Hover for times)</span>
+                    <span><strong style="color:#e65100;">EXC</strong> Schedule Exception</span>
+                    <span><strong style="color:#5e35b1;">HOL</strong> Eligible Holiday</span>
+                    <span><strong>R</strong> Rest / Off Day</span>
+                    <?php if ($canAddExc) : ?>
+                        <span>Click any cell to open Schedule Exceptions.</span>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<?php if (!empty($this->employeeId)) : ?>
+    <script type="text/javascript">
+        var tmMonth = '<?php echo $this->escape($currentMonth); ?>';
+        var tmScope = '<?php echo $this->escape($scope); ?>';
+        var tmToday = '<?php echo $this->escape($todayStr); ?>';
+        var tmData = <?php echo $teamDataJson; ?>;
+        var tmCanExc = <?php echo $canAddExc ? 'true' : 'false'; ?>;
+        var mpYear = parseInt(tmMonth.substr(0, 4), 10);
+        var mNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        var mShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        var dShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+        function shiftMonth(ym, delta) {
+            var p = ym.split('-');
+            var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1 + delta, 1);
+            return d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1);
+        }
+
+        function renderTeamMonthPicker() {
+            var curY = parseInt(tmMonth.substr(0, 4), 10);
+            var curM = parseInt(tmMonth.substr(5, 2), 10);
+            var html = '<div class="tm-mp-year">' +
+                '<button type="button" class="tm-btn" id="tm_mp_yr_prev" style="padding:2px 7px;">&lsaquo;</button>' +
+                '<span>' + mpYear + '</span>' +
+                '<button type="button" class="tm-btn" id="tm_mp_yr_next" style="padding:2px 7px;">&rsaquo;</button>' +
+                '</div><div class="tm-mp-grid">';
+            for (var i = 1; i <= 12; i++) {
+                var act = (mpYear === curY && i === curM) ? 'active' : '';
+                var mm = (i < 10 ? '0' : '') + i;
+                html += '<button type="button" class="tm-mp-cell ' + act + '" data-ym="' + mpYear + '-' + mm + '">' + mShort[i - 1] + '</button>';
+            }
+            html += '</div>';
+            $('#tm_mp_pop').html(html);
+        }
+
+        function renderTeamMatrix(ym, members) {
+            var p = ym.split('-');
+            var y = parseInt(p[0], 10);
+            var m = parseInt(p[1], 10);
+            var daysInMonth = new Date(y, m, 0).getDate();
+
+            $('#tm_month_title').text(mNames[m - 1] + ' ' + y);
+            $('#tm_mp_lbl').text(mShort[m - 1] + ' ' + y);
+            $('#tm_kpi_members').text(members.length);
+            $('#tm_kpi_scope').text(tmScope === 'all' ? 'Full Tree (L1+)' : 'Direct Reports (L1)');
+
+            var $tbl = $('#tm_roster_table');
+            $tbl.empty();
+
+            var $thead = $('<thead></thead>');
+            var $hr = $('<tr><th class="tm-emp-col">Employee</th></tr>');
+            for (var d = 1; d <= daysInMonth; d++) {
+                var dd = (d < 10 ? '0' : '') + d;
+                var dateStr = ym + '-' + dd;
+                var dtObj = new Date(y, m - 1, d);
+                var $th = $('<th></th>').html(d + '<br><span style="font-weight:400;font-size:9px;">' + dShort[dtObj.getDay()] + '</span>');
+                if (dateStr === tmToday) $th.css('background', '#e0f2f1');
+                $hr.append($th);
+            }
+            $thead.append($hr);
+            $tbl.append($thead);
+
+            var $tbody = $('<tbody></tbody>');
+            if (!members.length) {
+                $tbody.append('<tr><td colspan="' + (daysInMonth + 1) + '" style="padding:24px;color:#78909c;font-style:italic;">No active direct or indirect reports found under your profile.</td></tr>');
+            } else {
+                $.each(members, function(_, mem) {
+                    var $tr = $('<tr></tr>');
+                    var lvl = mem.depth > 1 ? ' <span style="font-size:9px;color:#78909c;">(L' + mem.depth + ')</span>' : '';
+                    $tr.append($('<td class="tm-emp-col"></td>').attr('title', mem.name).html($('<div>').text(mem.name).html() + lvl));
+
+                    for (var d = 1; d <= daysInMonth; d++) {
+                        var dd = (d < 10 ? '0' : '') + d;
+                        var dateStr = ym + '-' + dd;
+                        var day = (mem.days && mem.days[dateStr]) ? mem.days[dateStr] : null;
+                        var cls = (dateStr === tmToday ? 'tm-cell-today' : '') + (day && day.is_rest_day ? ' tm-cell-rest' : '');
+                        var $td = $('<td class="' + cls + '"></td>');
+
+                        if (tmCanExc) {
+                            $td.css('cursor', 'pointer').on('click', function() {
+                                window.location.href = base_url + '/empscheduleexception/add';
+                            });
+                        }
+
+                        if (day) {
+                            if (day.holiday) {
+                                $td.append($('<span class="tm-badge-hol"></span>').attr('title', day.holiday.holiday_name).text('HOL'));
+                            }
+                            if (day.shifts && day.shifts.length) {
+                                $.each(day.shifts, function(_, sh) {
+                                    $td.append(
+                                        $('<span class="tm-pill"></span>')
+                                        .css('background-color', sh.color_hex || '#26A69A')
+                                        .attr('title', sh.name + ' (' + sh.start_time + '-' + sh.end_time + ')')
+                                        .text(sh.code)
+                                    );
+                                });
+                            } else if (day.is_rest_day) {
+                                $td.append('<span style="font-size:10px;color:#90a4ae;">R</span>');
+                            } else {
+                                $td.append('<span style="font-size:10px;color:#cfd8dc;">-</span>');
+                            }
+                            if (day.exception) {
+                                $td.append($('<span class="tm-badge-exc"></span>').attr('title', day.exception.reason || '').text('EXC'));
+                            }
+                        }
+                        $tr.append($td);
+                    }
+                    $tbody.append($tr);
+                });
+            }
+            $tbl.append($tbody);
+        }
+
+        function loadTeam(ym, scope) {
+            tmMonth = ym;
+            tmScope = scope;
+            mpYear = parseInt(ym.substr(0, 4), 10);
+            $.ajax({
+                url: base_url + '/empschedule/teampreview/format/json',
+                data: {
+                    month: ym,
+                    scope: scope
+                },
+                dataType: 'json',
+                beforeSend: function() {
+                    if ($.isFunction($.blockUI)) $.blockUI({
+                        width: '50px',
+                        message: '<img src="<?php echo MEDIA_PATH; ?>images/loader2.gif" alt="Loading" />'
+                    });
+                },
+                complete: function() {
+                    if ($.isFunction($.unblockUI)) $.unblockUI();
+                },
+                success: function(resp) {
+                    renderTeamMatrix(ym, (resp && resp.members) ? resp.members : []);
+                }
+            });
+        }
+
+        $(document).ready(function() {
+            renderTeamMatrix(tmMonth, tmData);
+
+            $('#tm_prev_btn').on('click', function() {
+                loadTeam(shiftMonth(tmMonth, -1), tmScope);
+            });
+            $('#tm_today_btn').on('click', function() {
+                loadTeam(tmToday.substr(0, 7), tmScope);
+            });
+            $('#tm_next_btn').on('click', function() {
+                loadTeam(shiftMonth(tmMonth, 1), tmScope);
+            });
+
+            $('[data-scope]').on('click', function() {
+                var nextScope = $(this).data('scope');
+                $('[data-scope]').removeClass('active');
+                $(this).addClass('active');
+                loadTeam(tmMonth, nextScope);
+            });
+
+            $('#tm_mp_toggle').on('click', function(e) {
+                e.stopPropagation();
+                var $pop = $('#tm_mp_pop');
+                if ($pop.is(':visible')) {
+                    $pop.hide();
+                } else {
+                    mpYear = parseInt(tmMonth.substr(0, 4), 10);
+                    renderTeamMonthPicker();
+                    $pop.show();
+                }
+            });
+            $(document).on('click', '#tm_mp_yr_prev', function(e) {
+                e.stopPropagation();
+                mpYear--;
+                renderTeamMonthPicker();
+            });
+            $(document).on('click', '#tm_mp_yr_next', function(e) {
+                e.stopPropagation();
+                mpYear++;
+                renderTeamMonthPicker();
+            });
+            $(document).on('click', '.tm-mp-cell', function(e) {
+                e.stopPropagation();
+                $('#tm_mp_pop').hide();
+                loadTeam($(this).data('ym'), tmScope);
+            });
+            $(document).on('click', '.tm-mp-pop', function(e) {
+                e.stopPropagation();
+            });
+            $(document).on('click', function() {
+                $('#tm_mp_pop').hide();
+            });
+        });
+    </script>
+<?php endif; ?>

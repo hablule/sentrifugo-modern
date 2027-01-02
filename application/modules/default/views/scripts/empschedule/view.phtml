@@ -1,98 +1,428 @@
 <?php
 
-/********************************************************************************* 
- *  This file is part of Sentrifugo.
- *  Copyright (C) 2014 Sapplica
- *   
- *  Sentrifugo is free software: you can redistribute it and/or modify
+/*********************************************************************************
+ *  This file is part of Sentrifugo-Modern.
+ *  Copyright (C) 2026 Hablul.
+ *
+ *  Sentrifugo-Modern is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
  *  the Free Software Foundation, either version 3 of the License, or
  *  (at your option) any later version.
  *
- *  Sentrifugo is distributed in the hope that it will be useful,
+ *  Sentrifugo-Modern is distributed in the hope that it will be useful,
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with Sentrifugo.  If not, see <http://www.gnu.org/licenses/>.
+ *  along with Sentrifugo-Modern.  If not, see <http://www.gnu.org/licenses/>.
  *
- *  Sentrifugo Support <support@sentrifugo.com>
+ *
  ********************************************************************************/
 
+/**
+ * Empschedule Read-Only View
+ *
+ * Displays assignment metadata alongside a live AJAX-driven resolved monthly
+ * roster preview with Month/Year popover navigation.
+ * Complies with SSOT v7.1.1.
+ *
+ * @category   Application
+ * @package    Default
+ * @subpackage Views
+ * @author     Hablul Soft Solution <https://hablul.in>
+ * @license    http://gnu.org GNU General Public License, version 3.0 (GPL-3.0)
+ * @version    Sentrifugo-Modern v4.0
+ */
+$record       = $this->record ?? [];
+$empId        = (int) ($record['employee_id'] ?? 0);
+$previewMonth = !empty($record['start_date']) ? substr((string) $record['start_date'], 0, 7) : date('Y-m');
 ?>
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/jquery-te.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo MEDIA_PATH; ?>css/style.css" />
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/scripts.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/materialize.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery.validate.min.js"></script>
+<script type="text/javascript" src="<?php echo MEDIA_PATH; ?>js/jquery-te.min.js"></script>
 
-<?php try {
-    //code...
-if (empty($this->dataArray)) { ?>
-<?php Zend_Debug::dump($this->dataArray)?>
-    <div class="ml-alert-1-info m1-info-set">
-        <div class="style-1-icon info"></div>
-        <?php if ($this->rowexist == 'norows') { ?>
-            No data found.
-        <?php } else { ?>
-            Employee inactivated.
-        <?php } ?>
-    </div>
-    <?php
-} else {
-    
-    $baseUrl = $this->serverUrl() . $this->baseUrl();
-    if (count($this->messages)) { ?>
-        <div id="dispmsgempschedule" class="settingssuccess">
-            <?php
-            foreach ($this->messages as $message) {
-                $flag = array();
-                $flag = array_keys($message);
-                echo "<div id='messageData' class='ml-alert-1-$flag[0]'><div style='display:block;'><span class='style-1-icon $flag[0]'></span>";
-                echo $message[$flag[0]];
-                echo "</div></div>";
-            }
-            ?>
-        </div>
-    <?php } ?>
-    <div id="error_message" style="display:none;"></div>
-    <?php if ($this->call != 'ajaxcall') {     ?>
-        <?php if (!empty($this->employeedata)) {
-            
-            echo $this->employeedetails($this->employeedata, 'view', $this->id);
-        }
-        ?>
-        <div class="right-block-data">
-        <?php }
-    if ($this->call == 'ajaxcall') {
-        $div = '';
-        $endDiv = '';
-    } else {
-        $div = '<div id="grid_' . $this->dataArray[0]['objectname'] . '" class="all-grid-control">';
-        $endDiv = '</div>';
+<style type="text/css">
+    .es-form-row {
+        clear: both;
+        width: 100%;
+        display: block;
     }
-  
-    echo $div . '<div id="msg" style="display:none;font-style: oblique; font-weight: bold; color: green;""></div>' . $this->employeegrid($this->dataArray[0]) . $endDiv;
-   
-    if ($this->call != 'ajaxcall') { ?>
-        </div>
-        </div>
 
-        <div id="empscheduleContainer" style="display: none; overflow: auto;">
-            <div class="heading">
-                <a href="javascript:void(0)">
-                    <img src="<?php echo MEDIA_PATH; ?>images/close.png" name="" align="right" border="0" hspace="3" vspace="5" class="closeAttachPopup" style="margin: -24px 8px 0 0;"> </a>
+    .es-form-row::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+
+    .es-cal-wrap {
+        clear: both;
+        margin-top: 20px;
+        background: #f9fbfb;
+        border: 1px solid #dce9e8;
+        border-radius: 4px;
+        padding: 14px;
+    }
+
+    .es-cal-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .es-cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+    }
+
+    .es-cal-dow {
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+        color: #546e7a;
+        padding: 4px 0;
+        text-transform: uppercase;
+    }
+
+    .es-cal-cell {
+        min-height: 76px;
+        background: #fff;
+        border: 1px solid #e0e7e7;
+        border-radius: 4px;
+        padding: 6px;
+        font-size: 11px;
+        box-sizing: border-box;
+    }
+
+    .es-cal-cell.empty {
+        background: transparent;
+        border-color: transparent;
+    }
+
+    .es-cal-cell.rest {
+        background: #f5f7f8;
+        border-style: dashed;
+    }
+
+    .es-cal-date {
+        font-weight: 700;
+        color: #37474f;
+        margin-bottom: 4px;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .es-pill {
+        display: block;
+        padding: 2px 5px;
+        border-radius: 3px;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 600;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .es-nav-btn {
+        background: #fff;
+        border: 1px solid #cfd8dc;
+        color: #37474f;
+        padding: 4px 10px;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .es-nav-btn:hover {
+        border-color: #26a69a;
+        color: #00796b;
+        background: #eef6f5;
+    }
+
+    .es-mp-wrap {
+        position: relative;
+        display: inline-block;
+    }
+
+    .es-mp-pop {
+        display: none;
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 0;
+        z-index: 9999;
+        width: 224px;
+        background: #fff;
+        border: 1px solid #cfd8dc;
+        border-radius: 4px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+        padding: 10px;
+        box-sizing: border-box;
+    }
+
+    .es-mp-year {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        font-weight: 700;
+        color: #37474f;
+    }
+
+    .es-mp-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+    }
+
+    .es-mp-cell {
+        padding: 5px 0;
+        border: 1px solid #e0e0e0;
+        background: #fafafa;
+        color: #37474f;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+    }
+
+    .es-mp-cell:hover {
+        border-color: #26a69a;
+        background: #e0f2f1;
+        color: #00695c;
+    }
+
+    .es-mp-cell.active {
+        background: #26a69a;
+        color: #fff;
+        border-color: #00796b;
+    }
+</style>
+
+<div class="row">
+    <div class="col s12">
+        <?php if (isset($this->nodata)) : ?>
+            <div class="ml-alert-1-info">
+                <div style="display:block;"><span class="style-1-icon info"></span>No data found.</div>
             </div>
+        <?php else : ?>
+            <div class="total-form-controller">
+                <div class="division">
 
-            <iframe id="empscheduleCont" class="business_units_iframe" frameborder="0"></iframe>
+                    <div class="es-form-row">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->employee_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->employee_id; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->schedule_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->schedule_id; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->cycle_start_offset->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->cycle_start_offset; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->timezone_id->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->timezone_id; ?></div>
+                        </div>
+                    </div>
 
-        </div>
-    <?php    }    ?>
-    <script type='text/javascript'>
-        $(document).ready(function() {
-            document.getElementsByClassName('side-menu div_mchilds_3')[0].style.display = 'block';
-            $("#emp_schedule").addClass('active');
-            $("#emp_schedule").removeAttr("onclick");
+                    <div class="es-form-row">
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->start_date->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->start_date; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->end_date->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->end_date; ?></div>
+                        </div>
+                        <div class="new-form-ui clearb"><label><?php echo $this->escape($this->form->isactive->getLabel()); ?></label>
+                            <div class="division"><?php echo $this->form->isactive; ?></div>
+                        </div>
+                    </div>
 
-        })
-    </script>
+                    <div class="es-form-row" style="margin-top: 6px;">
+                        <?php echo sapp_Helper::sd_form_helper($this->msgarray ?? [], $this->form, 'description', '', 'fck_editor_height', '', []); ?>
+                    </div>
 
-<?php }} catch (\Throwable $th) {
-    Zend_Debug::dump($th->getMessage());
-}  ?>
+                    <div class="es-cal-wrap">
+                        <div class="es-cal-head">
+                            <strong style="font-size:13px; color:#26a69a;">Resolved Roster Preview (<span id="es_prev_label"><?php echo $this->escape($previewMonth); ?></span>)</strong>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <button type="button" class="es-nav-btn" id="es_prev_month">&larr; Prev</button>
+                                <button type="button" class="es-nav-btn" id="es_today_month">Today</button>
+                                <div class="es-mp-wrap">
+                                    <button type="button" class="es-nav-btn" id="es_mp_toggle" title="Jump to Month / Year"><i class="fa fa-calendar"></i> <span id="es_mp_lbl"></span> &#9662;</button>
+                                    <div class="es-mp-pop" id="es_mp_pop"></div>
+                                </div>
+                                <button type="button" class="es-nav-btn" id="es_next_month">Next &rarr;</button>
+                            </div>
+                        </div>
+                        <div class="es-cal-grid" id="es_prev_grid"></div>
+                    </div>
+
+                    <div class="new-form-ui-submit" style="clear: both; margin-top: 18px;">
+                        <div class="division">
+                            <input onclick="window.location.href='<?php echo BASE_URL; ?>empschedule';" value="Back to List" type="button" class="reset" />
+                            <?php if (sapp_Global::_checkprivileges(EMPSCHEDULE_MENU_ID, $this->loginuserGroup, $this->loginuserRole, 'edit') === 'Yes') : ?>
+                                <input onclick="window.location.href='<?php echo BASE_URL; ?>empschedule/edit/id/<?php echo (int) $this->id; ?>';" value="Edit" type="button" class="reset" />
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<script type="text/javascript">
+    var empId = <?php echo $empId; ?>;
+    var activeMonth = '<?php echo $this->escape($previewMonth); ?>';
+    var esToday = '<?php echo $this->escape(date('Y-m-d')); ?>';
+    var esMpYear = parseInt(activeMonth.substr(0, 4), 10);
+    var esMShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function shiftMonth(ym, delta) {
+        var p = ym.split('-');
+        var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1 + delta, 1);
+        return d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1);
+    }
+
+    function renderEsMonthPicker() {
+        var curY = parseInt(activeMonth.substr(0, 4), 10);
+        var curM = parseInt(activeMonth.substr(5, 2), 10);
+        var html = '<div class="es-mp-year">' +
+            '<button type="button" class="es-nav-btn" id="es_mp_yr_prev" style="padding:2px 7px;">&lsaquo;</button>' +
+            '<span>' + esMpYear + '</span>' +
+            '<button type="button" class="es-nav-btn" id="es_mp_yr_next" style="padding:2px 7px;">&rsaquo;</button>' +
+            '</div><div class="es-mp-grid">';
+        for (var i = 1; i <= 12; i++) {
+            var act = (esMpYear === curY && i === curM) ? 'active' : '';
+            var mm = (i < 10 ? '0' : '') + i;
+            html += '<button type="button" class="es-mp-cell ' + act + '" data-ym="' + esMpYear + '-' + mm + '">' + esMShort[i - 1] + '</button>';
+        }
+        html += '</div>';
+        $('#es_mp_pop').html(html);
+    }
+
+    function renderPreview(ym, daysMap) {
+        var $g = $('#es_prev_grid');
+        $g.empty();
+
+        var p = ym.split('-');
+        var y = parseInt(p[0], 10);
+        var m = parseInt(p[1], 10);
+        $('#es_prev_label').text(ym);
+        $('#es_mp_lbl').text(esMShort[m - 1] + ' ' + y);
+
+        var dows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        $.each(dows, function(_, label) {
+            $g.append('<div class="es-cal-dow">' + label + '</div>');
+        });
+
+        var first = new Date(y, m - 1, 1);
+        var lead = (first.getDay() + 6) % 7;
+        for (var i = 0; i < lead; i++) {
+            $g.append('<div class="es-cal-cell empty"></div>');
+        }
+
+        $.each(Object.keys(daysMap || {}).sort(), function(_, dateStr) {
+            var day = daysMap[dateStr];
+            var dayNum = dateStr.substr(8, 2);
+            var $cell = $('<div class="es-cal-cell ' + (day.is_rest_day ? 'rest' : '') + '"></div>');
+            var $hd = $('<div class="es-cal-date"></div>').append($('<span></span>').text(dayNum));
+            if (day.exception) {
+                $hd.append('<span style="font-size:9px; color:#fb8c00; font-weight:700;">EXC</span>');
+            }
+            $cell.append($hd);
+
+            if (day.holiday) {
+                $cell.append($('<span class="es-pill" style="background:#5e35b1;"></span>').text(day.holiday.holiday_name));
+            }
+            if (day.shifts && day.shifts.length) {
+                $.each(day.shifts, function(_, sh) {
+                    $cell.append(
+                        $('<span class="es-pill"></span>')
+                        .css('background-color', sh.color_hex || '#26A69A')
+                        .text(sh.code + ' ' + sh.start_time)
+                    );
+                });
+            } else if (day.is_rest_day) {
+                $cell.append('<span style="color:#90a4ae; font-size:10px;">Rest</span>');
+            } else if (!day.assigned) {
+                $cell.append('<span style="color:#b0bec5; font-size:10px;">Unassigned</span>');
+            }
+            $g.append($cell);
+        });
+    }
+
+    function loadPreview(ym) {
+        if (!empId) return;
+        activeMonth = ym;
+        esMpYear = parseInt(ym.substr(0, 4), 10);
+        $.getJSON(base_url + '/empschedule/preview/format/json', {
+            employee_id: empId,
+            month: ym
+        }, function(resp) {
+            renderPreview(ym, (resp && resp.days) ? resp.days : {});
+        });
+    }
+
+    $(document).ready(function() {
+        $('#description').jqte();
+        $('.jqte_editor').attr('contenteditable', 'false');
+        loadPreview(activeMonth);
+
+        $('#es_prev_month').on('click', function() {
+            loadPreview(shiftMonth(activeMonth, -1));
+        });
+        $('#es_today_month').on('click', function() {
+            loadPreview(esToday.substr(0, 7));
+        });
+        $('#es_next_month').on('click', function() {
+            loadPreview(shiftMonth(activeMonth, 1));
+        });
+
+        $('#es_mp_toggle').on('click', function(e) {
+            e.stopPropagation();
+            var $pop = $('#es_mp_pop');
+            if ($pop.is(':visible')) {
+                $pop.hide();
+            } else {
+                esMpYear = parseInt(activeMonth.substr(0, 4), 10);
+                renderEsMonthPicker();
+                $pop.show();
+            }
+        });
+        $(document).on('click', '#es_mp_yr_prev', function(e) {
+            e.stopPropagation();
+            esMpYear--;
+            renderEsMonthPicker();
+        });
+        $(document).on('click', '#es_mp_yr_next', function(e) {
+            e.stopPropagation();
+            esMpYear++;
+            renderEsMonthPicker();
+        });
+        $(document).on('click', '.es-mp-cell', function(e) {
+            e.stopPropagation();
+            $('#es_mp_pop').hide();
+            loadPreview($(this).data('ym'));
+        });
+        $(document).on('click', '.es-mp-pop', function(e) {
+            e.stopPropagation();
+        });
+        $(document).on('click', function() {
+            $('#es_mp_pop').hide();
+        });
+    });
+</script>

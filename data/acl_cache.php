@@ -1,7 +1,7 @@
 <?php
 /**
  * Auto-generated ACL Cache File
- * Generated on: 2027-01-01 22:28:24 GMT
+ * Generated on: 2027-01-02 00:57:35 GMT
  * DO NOT EDIT MANUALLY. Run Scanner and Save Mappings to regenerate.
  */
 return array (
@@ -823,6 +823,30 @@ return array (
         'addaction' => true,
         'editaction' => true,
         'indexaction' => true,
+      ),
+      'empschedule' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'mineaction' => true,
+        'previewaction' => true,
+        'saveaction' => true,
+        'teamaction' => true,
+        'teampreviewaction' => true,
+        'viewaction' => true,
+      ),
+      'empscheduleexception' => 
+      array (
+        'addaction' => true,
+        'deleteaction' => true,
+        'editaction' => true,
+        'indexaction' => true,
+        'makeactiveinactiveaction' => true,
+        'saveaction' => true,
+        'viewaction' => true,
       ),
       'empscreening' => 
       array (

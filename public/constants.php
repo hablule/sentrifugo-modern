@@ -916,3 +916,8 @@ defined('TIMECATEGORY_MENU_ID')  || define('TIMECATEGORY_MENU_ID', 356);
 defined('SHIFT_MENU_ID')         || define('SHIFT_MENU_ID', 227);
 defined('SCHEDULE_MENU_ID')      || define('SCHEDULE_MENU_ID', 228);
 
+// Sprint G Batch 2: Employee Schedule & Exception Menu IDs
+defined('EMPSCHEDULE_MENU_ID')          || define('EMPSCHEDULE_MENU_ID', 232);
+defined('EMPSCHEDULEEXCEPTION_MENU_ID') || define('EMPSCHEDULEEXCEPTION_MENU_ID', 439);
+defined('MYSCHEDULE_MENU_ID')           || define('MYSCHEDULE_MENU_ID', 440);
+defined('MYTEAMSCHEDULE_MENU_ID')       || define('MYTEAMSCHEDULE_MENU_ID', 441);
